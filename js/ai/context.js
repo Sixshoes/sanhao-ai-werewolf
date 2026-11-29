@@ -919,6 +919,26 @@ function buildTableSlotAndWorldAnalysis(viewerSeat, snapArg) {
     const worldA = buildWorld(seerA, seerB);
     const worldB = buildWorld(seerB, seerA);
 
+    // Public 接金水反水立警 detection: if Seer X gave gold-water to Seer Y and Y still counter-jumped Seer, Y gains strong true-Seer credibility!
+    const shSpokenDual = (snap.publicSheriffCtx && Array.isArray(snap.publicSheriffCtx.spokenSpeeches))
+      ? snap.publicSheriffCtx.spokenSpeeches
+      : [];
+    const gaveGoldTo = function (fromId, toId) {
+      const inEvs = allEvs.some(function (ev) { return ev && ev.speakerId === fromId && ev.checkedGoodId === toId; });
+      if (inEvs) return true;
+      return shSpokenDual.some(function (sp) { return sp && sp.seatId === fromId && sp.claimedSeer && sp.checkedTargetId === toId && !sp.checkedIsWolf; });
+    };
+    let goldWaterCounterJumpNote = "";
+    if (diffSlot !== "easy") {
+      if (gaveGoldTo(seerA.id, seerB.id) && !(self && self.role === "seer" && self.id === seerA.id)) {
+        worldB.score += (diffSlot === "pro" ? 20 : 14);
+        goldWaterCounterJumpNote = seerB.id + "號接到 " + seerA.id + "號發出的好人查驗卻當場反水對跳觀察員，真觀察員絕不接假金水，站邊權重偏向 " + seerB.id + "號。";
+      } else if (gaveGoldTo(seerB.id, seerA.id) && !(self && self.role === "seer" && self.id === seerB.id)) {
+        worldA.score += (diffSlot === "pro" ? 20 : 14);
+        goldWaterCounterJumpNote = seerA.id + "號接到 " + seerB.id + "號發出的好人查驗卻當場反水對跳觀察員，真觀察員絕不接假金水，站邊權重偏向 " + seerA.id + "號。";
+      }
+    }
+
     let preferredSide = worldA.score >= worldB.score ? "A" : "B";
     if (self && self.role === "wolf" && snap.wolfTactic !== "deep_stealth" && snap.wolfTactic !== "deep_stealth_bus") {
       const aIsWolfTeam = Boolean(wolfTeamMap[seerA.id]);
@@ -934,7 +954,8 @@ function buildTableSlotAndWorldAnalysis(viewerSeat, snapArg) {
       worldB: worldB,
       preferredSide: preferredSide,
       chosenWorld: preferredSide === "A" ? worldA : worldB,
-      rivalWorld: preferredSide === "A" ? worldB : worldA
+      rivalWorld: preferredSide === "A" ? worldB : worldA,
+      goldWaterCounterJumpNote: goldWaterCounterJumpNote
     };
   }
 
@@ -1086,8 +1107,33 @@ function buildTableSlotAndWorldAnalysis(viewerSeat, snapArg) {
     });
   }
 
+  // Public Anti-漏盤 Board Ledger: Wolf-count math, Revealed Elder -1 ballot warning, and Double-death separation!
+  const publicExplodedIds = (snap.seats || []).filter(isPublicSelfExplodedSeat).map(function (s) { return s.id; });
+  const wolfCountMathSummary = (publicExplodedIds.length > 0 || confirmedDeadWolves > 0)
+    ? ("全場初始共 " + baseWolfTotal + " 張酸民狼，扣除" +
+      (publicExplodedIds.length > 0 ? ("已公開自爆的 " + publicExplodedIds.map(function (id) { return id + "號"; }).join("、") + " 等 ") : "已坐實出局的 ") +
+      confirmedDeadWolves + " 狼後，目前場上至多還剩 " + aliveWolfSlots + " 格狼坑。")
+    : "";
+  const flippedElderSeats = aliveSeats.filter(function (s) { return Boolean(s.voteDisabled); });
+  const elderBallotMathSummary = flippedElderSeats.length > 0
+    ? ("場上清心長老 " + flippedElderSeats.map(function (s) { return s.id + "號"; }).join("、") + " 已發動豁免護盾失去投票權，好人陣營實質少 1 張有效選票，本輪嚴禁分票或棄票。")
+    : "";
+  const lastCasSlot = Array.isArray(snap.lastNightCasualties) ? snap.lastNightCasualties : [];
+  const doubleDeathSummary = (snap.day >= 2 && lastCasSlot.length >= 2)
+    ? ("昨夜出現雙死（" + lastCasSlot.map(function (id) { return id + "號"; }).join("、") + "），必含一狼刀與奉茶師清心茶或獵人／破盾結算，切勿將兩張倒牌全算成狼刀口。")
+    : "";
+  const publicBoardNotes = [
+    wolfCountMathSummary,
+    elderBallotMathSummary,
+    doubleDeathSummary,
+    (dualSeerWorlds && dualSeerWorlds.goldWaterCounterJumpNote) ? dualSeerWorlds.goldWaterCounterJumpNote : ""
+  ].filter(Boolean);
+
   return {
     aliveWolfSlots: aliveWolfSlots,
+    baseWolfTotal: baseWolfTotal,
+    confirmedDeadWolves: confirmedDeadWolves,
+    publicExplodedIds: publicExplodedIds,
     goodPits: goodPits.slice(0, 5),
     wolfPits: wolfPits.slice(0, aliveWolfSlots),
     dualSeerWorlds: dualSeerWorlds,
@@ -1101,6 +1147,11 @@ function buildTableSlotAndWorldAnalysis(viewerSeat, snapArg) {
     survivingSeerSummary: survivingSeerSummary,
     lowGodCountWarning: lowGodCountWarning,
     lowGodCountSummary: lowGodCountSummary,
+    wolfCountMathSummary: wolfCountMathSummary,
+    elderBallotMathSummary: elderBallotMathSummary,
+    doubleDeathSummary: doubleDeathSummary,
+    publicBoardNotes: publicBoardNotes,
+    publicSilverIds: silverWaterIds.slice(),
     contraCountMap: contraCountMap,
     silverWaterUnlocked: silverWaterUnlocked,
     trustedGoldIds: trustedGoldIds

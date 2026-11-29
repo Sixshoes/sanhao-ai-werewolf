@@ -18,15 +18,15 @@ const ALLOWED_VOICES = new Set([
   "Enceladus", "Achird", "Iapetus", "Autonoe", "Laomedeia", "Vindemiatrix", "Sulafat"
 ]);
 const CORE_FALLBACK_VOICE_MAP = {
-  Leda: "Zephyr",
+  Leda: "Kore",
   Orus: "Puck",
   Fenrir: "Puck",
-  Aoede: "Zephyr",
-  Callirrhoe: "Zephyr",
-  Autonoe: "Zephyr",
-  Laomedeia: "Zephyr",
-  Vindemiatrix: "Zephyr",
-  Sulafat: "Zephyr",
+  Aoede: "Kore",
+  Callirrhoe: "Kore",
+  Autonoe: "Kore",
+  Laomedeia: "Kore",
+  Vindemiatrix: "Kore",
+  Sulafat: "Kore",
   Enceladus: "Puck",
   Achird: "Charon",
   Iapetus: "Puck"

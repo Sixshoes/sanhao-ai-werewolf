@@ -90,6 +90,30 @@ function buildAiLastWords(seat, mode) {
     const hasGuardLw = Boolean(snap ? snap.hasGuardMode : (typeof state !== "undefined" && state.guardMode));
     const alivePoolLw = (snap ? snap.aliveOthers : getAliveSeats().filter(function (s) { return s.id !== self.id; })).slice();
     const aliveMatesLw = alivePoolLw.filter(function (s) { return snap ? s.isWolfMate : (s.role === "wolf"); });
+    const nonMatesLw = alivePoolLw.filter(function (s) { return !(snap ? s.isWolfMate : (s.role === "wolf")); });
+    // Fix Screenshot 5 Amnesia: If this Wolf ALREADY publicly claimed Seer or a God role during the match, keep that exact persona to the grave!
+    if (self.claimedRole === "seer") {
+      const rivalSeerLw = nonMatesLw.find(function (s) { return s.claimedRole === "seer"; }) || nonMatesLw[0] || alivePoolLw[0] || null;
+      const pushLbl = rivalSeerLw ? labelOf(rivalSeerLw) : "對跳位";
+      return {
+        text: "你們這輪把真正的明心觀察員投出場真的上大當了！我留最後一句驗人警告：" + pushLbl + " 才是帶風向的悍跳酸民狼，好人明天再不回頭醒悟就等著被推平吧！",
+        claimRole: "seer",
+        targetId: rivalSeerLw ? rivalSeerLw.id : null,
+        isWolf: rivalSeerLw ? true : null,
+        isFakeGodBluff: true
+      };
+    }
+    if (self.claimedRole && ROLE_DEFS[self.claimedRole] && self.claimedRole !== "wolf" && self.claimedRole !== "wolf_king") {
+      const pushGoodLw = nonMatesLw[0] || alivePoolLw[0] || null;
+      const rNamePrior = ROLE_DEFS[self.claimedRole].name;
+      return {
+        text: "你們竟然不信我這張真" + rNamePrior + "，硬把我抗推出局！" + (pushGoodLw ? ("記住剛剛帶頭推我的 " + labelOf(pushGoodLw) + " 絕對有鬼，") : "") + "我在場邊端茶等你們明天後悔！",
+        claimRole: self.claimedRole,
+        targetId: pushGoodLw ? pushGoodLw.id : null,
+        isWolf: pushGoodLw ? true : null,
+        isFakeGodBluff: true
+      };
+    }
     const fakeChance = !isFirstNight ? (diffLw === "pro" ? 0.78 : (diffLw === "normal" ? 0.48 : 0)) : 0;
     const detRoll = ((self.id * 17 + dayLw * 29 + 11) % 100) / 100;
     if (!isFirstNight && fakeChance > 0 && detRoll < fakeChance && alivePoolLw.length > 0) {

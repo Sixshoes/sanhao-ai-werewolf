@@ -85,10 +85,9 @@ function renderSpeakerTurnStrip() {
       const isCurrent = (sid === activeId);
       const isPending = remaining.indexOf(sid) !== -1;
       const isDone = !isCurrent && !isPending;
-      btn.className = "turn-chip cursor-pointer hover:opacity-100" + (!seat.alive ? " is-dead" : (isCurrent ? " is-speaking" : (isDone ? " is-done" : "")));
-      const shPrefix = (shIdNow === sid) ? "警 " : "";
-      const shortName = shPrefix + (sid === pid ? (fmtSeatNum(sid) + " 你") : (fmtSeatNum(sid) + " " + seat.name));
-      btn.textContent = isCurrent ? (shortName + " · 言") : shortName;
+      btn.className = "turn-chip cursor-pointer hover:opacity-100" + (!seat.alive ? " is-dead" : (isCurrent ? " is-speaking" : (isDone ? " is-done" : ""))) + (shIdNow === sid ? " is-sheriff-chip" : "");
+      const shortName = sid === pid ? (fmtSeatNum(sid) + " 你") : (fmtSeatNum(sid) + " " + seat.name);
+      btn.textContent = shortName;
       btn.title = sid === pid ? "你的座位" : ("點擊查看 " + fmtSeatNum(sid) + "號 情報" + (isDone ? "（今日已發言）" : ""));
       btn.addEventListener("click", function (ev) {
         ev.stopPropagation();

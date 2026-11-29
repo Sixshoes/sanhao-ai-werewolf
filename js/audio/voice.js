@@ -139,6 +139,7 @@ const voice = {
   _studioCacheRef: null,
   _studioPendingRef: null,
   _activeLiveTtsController: null,
+  _activeLiveTtsControllers: null,
   _cloudTtsHardFailSpeakers: [],
   hostPackCache: {},
   localNeuralCache: {},
@@ -321,8 +322,13 @@ const voice = {
   },
 
   isMaleVoice: function (v) {
-    const name = String(v.name || "");
-    return /YunJhe|Yunxi|Yunjian|Yunyang|Yunjie|Yunze|Yunfeng|Yunhao|Zhiwei|Kangkang|Yu-?shu|Li-?mu|Male|男/i.test(name);
+    const name = String(v && v.name ? v.name : "") + " " + String(v && v.voiceURI ? v.voiceURI : "");
+    return /YunJhe|Yunxi|Yunjian|Yunyang|Yunjie|Yunze|Yunfeng|Yunhao|Zhiwei|Kangkang|Binbin|Li-?mu|李牧|WanLung|Danny|Sin-?ji|Daniel|Gordon|Martin|Aaron|Arthur|Eddy|Reed|Rocko|Male|男/i.test(name);
+  },
+
+  isFemaleVoice: function (v) {
+    const name = String(v && v.name ? v.name : "") + " " + String(v && v.voiceURI ? v.voiceURI : "");
+    return /HsiaoChen|HsiaoYu|Xiaoxiao|Xiaoyi|Yabei|Xiaobei|Meijia|Mei-?Jia|美佳|Ting-?Ting|婷婷|Yu-?shu|雨舒|Lili|Shasha|Flo|Sandy|Shelley|Hanhan|Yating|Huihui|Yaoyao|Female|女|Google\s*國語|Google.*Taiwan/i.test(name);
   },
 
   updateEngineStatusUi: function () {
@@ -406,7 +412,12 @@ const voice = {
         : (decentMale.length > 0
           ? decentMale
           : (twMale.length > 0 ? twMale : zh.filter(function (v) { return self.isMaleVoice(v); })));
-      this.femaleVoices = pool.filter(function (v) { return !self.isMaleVoice(v); });
+      const explicitPoolFemale = pool.filter(function (v) { return self.isFemaleVoice(v) && !self.isMaleVoice(v); });
+      const explicitZhFemale = zh.filter(function (v) { return self.isFemaleVoice(v) && !self.isMaleVoice(v); });
+      const nonMalePool = pool.filter(function (v) { return !self.isMaleVoice(v); });
+      this.femaleVoices = explicitPoolFemale.length > 0
+        ? explicitPoolFemale
+        : (explicitZhFemale.length > 0 ? explicitZhFemale : nonMalePool);
       this.bestPool = pool;
 
       const sel = document.getElementById("selectDeviceVoice");
@@ -944,6 +955,12 @@ const voice = {
   stop: function () {
     this.utteranceSeq += 1;
     this.clearTimers();
+    if (this._activeLiveTtsControllers && typeof this._activeLiveTtsControllers.forEach === "function") {
+      this._activeLiveTtsControllers.forEach(function (ctrl) {
+        try { ctrl.abort(); } catch (e) {}
+      });
+      this._activeLiveTtsControllers.clear();
+    }
     if (this._activeLiveTtsController) {
       try { this._activeLiveTtsController.abort(); } catch (e) {}
       this._activeLiveTtsController = null;
@@ -1942,7 +1959,11 @@ const voice = {
     const isPrefetch = Boolean(fetchOptsArg && fetchOptsArg.isPrefetch);
     const speakerTag = (fetchOptsArg && fetchOptsArg.speakerKey) || effKey || payload.voiceName;
     const liveCtrl = (!isPrefetch && typeof AbortController === "function") ? new AbortController() : null;
-    if (liveCtrl) this._activeLiveTtsController = liveCtrl;
+    if (liveCtrl) {
+      this._activeLiveTtsController = liveCtrl;
+      if (!this._activeLiveTtsControllers) this._activeLiveTtsControllers = new Set();
+      this._activeLiveTtsControllers.add(liveCtrl);
+    }
 
     const self = this;
     const p = (async function () {
@@ -2042,7 +2063,7 @@ const voice = {
         }
         // Track C: Direct browser Gemini TTS (3.8 Flash-Lite -> 3.8 Flash -> 2.5 Flash Preview; NO temperature)
         if (!audioBytes && hasPersonalKey) {
-          const fallbackVoiceMap = { Orus: "Puck", Enceladus: "Puck", Achird: "Charon", Iapetus: "Puck", Fenrir: "Puck", Leda: "Zephyr", Aoede: "Zephyr", Callirrhoe: "Zephyr", Autonoe: "Zephyr", Laomedeia: "Zephyr", Vindemiatrix: "Zephyr", Sulafat: "Zephyr" };
+          const fallbackVoiceMap = { Orus: "Puck", Enceladus: "Puck", Achird: "Charon", Iapetus: "Puck", Fenrir: "Puck", Leda: "Kore", Aoede: "Kore", Callirrhoe: "Kore", Autonoe: "Kore", Laomedeia: "Kore", Vindemiatrix: "Kore", Sulafat: "Kore" };
           const fbVoice = fallbackVoiceMap[payload.voiceName] || "";
           const directModels = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"];
           for (let mi = 0; mi < directModels.length && !audioBytes; mi++) {
@@ -2121,6 +2142,7 @@ const voice = {
         if (timer) clearTimeout(timer);
         return null;
       } finally {
+        if (liveCtrl && self._activeLiveTtsControllers) self._activeLiveTtsControllers.delete(liveCtrl);
         if (self._activeLiveTtsController === liveCtrl) self._activeLiveTtsController = null;
         self._deleteInflightCloudAudio(cacheKey);
       }
@@ -2252,6 +2274,7 @@ const voice = {
     const hasPersonalKey = Boolean(typeof state !== "undefined" && state.geminiApiKey);
     const hasCloudProxy = this.isCloudGeminiTtsActive();
     if ((!hasPersonalKey && !hasCloudProxy) || !sound.ctx) return false;
+    const startedActivePersona = this.activePersonaName;
     const effKey = (opts && opts.personaKey) ? opts.personaKey : this.activePersonaName;
     const moodNow = mood || "normal";
     const fullPayload = this._buildGeminiTtsPayload(profile, effKey, cleanText, moodNow);
@@ -2259,8 +2282,8 @@ const voice = {
     const fullKey = fullPayload.cacheKey;
     const hasWarmFull = Boolean(this._getCachedCloudAudio(fullKey) || this._getInflightCloudAudio(fullKey));
     let chunks = [canonicalText];
-    if (!hasWarmFull && canonicalText.length > 38) {
-      const fastPair = this._splitFirstSentenceForFastStart(canonicalText, 39);
+    if (!hasWarmFull && canonicalText.length > 94) {
+      const fastPair = this._splitFirstSentenceForFastStart(canonicalText, 95);
       if (fastPair && fastPair.length === 2) {
         const tailParts = this._splitTextForCloudTts(fastPair[1], 130);
         chunks = [fastPair[0]].concat(tailParts.length ? tailParts : [fastPair[1]]);
@@ -2288,7 +2311,7 @@ const voice = {
       const headP = ensureChunkFetch(0);
       ensureChunkFetch(1);
       const headBuf = await headP;
-      if (!headBuf || seq !== this.utteranceSeq) return false;
+      if (!headBuf || seq !== this.utteranceSeq || (this.activePersonaName !== startedActivePersona && this.activePersonaName !== effKey)) return false;
 
       const finishRemainingFallback = function (fromIdx) {
         if (seq !== self.utteranceSeq) return;

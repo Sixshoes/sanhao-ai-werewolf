@@ -313,9 +313,16 @@ function buildGoodTeamDeductionSpeech(speaker, ctx) {
   const tableAnomalyNote = (speaker.team === "good" && !isSelfSeerAnomalyTarget && slotPlan && slotPlan.survivingSeerSummary)
     ? (slotPlan.survivingSeerSummary + " ")
     : "";
-  const lowGodNote = (speaker.team === "good" && slotPlan && slotPlan.lowGodCountSummary && (!dualSeerWorlds || !dualSeerWorlds.hasDualSeer))
-    ? (slotPlan.lowGodCountSummary + " ")
-    : "";
+  const extraBoardBits = [];
+  if (speaker.team === "good" && slotPlan) {
+    if (slotPlan.elderBallotMathSummary) extraBoardBits.push(slotPlan.elderBallotMathSummary);
+    else if (slotPlan.doubleDeathSummary && isFirstToday) extraBoardBits.push(slotPlan.doubleDeathSummary);
+    else if (slotPlan.wolfCountMathSummary && isLateSeat) extraBoardBits.push(slotPlan.wolfCountMathSummary);
+    if (slotPlan.lowGodCountSummary && (!dualSeerWorlds || !dualSeerWorlds.hasDualSeer)) {
+      extraBoardBits.push(slotPlan.lowGodCountSummary);
+    }
+  }
+  const lowGodNote = extraBoardBits.length > 0 ? (extraBoardBits.slice(0, 1).join(" ") + " ") : "";
   const formatSeatList = function (ids) {
     return ids.map(function (id) { return seatLabel(readSeat(id)); }).filter(Boolean);
   };

@@ -695,6 +695,20 @@ function tryRoleSpecificSpeech(speaker, ctx) {
       : "";
     const checkedGoods = aliveChecks.filter(function (c) { return !c.isWolf; }).map(function (c) { return c.targetId; });
     const checkedWolves = aliveChecks.filter(function (c) { return c.isWolf; }).map(function (c) { return c.targetId; });
+    const multiNightLedger = speaker.checkedHistory.length >= 2
+      ? ("先報齊歷晚驗人帳：" + speaker.checkedHistory.map(function (c) {
+          return "第" + c.day + "晚" + fmtSeatNum(c.targetId) + "號" + (c.isWolf ? "查殺" : "金水");
+        }).join("、") + "。")
+      : "";
+    const prevDeclaredBf = (snap && snap.sheriffBadgeFlowsBySeat && snap.sheriffBadgeFlowsBySeat[speaker.id]) || null;
+    const prevBfFirstSeat = (prevDeclaredBf && prevDeclaredBf.firstTargetId) ? readSeat(prevDeclaredBf.firstTargetId) : null;
+    const skippedDeadFlowNote = (prevBfFirstSeat && !prevBfFirstSeat.alive && prevBfFirstSeat.id !== latest.targetId)
+      ? ("原警徽流" + fmtSeatNum(prevBfFirstSeat.id) + "號已先離席，昨晚順延改驗" + tName + "。")
+      : "";
+    const seerSurvivalDefense = (day >= 3 && ((slotPlan && slotPlan.survivingSeerSuspicionBoost && slotPlan.survivingSeerSuspicionBoost[speaker.id]) || fakeSeerAlive))
+      ? ("我活到第" + day + "天不是因為假牌，不是守衛與奉茶師暗中護持，就是酸民狼故意留我不刀想栽贓自導自演！")
+      : "";
+    const seerZeroMissPrefix = multiNightLedger + skippedDeadFlowNote + seerSurvivalDefense;
 
     if (latest.isWolf && latestAlive) {
       const wPits = [latest.targetId];
@@ -712,7 +726,7 @@ function tryRoleSpecificSpeech(speaker, ctx) {
         checkedWolfId: latest.targetId,
         checkedGoodId: null,
         hasToxicSlip: false,
-        text: pitRebut + fakeCallout + fill(flv.seerWolf, {
+        text: pitRebut + fakeCallout + seerZeroMissPrefix + fill(flv.seerWolf, {
           t: tName,
           ctx: targetSpoke ? "剛剛前置位他講話根本在混淆視聽，" : "他今天還沒輪到發言，待會一定會找理由狡辯，"
         }) + planNote
@@ -732,7 +746,7 @@ function tryRoleSpecificSpeech(speaker, ctx) {
         checkedWolfId: null,
         checkedGoodId: (!latest.isWolf && latestAlive) ? latest.targetId : null,
         hasToxicSlip: false,
-        text: pitRebut + fakeCallout +
+        text: pitRebut + fakeCallout + seerZeroMissPrefix +
           (!latest.isWolf
             ? ("另外我查證過 " + tName + (latestAlive ? " 是金水好人坑，大家別投錯他；" : "雖然已經離席，依然確定是好人；"))
             : ("先前查過的 " + tName + " 已離席；")) +
@@ -753,7 +767,7 @@ function tryRoleSpecificSpeech(speaker, ctx) {
         checkedWolfId: null,
         checkedGoodId: (!latest.isWolf && latestAlive) ? latest.targetId : null,
         hasToxicSlip: false,
-        text: pitRebut + (latestAlive
+        text: pitRebut + seerZeroMissPrefix + (latestAlive
           ? (fill(flv.seerGood, { t: tName, next: seatLabel(watchSeat) }) + (nextPlan ? ("今晚我也會優先查驗 " + seatLabel(nextPlan) + "。") : ""))
           : ("我是明心觀察員，先前查驗過的 " + tName + " 已經離席了，接下來我們重點檢視 " + seatLabel(watchSeat) + (nextPlan ? ("，今晚我優先查驗 " + seatLabel(nextPlan) + "！") : "！")))
       };
@@ -923,22 +937,63 @@ function tryRoleSpecificSpeech(speaker, ctx) {
     }
   }
 
-  // 3. Witch stepping forward ONCE to vouch for rescued player (做好事!)
+  // 3A. Witch stepping forward to report 清心醒神茶 (purifiedSeatId) after double-death or poison kill (Zero-漏盤刀毒分流!)
+  if (speaker.role === "witch" && speaker.purifiedSeatId && day >= 2 && !speaker.witchAnnouncedPurify) {
+    const purified = readSeat(speaker.purifiedSeatId);
+    const lastCasW = snap ? snap.lastNightCasualties : (state.match.lastNightCasualties || []);
+    if (purified && !purified.alive && (lastCasW.indexOf(purified.id) !== -1 || day >= 3)) {
+      speaker.claimedRole = "witch";
+      speaker.witchAnnouncedPurify = true;
+      const savedObjP = speaker.savedSeatId ? readSeat(speaker.savedSeatId) : null;
+      const vouchAliveId = (savedObjP && savedObjP.alive && savedObjP.id !== speaker.id && !(slotPlan && slotPlan.silverWaterUnlocked)) ? savedObjP.id : null;
+      if (vouchAliveId) speaker.witchAnnouncedSave = true;
+      const otherDeadId = lastCasW.find(function (cid) { return cid !== purified.id; });
+      const otherDeadSeat = otherDeadId ? readSeat(otherDeadId) : null;
+      const watchW = (baseWolfIds[0] && readSeat(baseWolfIds[0])) || null;
+      const silverBit = vouchAliveId ? ("之前我的暖心回甘茶護回過 " + seatLabel(savedObjP) + "，") : "";
+      const doubleDeadBit = otherDeadSeat
+        ? ("昨晚雙死之中，" + seatLabel(purified) + " 是我端清心醒神茶請離的，另一位 " + seatLabel(otherDeadSeat) + " 才是真正的狼刀口！")
+        : ("昨晚是我用清心醒神茶請離了高嫌疑的 " + seatLabel(purified) + "，幫好人追回一個輪次！");
+      return {
+        targetId: watchW ? watchW.id : vouchAliveId,
+        relationType: watchW ? "suspect" : (vouchAliveId ? "trust" : null),
+        claimRole: "witch",
+        accuseId: watchW ? watchW.id : null,
+        vouchId: vouchAliveId,
+        wolfPits: baseWolfIds.slice(0, 2),
+        goodPits: vouchAliveId ? [vouchAliveId] : baseGoodIds.slice(0, 2),
+        hasToxicSlip: false,
+        text: "我是滴水奉茶師，出來幫全場把夜晚刀毒帳對清楚：" + silverBit + doubleDeadBit + (watchW ? ("這輪建議集中檢視 " + seatLabel(watchW) + "！") : "")
+      };
+    }
+  }
+
+  // 3B. Witch stepping forward ONCE to vouch for rescued player & resolve 查殺銀水 clash!
   if (speaker.role === "witch" && speaker.savedSeatId && day >= 2 && !speaker.witchAnnouncedSave) {
     const saved = readSeat(speaker.savedSeatId);
     if (saved && saved.alive) {
       speaker.claimedRole = "witch";
       speaker.witchAnnouncedSave = true;
+      const seerWolfOnSilver = (snap ? snap.allSpeechEvents : []).find(function (ev) {
+        return ev && ev.speakerId !== speaker.id && ev.checkedWolfId === saved.id;
+      });
+      const clashSeer = seerWolfOnSilver ? readSeat(seerWolfOnSilver.speakerId) : null;
+      const silverClashTail = (clashSeer && clashSeer.alive)
+        ? ("注意 " + seatLabel(clashSeer) + " 剛才竟然報我的銀水 " + seatLabel(saved) + " 查殺，除非首夜自刀騙藥，否則 " + seatLabel(clashSeer) + " 極可能是悍跳酸民狼！")
+        : "";
+      const unlockedCaution = (slotPlan && slotPlan.silverWaterUnlocked)
+        ? "但目前進入深水輪次仍要防首夜自刀騙藥的極端可能。"
+        : "";
       return {
-        targetId: saved.id,
-        relationType: "trust",
+        targetId: (clashSeer && clashSeer.alive && !(slotPlan && slotPlan.silverWaterUnlocked)) ? clashSeer.id : saved.id,
+        relationType: (clashSeer && clashSeer.alive && !(slotPlan && slotPlan.silverWaterUnlocked)) ? "suspect" : "trust",
         claimRole: "witch",
-        accuseId: null,
-        vouchId: saved.id,
-        wolfPits: baseWolfIds.slice(0, 2),
-        goodPits: [saved.id],
+        accuseId: (clashSeer && clashSeer.alive && !(slotPlan && slotPlan.silverWaterUnlocked)) ? clashSeer.id : null,
+        vouchId: (slotPlan && slotPlan.silverWaterUnlocked) ? null : saved.id,
+        wolfPits: (clashSeer && clashSeer.alive && !(slotPlan && slotPlan.silverWaterUnlocked)) ? [clashSeer.id].concat(baseWolfIds).slice(0, 2) : baseWolfIds.slice(0, 2),
+        goodPits: (slotPlan && slotPlan.silverWaterUnlocked) ? baseGoodIds.slice(0, 2) : [saved.id],
         hasToxicSlip: false,
-        text: fill(flv.witchSave, { t: seatLabel(saved) })
+        text: fill(flv.witchSave, { t: seatLabel(saved) }) + silverClashTail + unlockedCaution
       };
     }
   }
@@ -971,17 +1026,20 @@ function tryRoleSpecificSpeech(speaker, ctx) {
     }
   }
 
-  // 3.6 Guard Clarification: strictly PUBLIC observable heat + own lastGuardTargetId (ZERO mind-reading!)
+  // 3.6 Guard Clarification: strictly PUBLIC observable heat + exact tonight peaceNight check + own lastGuardTargetId!
   if (speaker.role === "guard" && day >= 2 && !speaker.guardAnnounced) {
     const gPrevId = snap ? snap.lastGuardTargetId : state.match.lastGuardTargetId;
     const gTargetSeat = gPrevId ? readSeat(gPrevId) : null;
-    const hadRecentPeace = (snap ? snap.peaceNights : (state.match.peaceNights || [])).length > 0;
+    const peaceArrG = snap ? snap.peaceNights : (state.match.peaceNights || []);
+    const lastCasG = snap ? snap.lastNightCasualties : (state.match.lastNightCasualties || []);
+    const hadPeaceLastNight = peaceArrG.indexOf(day) !== -1 && lastCasG.length === 0;
     const observableHeatG = snap ? snap.getObservableHeatOnSeat(speaker.id) : 40;
-    if (observableHeatG >= 54 || hadRecentPeace || speaker.claimedRole === "guard") {
+    if (observableHeatG >= 54 || hadPeaceLastNight || speaker.claimedRole === "guard") {
       speaker.claimedRole = "guard";
       speaker.guardAnnounced = true;
       const vouchTarget = (gTargetSeat && gTargetSeat.alive && gTargetSeat.id !== speaker.id) ? gTargetSeat : null;
-      const watchG = (baseWolfIds[0] && readSeat(baseWolfIds[0])) || aliveOthers[0] || null;
+      const selfGuardedPeace = Boolean(gTargetSeat && gTargetSeat.id === speaker.id && hadPeaceLastNight);
+      const watchG = (baseWolfIds[0] && readSeat(baseWolfIds[0])) || aliveOthers.find(function (s) { return !vouchTarget || s.id !== vouchTarget.id; }) || aliveOthers[0] || null;
       return {
         targetId: vouchTarget ? vouchTarget.id : (watchG ? watchG.id : null),
         relationType: vouchTarget ? "trust" : (watchG ? "suspect" : null),
@@ -992,8 +1050,10 @@ function tryRoleSpecificSpeech(speaker, ctx) {
         goodPits: vouchTarget ? [vouchTarget.id] : baseGoodIds.slice(0, 2),
         hasToxicSlip: false,
         text: vouchTarget
-          ? ("我是護心守衛，交代守護資訊幫全場對齊：" + (hadRecentPeace ? "昨晚平安夜我正好看守了 " : "上一輪我守過 ") + seatLabel(vouchTarget) + "，避免與奉茶師同守破盾，接下來請大家留意 " + seatLabel(watchG || vouchTarget) + " 的漏洞！")
-          : ("我是護心守衛，目前都錯開可能救援位謹慎巡防！建議大家先重點檢視 " + seatLabel(watchG || aliveOthers[0]) + " 的站邊與邏輯！")
+          ? ("我是護心守衛，出來報盾口幫全場對齊：" + (hadPeaceLastNight ? ("昨晚平安夜我正好看守了 " + seatLabel(vouchTarget) + "，成功擋下夜襲坐實他偏真好人，") : ("昨晚我的結界守過 " + seatLabel(vouchTarget) + "，全程錯開奉茶師防同守破盾，")) + (watchG ? ("這輪請大家集中檢視 " + seatLabel(watchG) + "！") : ""))
+          : (selfGuardedPeace
+            ? ("我是護心守衛，昨晚我自守促成平安夜，成功擋下一刀！" + (watchG ? ("這輪建議大家優先檢視 " + seatLabel(watchG) + " 的漏洞！") : ""))
+            : ("我是護心守衛，昨晚空守防同守同救破盾！建議大家先重點檢視 " + seatLabel(watchG || aliveOthers[0]) + " 的站邊與邏輯！"))
       };
     }
   }
@@ -1017,8 +1077,8 @@ function tryRoleSpecificSpeech(speaker, ctx) {
         goodPits: baseGoodIds.slice(0, 2),
         hasToxicSlip: false,
         text: speaker.elderShieldUsed
-          ? ("我是已經亮牌的清心長老，雖然沒有投票權但絕對站好人視角！請大家把火力集中在 " + seatLabel(topThreatE) + " 身上，別讓酸民狼混水摸魚！")
-          : ("先亮一下清心長老幫神職扛壓：我首次被誤投會發動豁免盾，大家千萬別浪費公投在我身上！這輪我重點檢視 " + seatLabel(topThreatE) + "！")
+          ? ("我是已經翻牌豁免的清心長老，提醒好人我們現在實質少我一票容錯，這輪絕對不能分票或棄票！請全場好人聽我歸票集中投給 " + seatLabel(topThreatE) + "！")
+          : ("先亮清心長老幫神職扛壓：我首次被誤投會觸發豁免盾但也會害好人少一票，千萬別把公投浪費在我身上！這輪重點檢視 " + seatLabel(topThreatE) + "！")
       };
     }
   }

@@ -3,7 +3,7 @@
  */
 "use strict";
 
-const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
+const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
 
 // v24.2.13 Concise Editorial 6-Chapter Device Manuals (Phone / Tablet / Desktop — zero emojis, readable >= 13.5px)
 const DEVICE_TUTORIAL_META = {
@@ -662,17 +662,17 @@ const ROLE_STRATEGY_PLAYBOOKS = {
 };
 
 const AI_PERSONAS = [
-  { id: "xiaocheng", name: "小澄", gender: "male",   trait: "條理時間線與票型派",   deductionStyle: "skeptical", avatarColor: "#38bdf8", register: "data" },
-  { id: "nuannuan",  name: "暖暖", gender: "female", trait: "溫和護航反擊派",       deductionStyle: "gullible",  avatarColor: "#fbbf24", register: "warm" },
-  { id: "asong",     name: "阿松", gender: "male",   trait: "穩健算輪次帶風向派",   deductionStyle: "skeptical", avatarColor: "#34d399", register: "mountain" },
-  { id: "xinger",    name: "星兒", gender: "female", trait: "反骨質疑跟風試水派",   deductionStyle: "gullible",  avatarColor: "#a78bfa", register: "astro" },
-  { id: "xiaoyun",   name: "小雲", gender: "female", trait: "冷靜複盤抓矛盾派",     deductionStyle: "skeptical", avatarColor: "#fb7185", register: "press" },
-  { id: "azhu",      name: "阿竹", gender: "male",   trait: "從容留白抓潛伏派",     deductionStyle: "balanced",  avatarColor: "#2dd4bf", register: "poetic" },
-  { id: "chenchen",  name: "晨晨", gender: "male",   trait: "犀利逼表態衝鋒派",     deductionStyle: "balanced",  avatarColor: "#f97316", register: "sport" },
-  { id: "mobai",     name: "墨白", gender: "male",   trait: "書法社社長",           deductionStyle: "skeptical", avatarColor: "#6366f1", register: "classical" },
-  { id: "qinglan",   name: "晴嵐", gender: "female", trait: "溫和護航有底線派",     deductionStyle: "balanced",  avatarColor: "#ec4899", register: "guzheng" },
-  { id: "alang",     name: "阿朗", gender: "male",   trait: "直球帶隊正面拆視角派", deductionStyle: "skeptical", avatarColor: "#eab308", register: "debate" },
-  { id: "youzi",     name: "柚子", gender: "female", aliases: ["小柚"], trait: "直覺抓態度轉彎派", deductionStyle: "gullible", avatarColor: "#84cc16", register: "pastry" }
+  { id: "xiaocheng", name: "小澄", gender: "male",   trait: "資訊社數據控",   reasoningStyle: "條理時間線與票型派",   deductionStyle: "skeptical", avatarColor: "#38bdf8", register: "data" },
+  { id: "nuannuan",  name: "暖暖", gender: "female", trait: "滴水茶社和事佬", reasoningStyle: "溫和護航反擊派",       deductionStyle: "gullible",  avatarColor: "#fbbf24", register: "warm" },
+  { id: "asong",     name: "阿松", gender: "male",   trait: "青嵐登山社學長", reasoningStyle: "穩健算輪次帶風向派",   deductionStyle: "skeptical", avatarColor: "#34d399", register: "mountain" },
+  { id: "xinger",    name: "星兒", gender: "female", trait: "觀星社第六感",   reasoningStyle: "反骨質疑跟風試水派",   deductionStyle: "gullible",  avatarColor: "#a78bfa", register: "astro" },
+  { id: "xiaoyun",   name: "小雲", gender: "female", trait: "校園查核社長",   reasoningStyle: "冷靜複盤抓矛盾派",     deductionStyle: "skeptical", avatarColor: "#fb7185", register: "press" },
+  { id: "azhu",      name: "阿竹", gender: "male",   trait: "書院詩茶文青",   reasoningStyle: "從容留白抓潛伏派",     deductionStyle: "balanced",  avatarColor: "#2dd4bf", register: "poetic" },
+  { id: "chenchen",  name: "晨晨", gender: "male",   trait: "山城球社熱血男", reasoningStyle: "犀利逼表態衝鋒派",     deductionStyle: "balanced",  avatarColor: "#f97316", register: "sport" },
+  { id: "mobai",     name: "墨白", gender: "male",   trait: "書法社社長",     reasoningStyle: "文雅剖析格局推演派",   deductionStyle: "skeptical", avatarColor: "#6366f1", register: "classical" },
+  { id: "qinglan",   name: "晴嵐", gender: "female", trait: "古箏社雅言學姊", reasoningStyle: "溫和護航有底線派",     deductionStyle: "balanced",  avatarColor: "#ec4899", register: "guzheng" },
+  { id: "alang",     name: "阿朗", gender: "male",   trait: "辯論社犀利主辯", reasoningStyle: "直球帶隊正面拆視角派", deductionStyle: "skeptical", avatarColor: "#eab308", register: "debate" },
+  { id: "youzi",     name: "柚子", gender: "female", aliases: ["小柚"], trait: "點心社元氣學妹", reasoningStyle: "直覺抓態度轉彎派", deductionStyle: "gullible", avatarColor: "#84cc16", register: "pastry" }
 ];
 
 function getSeatGender(seatOrName) {

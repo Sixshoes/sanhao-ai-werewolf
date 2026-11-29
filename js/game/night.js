@@ -964,10 +964,22 @@ function chooseAiWitchNightAction(witchSeat, rngVal) {
           slotViewW.trustedGoldIds.forEach(function (gid) { trustedGoldSetW[gid] = true; });
         }
         const hunterClaimCount = aliveOthers.filter(function (s) { return s.claimedRole === "hunter"; }).length;
+        const matrixW = (snap && day >= 2 && typeof buildVoteSpeechMatrix === "function")
+          ? buildVoteSpeechMatrix(self, snap)
+          : null;
+        const divMapW = (matrixW && matrixW.divergenceBySeat) || {};
+        const allEvsW = (snap && Array.isArray(snap.allSpeechEvents)) ? snap.allSpeechEvents : [];
         const scorePurify = function (s) {
           let sc = (self.suspicionMap && self.suspicionMap[s.id]) || 0;
           if (diff !== "easy") {
             if (fakeSeerIdW && s.id === fakeSeerIdW) sc += 14;
+            if ((divMapW[s.id] || 0) >= 1) sc += 10;
+            if (self.savedSeatId && !(slotViewW && slotViewW.silverWaterUnlocked)) {
+              const attackedSilver = allEvsW.some(function (ev) {
+                return ev && ev.speakerId === s.id && ev.accuseId === self.savedSeatId;
+              });
+              if (attackedSilver) sc += 10;
+            }
             if (s.claimedRole === "hunter" && hunterClaimCount === 1) sc -= 15;
           }
           if (soleGodSetW[s.id] && s.id !== self.id) sc -= 65;
@@ -1544,12 +1556,22 @@ function chooseAiHunterTarget(hunterSeat) {
       if (slotViewH && Array.isArray(slotViewH.trustedGoldIds)) {
         slotViewH.trustedGoldIds.forEach(function (gid) { trustedGoldSetH[gid] = true; });
       }
+      const silverSetH = {};
+      if (slotViewH && Array.isArray(slotViewH.publicSilverIds)) {
+        slotViewH.publicSilverIds.forEach(function (sid) { silverSetH[sid] = true; });
+      }
+      const matrixH = (snap && snap.day >= 2 && typeof buildVoteSpeechMatrix === "function")
+        ? buildVoteSpeechMatrix(self, snap)
+        : null;
+      const divMapH = (matrixH && matrixH.divergenceBySeat) || {};
       const scoreHunterShot = function (s) {
         let sc = (self.suspicionMap && self.suspicionMap[s.id]) || 50;
         if (worldH && worldH.fakeSeer && worldH.trustedSeer) {
           if (s.id === worldH.fakeSeer.id) sc += 22;
           else if (s.id === worldH.trustedSeer.id) sc -= 20;
         }
+        if (diff !== "easy" && (divMapH[s.id] || 0) >= 1) sc += 10;
+        if (silverSetH[s.id]) sc -= 35;
         if (soleGodSetH[s.id] && s.id !== self.id) sc -= 65;
         if (trustedGoldSetH[s.id]) sc -= 60;
         return sc;

@@ -1119,21 +1119,39 @@ function bindSpeechInputEvents() {
         const stance = pill.getAttribute("data-stance");
         const pid = getPlayerId();
         const aliveOthers = getAliveSeats().filter(function (s) { return s.id !== pid; });
-        const target = getSeat(state.selectedSeatId) && state.selectedSeatId !== pid && getSeat(state.selectedSeatId).alive
-          ? getSeat(state.selectedSeatId)
-          : (aliveOthers[0] || { id: pid === 1 ? 2 : 1, name: "夥伴" });
+        const draftPits = (state.match && state.match.playerDraftPits) || null;
+        const marksMap = state.playerMarks || {};
+        const pickAliveById = function (sid) {
+          const st = sid ? getSeat(sid) : null;
+          return (st && st.id !== pid && st.alive) ? st : null;
+        };
+        const explicitSel = pickAliveById(state.selectedSeatId);
+        const draftWolfSeat = (draftPits && Array.isArray(draftPits.wolfIds) && draftPits.wolfIds.length)
+          ? pickAliveById(draftPits.wolfIds[0])
+          : (aliveOthers.find(function (s) { return marksMap[s.id] === "wolf"; }) || null);
+        const draftGoodSeat = (draftPits && Array.isArray(draftPits.goodIds) && draftPits.goodIds.length)
+          ? pickAliveById(draftPits.goodIds[0])
+          : (aliveOthers.find(function (s) { return marksMap[s.id] === "good"; }) || null);
+        const target = explicitSel
+          || (stance === "vouch" ? draftGoodSeat : draftWolfSeat)
+          || aliveOthers[0]
+          || { id: pid === 1 ? 2 : 1, name: "夥伴" };
         const tTag = fmtSeatNum(target.id) + "號" + target.name;
+        const qIn = el("quickFreeInput");
+        const curRaw = qIn ? qIn.value.trim() : "";
+        const alreadyHasPrimaryVoteCall = /優先請\s*\d+號\s*離席|優先檢視\s*\d+號|集中投給?\s*\d+號/.test(curRaw);
         const templates = {
-          accuse: "我心平氣和比對了一下，覺得 " + tTag + " 剛才的說法有些矛盾，建議這輪優先檢視 " + target.id + "號！",
+          accuse: alreadyHasPrimaryVoteCall
+            ? ("另外我也比對了一下，覺得 " + tTag + " 剛才的說法有些矛盾，建議一併列入檢視！")
+            : ("我心平氣和比對了一下，覺得 " + tTag + " 剛才的說法有些矛盾，建議這輪優先檢視 " + target.id + "號！"),
           vouch: "聽完 " + tTag + " 的分析我覺得真誠有條理，這輪我選擇相信 " + target.id + "號 是好人夥伴！",
           peace: "請大家保持三好風度、別被酸言帶風向，我們冷靜把選票集中投給邏輯最不合的人！"
         };
         const snippet = templates[stance] || "";
-        const qIn = el("quickFreeInput");
         if (qIn && snippet) {
-          const cur = qIn.value.trim();
+          const cur = curRaw;
           const nextVal = (!cur || cur.indexOf(snippet) !== -1)
-            ? snippet
+            ? (cur || snippet)
             : (cur + (/[。！？\n]$/.test(cur) ? " " : "，") + snippet);
           qIn.value = nextVal;
           if (el("playerSpeechInput")) el("playerSpeechInput").value = nextVal;

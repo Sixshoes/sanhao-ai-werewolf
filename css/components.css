@@ -20713,3 +20713,161 @@ body.craft-ui #seatButtonStrip .seat-pill-name {
   overflow: visible;
   text-overflow: clip;
 }
+
+
+/* ==================== v26.0.0 MOBILE ZERO-CLIPPING & ANTI-OVERLAP HARDENING ==================== */
+body.craft-ui #seatButtonStrip > .seat-pill-btn,
+body.craft-ui #speakerTurnStrip > .turn-chip,
+body.craft-ui #playerTurnOrderStrip > .turn-chip {
+  overflow: hidden;
+  text-overflow: clip;
+  gap: 3px;
+}
+
+body.craft-ui #seatButtonStrip .seat-pill-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+body.craft-ui #seatButtonStrip .seat-pill-btn.is-sheriff-seat {
+  box-shadow: inset 0 2px 0 rgba(245, 196, 81, 0.92);
+}
+
+body.craft-ui #speakerTurnStrip > .turn-chip.is-sheriff-chip,
+body.craft-ui #playerTurnOrderStrip > .turn-chip.is-sheriff-chip {
+  box-shadow: inset 0 2px 0 rgba(245, 196, 81, 0.88);
+}
+
+body.craft-ui #panelVote #selectedVoteBadge {
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.35;
+}
+
+body.craft-ui #panelVote #voteTargetIntelLine {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+@media (max-width: 959px) {
+  body.craft-ui #seatButtonStrip > .seat-pill-btn {
+    padding: 3px 3px;
+    gap: 2px;
+    font-size: 13px;
+  }
+
+  body.craft-ui #seatButtonStrip .seat-pill-badge {
+    display: none;
+  }
+
+  body.craft-ui #seatButtonStrip .seat-pill-btn.is-dead .seat-pill-name {
+    text-decoration: line-through;
+    opacity: 0.62;
+  }
+
+  body.craft-ui #speakerTurnStrip > .turn-chip,
+  body.craft-ui #playerTurnOrderStrip > .turn-chip {
+    padding: 2px 3px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 767px) {
+  body.craft-ui.screen-ingame #inGameTopHud {
+    padding: max(6px, env(safe-area-inset-top)) 10px 8px;
+    gap: 6px;
+  }
+
+  body.craft-ui.screen-ingame #inGameTopHud .hud-pill-shell {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  body.craft-ui.screen-ingame #inGameTopHud #bannerHeadline {
+    font-size: 15px;
+    letter-spacing: 0.03em;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body.craft-ui.screen-ingame #inGameTopHud #teaAtmosphereBadge,
+  body.craft-ui.screen-ingame #inGameTopHud #matchPointBadge,
+  body.craft-ui.screen-ingame #inGameTopHud #comboBadge {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 13px;
+    padding: 1px 6px;
+  }
+
+  body.craft-ui.screen-ingame #inGameTopHud .hud-icon-btn {
+    padding: 3px 7px;
+    font-size: 13px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  body.craft-ui.screen-ingame #controlDeck {
+    padding: 4px 8px max(6px, env(safe-area-inset-bottom));
+    gap: 4px;
+  }
+
+  body.craft-ui.screen-ingame:not(.screen-gameover) #bottomUnifiedRow {
+    align-items: stretch;
+    gap: 5px;
+  }
+
+  body.craft-ui.screen-ingame:not(.screen-gameover) #focalCenterCard {
+    justify-content: flex-start;
+    padding: 4px 6px 4px;
+    overflow-y: auto;
+  }
+
+  body.craft-ui #spotlightStageBox {
+    padding: 2px 0 2px;
+    margin-bottom: 2px;
+  }
+
+  body.craft-ui #spotlightText {
+    font-size: 15px;
+    line-height: 1.5;
+    min-height: 3em;
+    max-height: 7.5em;
+    padding-top: 0;
+    padding-bottom: 0;
+    overflow-y: auto;
+  }
+
+  body.craft-ui #spotlightStageBox.is-last-words-spotlight #spotlightText {
+    max-height: 10.5em;
+  }
+
+  body.craft-ui #panelVote #voteNotesDeck {
+    max-height: 98px;
+    overflow-y: auto;
+  }
+
+  body.craft-ui #panelVote > div:last-child,
+  body.craft-ui #panelStepper .stepper-action-row {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    padding-top: 4px;
+    padding-bottom: 2px;
+    background: var(--v25-vessel-bg);
+  }
+
+  body.craft-ui.theme-day #panelVote > div:last-child,
+  body.craft-ui.theme-daylight #panelVote > div:last-child,
+  body.craft-ui.theme-twilight #panelVote > div:last-child,
+  body.craft-ui.theme-day #panelStepper .stepper-action-row,
+  body.craft-ui.theme-daylight #panelStepper .stepper-action-row,
+  body.craft-ui.theme-twilight #panelStepper .stepper-action-row {
+    background: rgba(244, 236, 222, 0.97);
+  }
+}

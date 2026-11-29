@@ -635,6 +635,21 @@ function _trimToCompleteSentenceOrNull(raw, minCompleteLen) {
   return null;
 }
 
+function ensureChineseClausePunctuation(raw) {
+  let s = String(raw || "");
+  if (s.length < 22) return s;
+  return s.replace(/[\u4e00-\u9fff0-9A-Za-z號]{22,}/g, function (chunk) {
+    let fixed = chunk.replace(
+      /([\u4e00-\u9fff號]{5,})(?=(?:不過|可是|其實|老實說|好啦|既然|畢竟|而且|只是|結果|竟然|居然|反觀|至於|另外|接下來|再來|聽這|我看\d|你們這))/g,
+      "$1，"
+    );
+    if (fixed.indexOf("，") === -1 && fixed.length >= 26) {
+      fixed = fixed.replace(/([啊啦嘛喔耶吧呢])(?=[\u4e00-\u9fff]{4,})/g, "$1，");
+    }
+    return fixed;
+  });
+}
+
 function normalizeGeminiSpeechText(txt) {
   let s = stripStageDirectionParens(String(txt || ""))
     .replace(/\\n/g, " ")
@@ -660,6 +675,18 @@ function normalizeGeminiSpeechText(txt) {
   if (typeof applyDifficultyTerminology === "function") {
     s = applyDifficultyTerminology(s, null, null);
   }
+  // Fix LLM doubled-character typos, malapropisms & benign idioms that accidentally trigger TOXIC_PATTERNS ("瞎子")
+  s = s
+    .replace(/平民民+/g, "平民")
+    .replace(/好人人+/g, "好人")
+    .replace(/觀察員員+/g, "觀察員")
+    .replace(/奉茶師師+/g, "奉茶師")
+    .replace(/糾察長長+/g, "糾察長")
+    .replace(/清本清源/g, "正本清源")
+    .replace(/瞎子摸象/g, "霧裡看花")
+    .replace(/睜眼說瞎話/g, "睜眼編故事");
+  // Insert natural Chinese commas if LLM emitted a >22-char unpunctuated run-on stretch (fixes Screenshots 1, 2, 5!)
+  s = ensureChineseClausePunctuation(s);
   // Gracefully trim rambling > 185-char LLM paragraphs at a natural sentence boundary while giving late-game deductions room to breathe
   if (s.length > 185) {
     const windowStr = s.slice(0, 185);
@@ -811,13 +838,16 @@ function parseGeminiStructuredSpeech(rawText) {
 function _containsWolfSelfOuting(txt) {
   const s = String(txt || "");
   if (!s) return false;
-  if (/(?:其實我是|我就是|我們是|身為|吾乃|妾身(?:乃|實為)|小生(?:乃|實為)).{0,3}(?:酸民狼|狼人|流言首領|狼隊)|(?:我的狼同伴|我們狼隊|狼隊友|狼同伴是|同伴是\s*(?:1[0-2]|0?[1-9])\s*號)/.test(s)) {
+  if (/(?:其實我是|我就是|我們是|身為|吾乃|妾身(?:乃|實為)|小生(?:乃|實為)).{0,5}(?:鍵盤酸民狼?|酸民狼|狼人|流言首領|狼隊)|(?:我的狼同伴|我們狼隊|狼隊友|狼同伴是|同伴是\s*(?:1[0-2]|0?[1-9])\s*號)/.test(s)) {
     return true;
   }
-  if (/(?<!說|講|指|當|打|踩|認|罵|猜|以為|覺得|懷疑|稱|叫|把|喊|別|非|不|豈|哪|當成|認定|指控|污衊)我是(?:一隻|張|這張|個|真)?(?:酸民狼|狼人|真狼|流言首領|狼(?=[，。！？、；\s]|$))/.test(s)) {
+  if (/(?:把我這(?:隻|張|個)|我這(?:隻|張|個))(?:無辜的?)?.{0,4}(?:鍵盤酸民狼?|酸民狼|狼人|真狼|流言首領|狼)/.test(s)) {
     return true;
   }
-  if (/(?<!說|指|猜|以為|覺得|懷疑)底牌(?:就是|是)(?:酸民狼|狼人|狼|流言首領)/.test(s)) {
+  if (/(?<!說|講|指|當|打|踩|認|罵|猜|以為|覺得|懷疑|稱|叫|把|喊|別|非|不|豈|哪|當成|認定|指控|污衊)我是(?:一隻|張|這張|個|真)?(?:鍵盤酸民狼?|酸民狼|狼人|真狼|流言首領|狼(?=[，。！？、；\s]|$))/.test(s)) {
+    return true;
+  }
+  if (/(?<!說|指|猜|以為|覺得|懷疑)底牌(?:就是|是)(?:鍵盤酸民狼?|酸民狼|狼人|狼|流言首領)/.test(s)) {
     return true;
   }
   return false;
@@ -911,6 +941,18 @@ function validateGeminiSpeechReality(speaker, fallbackMeta, parsed, snap) {
         if (!cwRe.test(txt)) {
           return { ok: false, reason: "seer_omitted_checked_wolf" };
         }
+      }
+    }
+    // Zero-漏盤: If speaker is actively revealing their role FOR THE FIRST TIME this turn, spoken text MUST mention that role!
+    const isFirstTimeReveal = Boolean(
+      fallbackMeta &&
+      (fallbackMeta.claimSeer || fallbackMeta.claimRole) &&
+      !speaker.claimedRole
+    );
+    if (isFirstTimeReveal && roleClaimMap[allowedClaim]) {
+      const hasRoleWordRe = new RegExp(roleClaimMap[allowedClaim]);
+      if (!hasRoleWordRe.test(txt)) {
+        return { ok: false, reason: "omitted_required_role_claim" };
       }
     }
   }
@@ -1007,6 +1049,7 @@ function syncGeminiSpeechMeta(speaker, generated, liveRes, opts) {
       if (plainAna.primaryVouchId && canTarget(plainAna.primaryVouchId, false) && plainAna.primaryVouchId !== generated.accuseId) generated.vouchId = plainAna.primaryVouchId;
       generated.hasToxicSlip = Boolean(plainAna.isToxic);
     }
+    ensureClaimMatchesSpeechText(speaker, generated, syncSnap);
     return (typeof sanitizeSpeechMeta === "function") ? sanitizeSpeechMeta(speaker, generated) : generated;
   }
 
@@ -1085,7 +1128,60 @@ function syncGeminiSpeechMeta(speaker, generated, liveRes, opts) {
     const anaTxt = typeof analyzeThreeGoodSpeech === "function" ? analyzeThreeGoodSpeech(generated.text) : { isToxic: false };
     generated.hasToxicSlip = Boolean(anaTxt.isToxic || extToxicRe.test(generated.text));
   }
+  ensureClaimMatchesSpeechText(speaker, generated, syncSnap);
   return (typeof sanitizeSpeechMeta === "function") ? sanitizeSpeechMeta(speaker, generated) : generated;
+}
+
+function ensureClaimMatchesSpeechText(speaker, generated, snapArg) {
+  if (!speaker || !generated || !generated.text) return generated;
+  const claim = generated.claimSeer ? "seer" : (generated.claimRole || null);
+  if (!claim) return generated;
+  const txt = String(generated.text || "").trim();
+  const snap = snapArg || (typeof createBlindMatchSnapshot === "function" ? createBlindMatchSnapshot(speaker, { module: "claim_text_sync" }) : null);
+  const self = (snap && snap.self) ? snap.self : speaker;
+
+  const secretSum = String((snap && snap.selfSecretSummary) || "");
+  if (claim === "guard") {
+    const gMatch = secretSum.match(/昨晚守護了\s*(\d+)號/);
+    const gId = gMatch ? parseInt(gMatch[1], 10) : null;
+    if (!/護心守衛|守衛/.test(txt)) {
+      const peaceToday = Boolean(snap && Array.isArray(snap.peaceNights) && snap.peaceNights.indexOf(snap.day) !== -1 && Array.isArray(snap.lastNightCasualties) && snap.lastNightCasualties.length === 0);
+      const shieldBit = gId
+        ? (gId === self.id
+          ? (peaceToday ? "昨晚我自守擋下夜襲促成平安夜，" : "昨晚我先自守防破盾，")
+          : ("昨晚我守了" + gId + "號" + (peaceToday ? "促成平安夜，" : "，")))
+        : "";
+      generated.text = "我是護心守衛，" + shieldBit + txt;
+    } else if (gId && gId !== self.id && generated.vouchId === gId && !(new RegExp("(?<!\\d)0?" + gId + "號")).test(txt)) {
+      generated.text = txt.replace(/(護心守衛|守衛)/, "$1，昨晚守過" + gId + "號");
+    }
+  } else if (claim === "witch") {
+    if (!/滴水奉茶師|奉茶師|女巫/.test(txt)) {
+      const wBits = [];
+      const svMatch = secretSum.match(/曾以暖心回甘茶護回\s*(\d+)號/);
+      const puMatch = secretSum.match(/曾以醒腦清茶送離\s*(\d+)號/);
+      if (svMatch) wBits.push("曾以暖心回甘茶護回" + svMatch[1] + "號");
+      if (puMatch) wBits.push("以清心醒神茶請離" + puMatch[1] + "號");
+      generated.text = "我是滴水奉茶師，" + (wBits.length ? (wBits.join("、") + "，") : "") + txt;
+    }
+  } else if (claim === "seer") {
+    if (!/明心觀察員|觀察員|預言家/.test(txt)) {
+      let chkBit = "";
+      if (generated.checkedWolfId) chkBit = "查出" + generated.checkedWolfId + "號是酸民狼，";
+      else if (generated.checkedGoodId) chkBit = "驗過" + generated.checkedGoodId + "號是金水好人，";
+      generated.text = "我是明心觀察員，" + chkBit + txt;
+    }
+  } else if (claim === "hunter") {
+    if (!/直心糾察長|糾察長|獵人/.test(txt)) {
+      generated.text = "我是直心糾察長，" + txt;
+    }
+  } else if (claim === "elder") {
+    if (!/清心長老|長老/.test(txt)) {
+      generated.text = "我是清心長老，" + txt;
+    }
+  }
+  generated.text = _stripAllDialogueParensSafe(generated.text);
+  return generated;
 }
 
 function buildBlindGeminiSpeechPrompt(speaker, fallbackMeta) {
@@ -1180,6 +1276,9 @@ function buildBlindGeminiSpeechPrompt(speaker, fallbackMeta) {
     }
     if (slotCtx.slotPlan && slotCtx.slotPlan.lowGodCountSummary) {
       pitContextNote += "\n【低剩餘神職公開警戒】：" + slotCtx.slotPlan.lowGodCountSummary;
+    }
+    if (slotCtx.slotPlan && Array.isArray(slotCtx.slotPlan.publicBoardNotes) && slotCtx.slotPlan.publicBoardNotes.length > 0) {
+      pitContextNote += "\n【全場公開防漏盤算帳提示】：\n- " + slotCtx.slotPlan.publicBoardNotes.join("\n- ");
     }
   }
 
@@ -1805,7 +1904,11 @@ function buildBlindGeminiLastWordsPrompt(seat, mode, lwObj) {
   if (lwObj && lwObj.claimRole && ROLE_DEFS[lwObj.claimRole]) {
     const rName = ROLE_DEFS[lwObj.claimRole].name;
     if (lwObj.isFakeGodBluff) {
-      directives.push("你臨走決定反向攪局演一齣大戲！用有點委屈又理直氣壯的戲劇張力，假裝自己是低調藏牌的「" + rName + "」替 " + (lwObj.targetId ? (lwObj.targetId + "號") : "同伴") + " 站台喊冤，笑稱要在場邊看大家明天怎麼後悔，徹底動搖好人判斷！");
+      if (lwObj.claimRole === "seer") {
+        directives.push("你生前已經起跳「" + rName + "」，遺言必須堅持自己是真" + rName + "到底（嚴禁改口說自己是平民或路人！），痛心好人誤信悍跳、被投出場太冤枉，並咬定 " + (lwObj.targetId ? (lwObj.targetId + "號 是悍跳狼坑") : "對跳對手是狼") + "，演足真觀察員含冤離席的氣勢！");
+      } else {
+        directives.push("你臨走決定演到底！用委屈又理直氣壯的戲劇張力，堅持自己是「" + rName + "」" + (lwObj.targetId ? (lwObj.isWolf ? ("並點名 " + lwObj.targetId + "號 絕對有鬼") : ("替 " + lwObj.targetId + "號 站台喊冤")) : "") + "，徹底動搖好人判斷！");
+      }
     } else {
       directives.push("你本輪公開亮明自己是真「" + rName + "」交代遺言，可以先來一句俏皮微戲劇化的攤牌反將一軍（像驚不驚喜或感嘆茶都還沒喝完就離場），同時務必清楚點出 " + (lwObj.targetId ? (lwObj.targetId + "號 的關鍵資訊（" + (lwObj.isWolf ? "酸民狼／必投" : "鐵好人／已保護對象") + "）") : "你的核心提醒") + "。");
     }
@@ -1825,7 +1928,7 @@ function buildBlindGeminiLastWordsPrompt(seat, mode, lwObj) {
     "【近期公開場況】：\n" + recentLogs + "\n" +
     lwStateGuide + "\n" +
     "【遺言指引】：\n- " + directives.join("\n- ") + "\n" +
-    "【口語要求】：40～88 字真實桌遊復盤口語，嚴禁講泡芙、甜點、硬碟、記憶體、算盤等道具廢話或賣萌廢話；對 [女] 角色必稱學姐，絕不稱女性或玩家為學長；座號寫阿拉伯數字加「號」（如 3號），禁止換行、Markdown、表情符號與圓括號 （） ()，只輸出純台詞文字：";
+    "【口語要求】：40～88 字真實桌遊復盤口語，必須使用標準全形中文標點符號（，。！？）自然斷句，嚴禁整段無標點連寫！嚴禁自稱酸民或鍵盤酸民，嚴禁講泡芙、甜點、硬碟、記憶體、算盤等道具廢話；對 [女] 角色必稱學姐，絕不稱女性或玩家為學長；座號寫阿拉伯數字加「號」（如 3號），禁止換行、Markdown、表情符號與圓括號 （） ()，只輸出純台詞文字：";
 
   const audit = typeof auditLlmPromptLeak === "function"
     ? auditLlmPromptLeak(snap, secretIntel, prompt)

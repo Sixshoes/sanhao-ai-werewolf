@@ -1234,6 +1234,9 @@ async function executeAiTurnSpeech(speaker) {
   if (state.match && (state.match._wolfExplodePendingNight || state.match.wolfExplodedToday)) return;
   if (state._speechTurnSeq !== turnSeq || state.match.phase !== "DAY_SPEECH" || state.activeSpeakerId !== speaker.id || !speaker.alive) return;
   if (generated && generated.text) {
+    if (typeof ensureClaimMatchesSpeechText === "function") {
+      ensureClaimMatchesSpeechText(speaker, generated, null);
+    }
     if (typeof fixGenderHonorificMismatch === "function") {
       generated.text = fixGenderHonorificMismatch(generated.text);
     }

@@ -448,12 +448,15 @@ function renderSeatStrip() {
     numBig.textContent = fmtSeatNum(s.id);
     btn.appendChild(numBig);
 
+    if (isSheriff) btn.classList.add("is-sheriff-seat");
+    const canConfirmThisSeat = Boolean(canDoubleClickConfirm && isSelected && tgtState.active && tgtState.eligible);
+    if (canConfirmThisSeat) btn.classList.add("is-confirm-ready");
+
     const nameSpan = document.createElement("span");
     nameSpan.className = "seat-pill-name";
-    nameSpan.textContent = (isSheriff ? "[警] " : "") + (s.id === pid ? "你" : s.name);
+    nameSpan.textContent = canConfirmThisSeat ? "再點" : (s.id === pid ? "你" : s.name);
     btn.appendChild(nameSpan);
 
-    const canConfirmThisSeat = Boolean(canDoubleClickConfirm && isSelected && tgtState.active && tgtState.eligible);
     let badgeText = "";
     let badgeKind = "";
     const effRoleGod = typeof getSeatEffectiveRoleKey === "function" ? getSeatEffectiveRoleKey(s) : s.role;
@@ -475,8 +478,8 @@ function renderSeatStrip() {
         badgeKind = "dead";
       }
     } else if (canConfirmThisSeat) {
-      badgeText = "再點";
-      badgeKind = "confirm";
+      badgeText = "";
+      badgeKind = "";
     } else if (isLastGuardedDisabled) {
       badgeText = "禁守";
       badgeKind = "wolf";
@@ -1145,9 +1148,18 @@ function renderDirectorEventChoiceBar() {
   bar.innerHTML = "";
   bar.classList.remove("hidden");
 
+  let dynShortTitle = ev.shortTitle;
+  if (ev.id === "boba_truce" && typeof state !== "undefined" && state.activeSpeakerId && typeof getSeat === "function") {
+    const actSp = getSeat(state.activeSpeakerId);
+    const pidDir = typeof getPlayerId === "function" ? getPlayerId() : -1;
+    if (actSp && actSp.id !== pidDir && typeof getSeatGender === "function") {
+      const spGen = getSeatGender(actSp);
+      dynShortTitle = spGen === "female" ? "學姐請喝冬瓜青" : (spGen === "male" ? "學長請喝冬瓜青" : "茶席請喝冬瓜青");
+    }
+  }
   const label = document.createElement("span");
   label.className = "text-[13px] font-bold text-emerald-200 truncate";
-  label.textContent = "" + ev.shortTitle + " · " + ev.badge;
+  label.textContent = "" + dynShortTitle + " · " + ev.badge;
   bar.appendChild(label);
 
   const btnGroup = document.createElement("div");
