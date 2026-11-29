@@ -68,6 +68,7 @@ const TEA_DIRECTOR_EVENTS = [
 
 const orchestrator = {
   matchEpoch: 0,
+  sessionEpoch: 0,
   timers: {},
   listeners: {},
   traces: [],
@@ -83,6 +84,7 @@ const orchestrator = {
 
   beginNewEpoch: function (reason) {
     this.matchEpoch += 1;
+    this.sessionEpoch += 1;
     this.clearAllTimers();
     this.stats = { dispatches: 0, geminiHits: 0, heuristicHits: 0, complianceFiltered: 0 };
     if (typeof antiCheatMonitor !== "undefined" && typeof antiCheatMonitor.resetMatch === "function") {
@@ -125,6 +127,10 @@ const orchestrator = {
 
   isEpochValid: function (ep) {
     return ep === this.matchEpoch;
+  },
+
+  isSessionValid: function (sep) {
+    return sep === this.sessionEpoch;
   },
 
   schedule: function (key, fn, ms) {

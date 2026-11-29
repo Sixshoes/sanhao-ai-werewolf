@@ -1902,9 +1902,14 @@ function maybeTriggerAiWolfSelfExplode(speaker, opts) {
   const isElectionClash = Boolean(
     m.phase === "SHERIFF_ELECTION" && m.sheriffElectionCtx && m.sheriffElectionCtx.hasDoubleSeerClash
   );
-  if (!checkedWolfBySeer && heat < 78 && !isElectionClash) return false;
+  const curDay = (snap && typeof snap.day === "number") ? snap.day : (m.day || 1);
+  const isPeaceDay1 = curDay <= 1 && Array.isArray(m.lastNightCasualties) && m.lastNightCasualties.length === 0;
+  // Day 1 Tactical Discipline: Never randomly self-explode on Day 1 without being wolf-checked (查殺), especially after a Peaceful Night!
+  if (curDay <= 1 && !checkedWolfBySeer && !isElectionClash) return false;
+  if (isPeaceDay1 && (!checkedWolfBySeer || heat < 86)) return false;
+  if (!checkedWolfBySeer && heat < 85 && !isElectionClash) return false;
 
-  const prob = diff === "pro" ? (checkedWolfBySeer ? 0.36 : 0.22) : (checkedWolfBySeer ? 0.24 : 0.14);
+  const prob = diff === "pro" ? (checkedWolfBySeer ? 0.34 : 0.16) : (checkedWolfBySeer ? 0.22 : 0.10);
   const roll = (opts && typeof opts.rngVal === "number") ? opts.rngVal : Math.random();
   if (roll < prob) {
     if (typeof antiCheatMonitor !== "undefined") {
@@ -2555,7 +2560,34 @@ function buildSheriffCandidateLine(cand, priorSpeechesArg) {
   const wildSeat = others[pickIdx] || focusSeat;
   const focus = focusSeat ? (focusSeat.id + "號" + focusSeat.name) : "前排席位";
   const wildLbl = wildSeat ? (wildSeat.id + "號" + wildSeat.name) : focus;
-  const isSeerClaim = Boolean(self.role === "seer" || (self.role === "wolf" && self.fakeSeer));
+  const wolfMateIdsSet = {};
+  if (self.role === "wolf" && snap && Array.isArray(snap.knownWolfMates)) {
+    snap.knownWolfMates.forEach(function (mt) { if (mt && mt.id) wolfMateIdsSet[mt.id] = true; });
+  }
+  const wolfPackAlreadyJumpedOnStand = Boolean(
+    self.role === "wolf" &&
+    priorList.some(function (sp) {
+      if (!sp || (sp.tone !== "seer" && sp.tone !== "clash")) return false;
+      return snap ? Boolean(wolfMateIdsSet[sp.id]) : Boolean(getSeat(sp.id) && getSeat(sp.id).role === "wolf");
+    })
+  );
+  const hasLaterWolfMateOnStand = Boolean(
+    self.role === "wolf" &&
+    state.match && state.match.sheriffElectionCtx && Array.isArray(state.match.sheriffElectionCtx.candidateIds) &&
+    state.match.sheriffElectionCtx.candidateIds.some(function (cid) {
+      if (cid === self.id || cid <= self.id) return false;
+      return snap ? Boolean(wolfMateIdsSet[cid]) : Boolean(getSeat(cid) && getSeat(cid).role === "wolf");
+    })
+  );
+  const wolfEmergencyCounterJump = Boolean(
+    self.role === "wolf" &&
+    !self.fakeSeer &&
+    priorSeerSpeech &&
+    !wolfPackAlreadyJumpedOnStand &&
+    !hasLaterWolfMateOnStand &&
+    (!snap || snap.wolfScreenTactic !== "deep_hook")
+  );
+  const isSeerClaim = Boolean(self.role === "seer" || (self.role === "wolf" && (self.fakeSeer || wolfEmergencyCounterJump)));
   const lastChk = (self.role === "seer" && Array.isArray(self.checkedHistory) && self.checkedHistory.length > 0)
     ? self.checkedHistory[self.checkedHistory.length - 1]
     : null;
@@ -3146,10 +3178,14 @@ function _prepareSheriffCandidateDraft(cand, ctx, m) {
   );
   const withdrawSeed = (m && typeof m.sheriffElectionSeed === "number") ? m.sheriffElectionSeed : 0;
   const bluffRoll = _hashSheriffRoll(withdrawSeed, cand.id, 173 + (ctx.spokenSpeeches || []).length);
-  const withdrawChance = built.tone === "bluff"
-    ? 0.78
-    : (built.tone === "playful" ? 0.62 : (priorSeerAlreadySpoke ? 0.45 : 0.24));
-  const aiBluffWithdraw = Boolean(isBluffEligible && bluffRoll < withdrawChance);
+  // Tabletop Realism: Anyone doing "詐身分/隨性亂聊" OR a non-jumping Wolf facing an already-claimed Seer MUST withdraw (100%) when others remain on stand!
+  const mustWithdrawNow = Boolean(
+    built.tone === "bluff" ||
+    built.tone === "playful" ||
+    (bSelfW.role === "wolf" && priorSeerAlreadySpoke)
+  );
+  const withdrawChance = mustWithdrawNow ? 1.0 : (priorSeerAlreadySpoke ? 0.68 : 0.24);
+  const aiBluffWithdraw = Boolean(isBluffEligible && (mustWithdrawNow || bluffRoll < withdrawChance));
   const finalTag = aiBluffWithdraw ? (built.tone === "playful" ? "亂聊退水" : "詐身分退水") : built.tag;
   const fallbackFinalText = aiBluffWithdraw
     ? (built.text.replace(/」$/, "") + (built.tone === "playful"
@@ -3608,6 +3644,7 @@ function advanceSheriffSpeechTurn() {
     } else {
       if (built.tone === "seer" || built.tone === "clash") {
         cand.claimedRole = "seer";
+        if (cand.role === "wolf") cand.fakeSeer = true;
         if (built.badgeFlow && built.badgeFlow.firstTargetId) {
           setSheriffBadgeFlow(cand.id, built.badgeFlow.firstTargetId, built.badgeFlow.secondTargetId, "election");
         }
@@ -3897,11 +3934,18 @@ function chooseAiSheriffElectionVote(voter, candidateIds, speeches, isAutoPass) 
   }).filter(function (s) { return s && s.alive; });
   if (!cands.length) return null;
 
+  const seerCandsCount = cands.filter(function (c) { return Boolean(claimedSeerOnStand[c.id]); }).length;
+  const isDeepHookVoter = Boolean(self.role === "wolf" && ((self.id + ((state.match && state.match.sheriffElectionSeed) || 0)) % 3 === 0));
   const scoreCand = function (cand) {
     // Zero-Leak Fair Play: Good AIs NEVER peek hidden roles/teams; Wolves legally know their Wolf mates via isWolfMate!
-    const wolfMateBonus = diff === "pro" ? 28 : (diff === "easy" ? 14 : 20);
-    const wolfKnowsMate = (self.role === "wolf" && (snap ? cand.isWolfMate : cand.role === "wolf")) ? wolfMateBonus : 0;
-    const observableSeerClaim = claimedSeerOnStand[cand.id] ? 12 : 0;
+    const isMate = Boolean(self.role === "wolf" && (snap ? cand.isWolfMate : cand.role === "wolf"));
+    const wolfMateBonus = diff === "pro" ? 26 : (diff === "easy" ? 14 : 18);
+    // Wolves ONLY rally votes behind a wolf mate who seriously claimed Seer (or when 0 Seers exist on stand), with ~1/3 deep-hooking in 2-Seer clashes!
+    const wolfKnowsMate = (isMate && (claimedSeerOnStand[cand.id] ? !isDeepHookVoter : seerCandsCount === 0) && !playfulOnStand[cand.id])
+      ? wolfMateBonus
+      : 0;
+    const nonSeerVsSeerPenalty = (seerCandsCount >= 1 && !claimedSeerOnStand[cand.id] && self.role !== "seer") ? -24 : 0;
+    const observableSeerClaim = claimedSeerOnStand[cand.id] ? 14 : 0;
     const rivalSeerPenalty = (self.role === "seer" && claimedSeerOnStand[cand.id])
       ? (diff === "easy" ? -35 : -65)
       : 0;
@@ -3912,10 +3956,10 @@ function chooseAiSheriffElectionVote(voter, candidateIds, speeches, isAutoPass) 
       ? (diff === "easy" ? -25 : -45)
       : 0;
     const flowBonus = hasFlowOnStand[cand.id] ? (diff === "easy" ? 4 : 8) : 0;
-    const playfulPenalty = playfulOnStand[cand.id] ? -5 : 0;
+    const playfulPenalty = playfulOnStand[cand.id] ? -28 : 0;
     const playerRunBonus = (isAutoPass && cand.id === pid) ? 14 : 0;
     const seatJitter = ((self.id * 11 + cand.id * 7) % 9) - 4;
-    return wolfKnowsMate + observableSeerClaim + rivalSeerPenalty + selfGoldBonus + selfWolfPenalty + flowBonus + playfulPenalty + playerRunBonus + seatJitter - ((self.suspicionMap && self.suspicionMap[cand.id]) || 50);
+    return wolfKnowsMate + nonSeerVsSeerPenalty + observableSeerClaim + rivalSeerPenalty + selfGoldBonus + selfWolfPenalty + flowBonus + playfulPenalty + playerRunBonus + seatJitter - ((self.suspicionMap && self.suspicionMap[cand.id]) || 50);
   };
   const ranked = cands.slice().sort(function (a, b) { return scoreCand(b) - scoreCand(a); });
   const chosenId = ranked[0] ? ranked[0].id : null;

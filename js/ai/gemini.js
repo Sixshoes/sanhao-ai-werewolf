@@ -1234,6 +1234,34 @@ function syncGeminiSpeechMeta(speaker, generated, liveRes, opts) {
   return (typeof sanitizeSpeechMeta === "function") ? sanitizeSpeechMeta(speaker, generated) : generated;
 }
 
+function _hasFirstPersonRoleClaim(rawTxt, claimKey) {
+  const rolePatMap = {
+    seer: "(?:明心觀察員|觀察員|預言家)",
+    witch: "(?:滴水奉茶師|奉茶師|女巫)",
+    hunter: "(?:直心糾察長|糾察長|獵人)",
+    guard: "(?:護心守衛|守衛)",
+    elder: "(?:清心長老|長老)"
+  };
+  const pat = rolePatMap[claimKey];
+  if (!pat || !rawTxt) return false;
+  // Strip third-person mentions like "6號阿朗學長突然跳奉茶師" or "10號急著跳守衛" and negations like "我不是奉茶師"
+  const stripped = String(rawTxt)
+    .replace(/(?:1[0-2]|0?[1-9])號[^，。！？；;]{0,10}(?:跳|拍|亮|自稱|假冒|冒充|穿|認領|搶跳)[^，。！？；;]{0,6}(?:明心觀察員|觀察員|預言家|滴水奉茶師|奉茶師|女巫|直心糾察長|糾察長|獵人|護心守衛|守衛|清心長老|長老)/g, " ")
+    .replace(/(?:他|她|對方|別人|有人|誰)[^，。！？；;]{0,6}(?:跳|拍|亮|自稱|假冒|冒充|搶跳)[^，。！？；;]{0,6}(?:明心觀察員|觀察員|預言家|滴水奉茶師|奉茶師|女巫|直心糾察長|糾察長|獵人|護心守衛|守衛|清心長老|長老)/g, " ")
+    .replace(/(?:不是|非|絕不是|並非|還沒|沒人)[^，。！？；;]{0,5}(?:明心觀察員|觀察員|預言家|滴水奉茶師|奉茶師|女巫|直心糾察長|糾察長|獵人|護心守衛|守衛|清心長老|長老)/g, " ");
+  const selfRe = new RegExp("(?:我(?:才|就)?是|我(?:直接|正式|出來)?(?:亮|跳|起跳|拍|攤牌)|身為|吾(?:乃|實為)|妾身(?:乃|實為)|小生(?:乃|實為)|這張(?:真)?)[^，。！？；;]{0,8}" + pat + "|^「?\s*(?:真)?" + pat);
+  return selfRe.test(stripped);
+}
+
+function _prependClaimInsideQuotes(origTxt, prefixClause) {
+  const s = String(origTxt || "").trim();
+  if (!prefixClause) return s;
+  if (s.startsWith("「")) {
+    return "「" + prefixClause + s.slice(1);
+  }
+  return prefixClause + s;
+}
+
 function ensureClaimMatchesSpeechText(speaker, generated, snapArg) {
   if (!speaker || !generated || !generated.text) return generated;
   const claim = generated.claimSeer ? "seer" : (generated.claimRole || null);
@@ -1241,45 +1269,54 @@ function ensureClaimMatchesSpeechText(speaker, generated, snapArg) {
   const txt = String(generated.text || "").trim();
   const snap = snapArg || (typeof createBlindMatchSnapshot === "function" ? createBlindMatchSnapshot(speaker, { module: "claim_text_sync" }) : null);
   const self = (snap && snap.self) ? snap.self : speaker;
+  const hasRivalSameRole = Boolean(
+    snap && Array.isArray(snap.seats) &&
+    snap.seats.some(function (s) { return s && s.alive && s.id !== self.id && s.claimedRole === claim; })
+  );
 
   const secretSum = String((snap && snap.selfSecretSummary) || "");
   if (claim === "guard") {
     const gMatch = secretSum.match(/昨晚守護了\s*(\d+)號/);
     const gId = gMatch ? parseInt(gMatch[1], 10) : null;
-    if (!/護心守衛|守衛/.test(txt)) {
+    if (!_hasFirstPersonRoleClaim(txt, "guard")) {
       const peaceToday = Boolean(snap && Array.isArray(snap.peaceNights) && snap.peaceNights.indexOf(snap.day) !== -1 && Array.isArray(snap.lastNightCasualties) && snap.lastNightCasualties.length === 0);
       const shieldBit = gId
         ? (gId === self.id
           ? (peaceToday ? "昨晚我自守擋下夜襲促成平安夜，" : "昨晚我先自守防破盾，")
           : ("昨晚我守了" + gId + "號" + (peaceToday ? "促成平安夜，" : "，")))
         : "";
-      generated.text = "我是護心守衛，" + shieldBit + txt;
+      const lead = hasRivalSameRole ? "我才是真正的護心守衛！" : "我是護心守衛，";
+      generated.text = _prependClaimInsideQuotes(txt, lead + shieldBit);
     } else if (gId && gId !== self.id && generated.vouchId === gId && !(new RegExp("(?<!\\d)0?" + gId + "號")).test(txt)) {
       generated.text = txt.replace(/(護心守衛|守衛)/, "$1，昨晚守過" + gId + "號");
     }
   } else if (claim === "witch") {
-    if (!/滴水奉茶師|奉茶師|女巫/.test(txt)) {
+    if (!_hasFirstPersonRoleClaim(txt, "witch")) {
       const wBits = [];
       const svMatch = secretSum.match(/曾以暖心回甘茶護回\s*(\d+)號/);
       const puMatch = secretSum.match(/曾以醒腦清茶送離\s*(\d+)號/);
       if (svMatch) wBits.push("曾以暖心回甘茶護回" + svMatch[1] + "號");
       if (puMatch) wBits.push("以清心醒神茶請離" + puMatch[1] + "號");
-      generated.text = "我是滴水奉茶師，" + (wBits.length ? (wBits.join("、") + "，") : "") + txt;
+      const lead = hasRivalSameRole ? "我才是真正的滴水奉茶師！" : "我是滴水奉茶師，";
+      generated.text = _prependClaimInsideQuotes(txt, lead + (wBits.length ? (wBits.join("、") + "，") : ""));
     }
   } else if (claim === "seer") {
-    if (!/明心觀察員|觀察員|預言家/.test(txt)) {
+    if (!_hasFirstPersonRoleClaim(txt, "seer")) {
       let chkBit = "";
       if (generated.checkedWolfId) chkBit = "查出" + generated.checkedWolfId + "號是酸民狼，";
       else if (generated.checkedGoodId) chkBit = "驗過" + generated.checkedGoodId + "號是金水好人，";
-      generated.text = "我是明心觀察員，" + chkBit + txt;
+      const lead = hasRivalSameRole ? "我才是真明心觀察員！" : "我是明心觀察員，";
+      generated.text = _prependClaimInsideQuotes(txt, lead + chkBit);
     }
   } else if (claim === "hunter") {
-    if (!/直心糾察長|糾察長|獵人/.test(txt)) {
-      generated.text = "我是直心糾察長，" + txt;
+    if (!_hasFirstPersonRoleClaim(txt, "hunter")) {
+      const lead = hasRivalSameRole ? "我才是真正的直心糾察長！" : "我是直心糾察長，";
+      generated.text = _prependClaimInsideQuotes(txt, lead);
     }
   } else if (claim === "elder") {
-    if (!/清心長老|長老/.test(txt)) {
-      generated.text = "我是清心長老，" + txt;
+    if (!_hasFirstPersonRoleClaim(txt, "elder")) {
+      const lead = hasRivalSameRole ? "我才是真正的清心長老！" : "我是清心長老，";
+      generated.text = _prependClaimInsideQuotes(txt, lead);
     }
   }
   generated.text = _stripAllDialogueParensSafe(generated.text);
@@ -1856,9 +1893,15 @@ function _validateMiniLiveText(raw, self, opts) {
   if (clean.length < minLen) return null;
   if (clean.length > maxLen) {
     const cut = clean.slice(0, maxLen);
-    const lastStop = Math.max(cut.lastIndexOf("。"), cut.lastIndexOf("！"), cut.lastIndexOf("？"), cut.lastIndexOf("，"));
-    clean = (lastStop >= Math.floor(maxLen * 0.55) ? cut.slice(0, lastStop + 1) : cut).trim();
+    const lastSentEnd = Math.max(cut.lastIndexOf("。"), cut.lastIndexOf("！"), cut.lastIndexOf("？"));
+    if (lastSentEnd >= Math.floor(maxLen * 0.50)) {
+      clean = cut.slice(0, lastSentEnd + 1).trim();
+    } else {
+      const lastClauseEnd = Math.max(cut.lastIndexOf("；"), cut.lastIndexOf("，"));
+      clean = (lastClauseEnd >= Math.floor(maxLen * 0.55) ? cut.slice(0, lastClauseEnd) : cut).replace(/[，、；：\s]+$/, "") + "。";
+    }
   }
+  clean = clean.replace(/[，、；：]+$/, "。");
   // Never allow wolf self-outing (including classical personas & direct confessions)
   if (self.role === "wolf" && _containsWolfSelfOuting(clean)) {
     return null;
@@ -1952,12 +1995,12 @@ function buildBlindGeminiSheriffPrompt(cand, priorSpeeches, built, opts) {
   } else if (isWithdraw && isPlayfulStand) {
     standRules.push("你本輪是「上警隨性亂聊搶麥後主動退水」：用輕鬆幽默的語氣隨意聊兩句、盲猜一位場上氣氛，最後大方宣布自己只是上來過過麥克風癮、現在拱手退水回警下投票（嚴禁冒充真神職，40～70字）。");
   } else if (isWithdraw) {
-    standRules.push("你本輪是「詐身分上警試探後主動拱手退水」：故意點名一位夥伴試探反應或假裝帶節奏，並在結尾笑著攤牌說明只是詐身分、現在明確說出「退水」回警下投票（絕不可真的冒充神職，40～72字）。");
+    standRules.push("你本輪是「上警試水溫後主動拱手退水」：先銳利點名一位後置位或場上夥伴觀察他表情反應，句尾大方收尾說明自己只是上來壓陣試水溫、現在明確說出「退水」回警下把票投正（絕不可冒充神職，40～72字）。");
   } else if (isSeerStand) {
     const lastChk = (snap && snap.selfLastCheck) ? snap.selfLastCheck : null;
     const chkTargetId = lastChk ? lastChk.targetId : (built && built.checkTargetId ? built.checkTargetId : null);
     const chkVerdict = lastChk ? (lastChk.isWolf ? "酸民狼(查殺)" : "好人(金水)") : "好人(金水)";
-    standRules.push("你本輪必須正式起跳「明心觀察員」競選警長" + (isClash && built.rivalId ? ("，並且直接反擊剛才搶跳對跳的 " + labelOf(built.rivalId) + " 是假觀察員／悍跳狼") : "") + "！");
+    standRules.push("你本輪必須正式且認真起跳「明心觀察員」競選警長" + (isClash && built.rivalId ? ("，並且直接反擊剛才搶跳對跳的 " + labelOf(built.rivalId) + " 是假觀察員／悍跳狼") : "") + "（嚴禁說自己是來詐身分或開玩笑）！");
     if (chkTargetId) {
       standRules.push("必須明確報出昨夜查驗結果：" + chkTargetId + "號為「" + chkVerdict + "」。");
     }
@@ -1965,11 +2008,9 @@ function buildBlindGeminiSheriffPrompt(cand, priorSpeeches, built, opts) {
       const bf = built.badgeFlow;
       standRules.push("必須自然交代你的警徽流：今晚先驗 " + bf.firstTargetId + "號" + (bf.secondTargetId ? ("、再驗 " + bf.secondTargetId + "號") : "") + "（簡述倒牌飛徽即金水、撕徽即查殺）。");
     }
-    standRules.push("字數 55～95 字，像真實台灣狼人殺玩家在警上侃侃而談、有氣勢又不制式。");
-  } else if (isBluffStand) {
-    standRules.push("你本輪以非觀察員身分上警「詐身分試水溫」：俏皮地胡亂點名一位夥伴試探對方會不會緊張，笑稱自己是來炸後置位看反應的，語氣生動有面殺博弈感（嚴禁真的自稱是明心觀察員／奉茶師／守衛／糾察長，40～72字）。");
-  } else if (isPlayfulStand) {
-    standRules.push("你本輪以非觀察員身分上警「隨性亂聊搶麥」：語氣輕鬆搞笑，表示自己只是想搶先拿麥克風暖場或憑直覺亂點一位夥伴玩一下，不一定要搶贏警徽（嚴禁冒充任何神職，38～68字）。");
+    standRules.push("字數 55～95 字，語句完整收尾，像真實台灣狼人殺玩家在警上侃侃而談、有氣勢又不制式。");
+  } else if (isBluffStand || isPlayfulStand) {
+    standRules.push("原本想上警聽風向，既然警上只剩你一人留守，就自然宣布扛起警徽幫全場在末置位穩住歸票（嚴禁說自己是詐身分或冒充神職，40～68字）。");
   } else {
     standRules.push("你本輪以「非觀察員」身分上警競選（嚴禁冒充明心觀察員／奉茶師／守衛／糾察長！），自然回應前面剛發言的候選人（若有觀察員起跳或有人上來亂聊可順口點評，若自己是第一位則輕鬆開場爭取末置位歸票權），40～72 字。");
   }
@@ -2006,7 +2047,7 @@ async function tryGenerateGeminiSheriffSpeech(cand, priorSpeeches, built, opts) 
   const clean = _validateMiniLiveText(raw, pack.snap ? pack.snap.self : cand, {
     snap: pack.snap,
     minLen: o.isPkRound ? 16 : 22,
-    maxLen: o.isPkRound ? 78 : 118,
+    maxLen: o.isPkRound ? 88 : 148,
     allowedClaim: isSeerStand ? "seer" : null,
     mustContainSeatId: (isSeerStand && built && built.badgeFlow && built.badgeFlow.firstTargetId && !o.isPkRound) ? built.badgeFlow.firstTargetId : null,
     mustContainKeywordRe: o.aiBluffWithdraw ? /退水|回警下|退出/ : null

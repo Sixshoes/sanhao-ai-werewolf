@@ -423,7 +423,11 @@ const voice = {
       const sel = document.getElementById("selectDeviceVoice");
       if (sel) {
         const prevVal = this.selectedVoiceUri || "auto";
-        sel.innerHTML = '<option value="auto">自動挑選最佳自然聲線（推薦・自動排除機械音）</option>';
+        const aiActive = Boolean(this.localNeuralAvailable || this.isCloudGeminiTtsActive() || (typeof state !== "undefined" && state.geminiApiKey));
+        const autoLabel = aiActive
+          ? "離線備援聲線：自動挑選（目前由 AI 多角色聲線主導）"
+          : "系統語音聲線：自動挑選最佳自然聲線（推薦）";
+        sel.innerHTML = '<option value="auto">' + autoLabel + '</option>';
         zh.forEach(function (v) {
           const opt = document.createElement("option");
           opt.value = v.voiceURI || v.name;
@@ -2424,9 +2428,9 @@ const voice = {
     }
     const audioBuf = await this._fetchGeminiStudioAudio(profile, effKey, canonicalText, moodNow, { isPrefetch: false, speakerKey: effKey });
     if (!audioBuf || seq !== this.utteranceSeq) return false;
-    // Gemini Studio TTS renders native vocal timbre; skip synthetic pre-breath while retaining Web Audio subtle detune/rate
+    // Keep Studio vocal timbre clean while honoring user's Wooden Pavilion Room + subtle pre-speech breath toggle!
     return this.playBufferedStudioAudio(seq, audioBuf, onDone, Object.assign({}, opts, {
-      skipPreBreath: true,
+      skipPreBreath: !this.humanBreath,
       skipRateAdjust: true
     }));
   },

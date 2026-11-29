@@ -1170,12 +1170,16 @@ function resolveDawn() {
     state.match.pendingDawnAfterSheriff = true;
     state.match.dawnAfterSheriffRan = true;
     const epDawnSh = (typeof orchestrator !== "undefined") ? orchestrator.matchEpoch : 0;
+    const sepDawnSh = (typeof orchestrator !== "undefined" && typeof orchestrator.sessionEpoch === "number") ? orchestrator.sessionEpoch : 0;
+    const matchRefDawnSh = state.match;
     playSkyCurtain("day", "", formatDayOrdinalZh(1), "天亮請睜眼・先進行上警競選", function () {
       if (typeof orchestrator !== "undefined" && !orchestrator.isEpochValid(epDawnSh)) return;
-      if (!state.match || !state.match.started || state.match.phase === "GAME_OVER") return;
+      if (!state.match || state.match !== matchRefDawnSh || !state.match.started || state.match.phase === "GAME_OVER") return;
       startSheriffElection(function () {
-        if (typeof orchestrator !== "undefined" && !orchestrator.isEpochValid(epDawnSh)) return;
-        if (!state.match.started || state.match.phase === "GAME_OVER") return;
+        // Guard against full match resets (sessionEpoch) and Wolf Self-Explode to Night, while allowing intra-election Player Withdraw (bumpInterruptEpoch)!
+        if (typeof orchestrator !== "undefined" && typeof orchestrator.isSessionValid === "function" && !orchestrator.isSessionValid(sepDawnSh)) return;
+        if (!state.match || state.match !== matchRefDawnSh || !state.match.started || state.match.phase === "GAME_OVER") return;
+        if (state.match._wolfExplodePendingNight || (typeof isNightPhase === "function" && isNightPhase(state.match.phase))) return;
         state.match.pendingDawnAfterSheriff = false;
         resolveDawn();
       });

@@ -20968,3 +20968,51 @@ body.craft-ui #panelVote #voteTargetIntelLine {
     padding-bottom: 5px;
   }
 }
+
+
+/* ==================== v26.2.0 STUDIO MIXER CONSOLE & SUITE SELECTOR ==================== */
+#modalMusic .mixer-ch-label {
+  font-size: 13px;
+  font-weight: 600;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+}
+
+#modalMusic .track-btn.is-sounding:not(.is-active) {
+  border-color: rgba(52, 211, 153, 0.65);
+  box-shadow: inset 0 -2px 0 rgba(52, 211, 153, 0.75);
+}
+
+#modalMusic #voiceAuditionStrip [data-audition].is-auditioning {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold);
+  background: rgba(245, 158, 11, 0.14);
+  font-weight: 700;
+}
+
+body.theme-twilight #modalMusic .mixer-tab-btn,
+body.theme-daylight #modalMusic .mixer-tab-btn,
+body.theme-day #modalMusic .mixer-tab-btn {
+  background: rgba(250, 245, 234, 0.92);
+  border-color: rgba(116, 92, 62, 0.28);
+  color: #3e3123;
+}
+
+body.theme-twilight #modalMusic .mixer-tab-btn.is-active,
+body.theme-daylight #modalMusic .mixer-tab-btn.is-active,
+body.theme-day #modalMusic .mixer-tab-btn.is-active {
+  background: rgba(180, 125, 42, 0.20);
+  border-color: #9a6b27;
+  color: #6f440b;
+  font-weight: 700;
+}
+
+body.theme-twilight #modalMusic .bg-slate-950\/60,
+body.theme-daylight #modalMusic .bg-slate-950\/60,
+body.theme-day #modalMusic .bg-slate-950\/60 {
+  background: rgba(244, 237, 223, 0.86);
+  border-color: rgba(116, 92, 62, 0.22);
+}
