@@ -265,968 +265,688 @@ const MOVEMENTS = {
   }
 };
 
-// ==================== v26.3.0 GROOVE-LOCKED HOOK MELODIES & POCKET ARRANGEMENTS ====================
-// Melody step syntax:
-//   - number (e.g. 74): play MIDI note on 8th-note step
-//   - { n: 78, off: 0.5, grace: 76, dur: 1.6, vel: 1.1 }:
-//       off: 0.5 = 16th-note syncopated upbeat ("e" or "a" pocket!)
-//       grace: MIDI = 42ms acoustic hammer-on / slide flick into note n
-//       dur: duration in 8th-note steps | vel: expressive accent multiplier
-// Accompaniment rule: arps stay in warm mid-low pocket (MIDI 50-66) with rhythmic rests so Lead Melody (MIDI 69-85) shines with zero clash!
+// ==================== v26.4.1 SPACIOUS TEA-PAVILION CHAMBER ARRANGEMENTS ====================
+// Arranging principles:
+//   1. Zero synthetic drum clutter in peaceful tracks (twilight, night, day, finale) & zero jarring plucked bass!
+//   2. Sparse 3-to-4-note mid-register broken chords (leaving beats 3-4 open to breathe).
+//   3. Lyrical call-and-silence melodies (50% breathing rests so music never crowds dialogue or thought).
 const MUSIC_SUITES = {
+  classic: {
+    id: "classic",
+    label: "山城原譜",
+    subLabel: "清透五聲・八小節賦格",
+    swing: 0.50,
+    strumMs: 12,
+    enableMelodyFromBar: 1,
+    movements: MOVEMENTS
+  },
   qingming: {
     id: "qingming",
     label: "清茗雅集",
-    subLabel: "國風輕律動・古箏木吉他口袋",
-    swing: 0.52,
-    strumMs: 18,
+    subLabel: "留白國風・古箏木吉他小品",
+    swing: 0.50,
+    strumMs: 24,
     enableMelodyFromBar: 0,
     movements: {
       twilight: {
-        name: "01 暮色松風（輕律動大廳主題）",
-        chordsLabel: "Dadd9 — Bm11 — Gmaj9 — A13sus4",
-        barChords: ["Dadd9", "Bm11", "Gmaj9", "A13sus4"],
-        theoryTag: "3+3+2 切分口袋律動 × 五聲滑音記憶點主旋律",
-        bpm: 82,
-        bass: [
-          [38, null, null, 38, 45, null, 42, null],
-          [47, null, null, 47, 42, null, 45, null],
-          [43, null, null, 43, 50, null, 47, null],
-          [45, null, null, 45, 52, null, 49, null]
-        ],
+        name: "01 暮色松風（靜謐大廳主題）",
+        chordsLabel: "Dadd9 — Bm11 — Gmaj9 — Asus4",
+        barChords: ["Dadd9", "Bm11", "Gmaj9", "Asus4"],
+        theoryTag: "D 宮五聲留白小品（問答呼應・半小節呼吸）",
+        bpm: 66,
         pads: [
-          [54, 57, 62, 64],
-          [54, 57, 61, 62],
-          [54, 59, 62, 66],
-          [52, 57, 62, 66]
+          [50, 57, 64],
+          [47, 54, 62],
+          [43, 50, 59],
+          [45, 52, 62]
         ],
-        // Note: arps[0][0] = 62 & bells[0][0] = 81 preserve 100% v2552AudioRes invariant while grooving cleanly in mid-low register!
+        // Note: arps[0][0] = 62 & bells[0][0] = 81 preserve v2552AudioRes while keeping accompaniment sparse & gentle
         arps: [
-          [62, null, 57, 64, null, 57, 62, null],
-          [59, null, 54, 62, null, 54, 61, null],
-          [55, null, 59, 62, null, 59, 66, null],
-          [57, null, 52, 62, null, 64, 61, null]
+          [62, null, 66, null, 69, null, null, null],
+          [59, null, 62, null, 66, null, null, null],
+          [55, null, 59, null, 62, null, null, null],
+          [57, null, 62, null, 64, null, null, null]
         ],
         bells: [
           [81, null, null, null, null, null, null, null],
-          [null, null, null, null, 78, null, null, null],
-          [83, null, null, null, null, null, null, null],
-          [null, null, null, null, 81, null, 76, null]
+          [null, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null]
         ],
         melody: [
-          // A1 (Question on Dadd9): 1(slide E5->F#5), 1a(A5), 2+(F#5), 3+(E5), 4(D5)
-          [{ n: 78, grace: 76, dur: 1.4, vel: 1.12 }, { n: 81, off: 0.5, dur: 1.3, vel: 1.05 }, null, { n: 78, dur: 1.8, vel: 1.10 }, null, { n: 76, dur: 0.95 }, { n: 74, dur: 1.8 }, null],
-          // A2 (Answer on Bm11 with breathing rest): 1(E5), 1a(F#5), 2+(D5), 3(B4 warm hold)
-          [{ n: 76, dur: 1.3 }, { n: 78, off: 0.5, dur: 1.2 }, null, { n: 74, dur: 1.1, vel: 1.08 }, { n: 71, dur: 3.4, vel: 1.05 }, null, null, null],
-          // B1 (Sequential Lift on Gmaj9): 1(D5), 1a(E5), 2+(slide E5->F#5), 3+(A5), 4(B5)
-          [{ n: 74, dur: 1.3 }, { n: 76, off: 0.5, dur: 1.2 }, null, { n: 78, grace: 76, dur: 1.7, vel: 1.12 }, null, { n: 81, dur: 0.95 }, { n: 83, dur: 1.7, vel: 1.10 }, null],
-          // A3 (Suspended Turnaround on A13sus4): 1(A5), 2(F#5), 2+(E5 hold & breathe)
-          [{ n: 81, dur: 1.8, vel: 1.10 }, null, { n: 78, dur: 0.95 }, { n: 76, dur: 3.6, vel: 1.04 }, null, null, null, null],
-          // B2 (Soaring B-Section Hook on Dadd9): 1(slide A5->B5), 1a(A5), 2+(F#5), 3+(A5), 4(F#5)
-          [{ n: 83, grace: 81, dur: 1.4, vel: 1.15 }, { n: 81, off: 0.5, dur: 1.2 }, null, { n: 78, dur: 1.8, vel: 1.08 }, null, { n: 81, dur: 0.95 }, { n: 78, dur: 1.6 }, null],
-          // B3 (Lyrical Descent on Bm11): 1(F#5), 1a(E5), 2+(D5), 3(C#5 -> B4)
-          [{ n: 78, dur: 1.3 }, { n: 76, off: 0.5, dur: 1.2 }, null, { n: 74, dur: 1.05 }, { n: 73, grace: 74, dur: 1.8 }, null, { n: 71, dur: 1.9 }, null],
-          // B4 (Warm Climax on Gmaj9): 1(D5), 1a(F#5), 2+(A5), 3+(B5 -> A5)
-          [{ n: 74, dur: 1.3 }, { n: 78, off: 0.5, dur: 1.2, vel: 1.08 }, null, { n: 81, grace: 78, dur: 1.8, vel: 1.14 }, null, { n: 83, dur: 0.95 }, { n: 81, dur: 1.7 }, null],
-          // A4 (Homecoming Cadence on A13sus4 -> D): 1(F#5), 2(E5), 2+(D5 tonic resolution!)
-          [{ n: 78, grace: 76, dur: 1.8, vel: 1.08 }, null, { n: 76, dur: 0.95 }, { n: 74, dur: 3.8, vel: 1.12 }, null, null, null, null]
+          [{ n: 78, grace: 76, dur: 2.2 }, null, { n: 81, dur: 1.8 }, null, { n: 76, dur: 2.8 }, null, null, null],
+          [{ n: 74, dur: 2.2 }, null, { n: 71, dur: 3.6 }, null, null, null, null, null],
+          [{ n: 74, dur: 1.8 }, null, { n: 76, dur: 1.8 }, null, { n: 78, grace: 76, dur: 2.8 }, null, null, null],
+          [{ n: 76, dur: 3.8 }, null, null, null, null, null, null, null],
+          [{ n: 81, grace: 78, dur: 2.2 }, null, { n: 78, dur: 1.8 }, null, { n: 74, dur: 2.8 }, null, null, null],
+          [{ n: 76, dur: 2.0 }, null, { n: 74, dur: 3.6 }, null, null, null, null, null],
+          [{ n: 71, dur: 1.8 }, null, { n: 74, dur: 1.8 }, null, { n: 76, dur: 2.6 }, null, null, null],
+          [{ n: 74, dur: 4.2 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 0, 4, 2, 0, 0, 4, 0],
-        ghostDrums: [0, 5, 0, 0, 0, 5, 0, 5]
+        drums: [0, 0, 0, 0, 0, 0, 0, 0]
       },
       night: {
-        name: "02 夜雨聽泉（靜謐暗湧律動）",
-        chordsLabel: "Bm9 — Gmaj7(#11) — Em9 — F#7sus4(b9)",
-        barChords: ["Bm9", "Gmaj7(#11)", "Em9", "F#7sus4(b9)"],
-        theoryTag: "低音心跳切分 × B 羽調懸疑留白動機",
-        bpm: 68,
-        bass: [
-          [35, null, null, 35, 42, null, null, null],
-          [31, null, null, 31, 38, null, null, null],
-          [40, null, null, 40, 47, null, null, null],
-          [30, null, null, 37, 42, null, 37, null]
-        ],
+        name: "02 夜雨聽泉（靜夜推理）",
+        chordsLabel: "Bm9 — Gmaj7 — Em9 — F#sus4",
+        barChords: ["Bm9", "Gmaj7", "Em9", "F#sus4"],
+        theoryTag: "B 羽調極簡夜曲（長音留白）",
+        bpm: 58,
         pads: [
-          [54, 57, 61, 62],
-          [54, 59, 61, 66],
-          [55, 59, 62, 66],
-          [52, 58, 61, 67]
+          [47, 54, 62],
+          [43, 50, 59],
+          [40, 47, 55],
+          [42, 49, 57]
         ],
         arps: [
-          [59, null, 54, 62, null, 57, null, null],
-          [55, null, 59, 61, null, 59, null, null],
-          [52, null, 55, 59, null, 62, null, null],
-          [54, null, 58, 61, null, 58, null, null]
+          [59, null, null, 62, null, null, null, null],
+          [55, null, null, 59, null, null, null, null],
+          [52, null, null, 59, null, null, null, null],
+          [54, null, null, 57, null, null, null, null]
         ],
         bells: [
           [null, null, null, null, 78, null, null, null],
-          [null, null, null, null, 85, null, null, null],
-          [null, null, null, null, 79, null, null, null],
-          [null, null, null, null, 78, null, 70, null]
+          [null, null, null, null, null, null, null, null],
+          [null, null, null, null, 76, null, null, null],
+          [null, null, null, null, null, null, null, null]
         ],
         melody: [
-          [{ n: 78, grace: 74, dur: 2.2, vel: 1.06 }, null, null, { n: 76, dur: 1.2 }, { n: 74, dur: 2.8 }, null, null, null],
-          [{ n: 73, dur: 1.8 }, null, { n: 74, off: 0.5, dur: 1.1 }, { n: 71, dur: 3.4 }, null, null, null, null],
-          [{ n: 71, dur: 1.4 }, { n: 74, off: 0.5, dur: 1.2 }, null, { n: 76, dur: 1.8, vel: 1.08 }, null, { n: 71, dur: 1.8 }, null, null],
-          [{ n: 73, grace: 71, dur: 2.0 }, null, { n: 70, dur: 3.8, vel: 1.05 }, null, null, null, null, null],
-          [{ n: 83, grace: 78, dur: 2.0, vel: 1.12 }, null, null, { n: 81, dur: 1.1 }, { n: 78, dur: 2.6 }, null, null, null],
-          [{ n: 78, dur: 1.5 }, null, { n: 76, off: 0.5, dur: 1.1 }, { n: 73, dur: 3.2 }, null, null, null, null],
-          [{ n: 74, dur: 1.4 }, { n: 76, off: 0.5, dur: 1.2 }, null, { n: 79, dur: 1.9, vel: 1.10 }, null, { n: 78, dur: 1.6 }, null, null],
-          [{ n: 76, dur: 1.6 }, null, { n: 73, dur: 1.4 }, { n: 71, dur: 3.6, vel: 1.08 }, null, null, null, null]
+          [null, null, { n: 74, dur: 2.6 }, null, { n: 71, dur: 3.2 }, null, null, null],
+          [null, null, null, null, null, null, null, null],
+          [null, null, { n: 71, dur: 2.2 }, null, { n: 74, dur: 2.8 }, null, null, null],
+          [{ n: 73, dur: 3.8 }, null, null, null, null, null, null, null],
+          [null, null, { n: 78, dur: 2.4 }, null, { n: 74, dur: 3.0 }, null, null, null],
+          [null, null, null, null, null, null, null, null],
+          [null, null, { n: 74, dur: 2.2 }, null, { n: 71, dur: 2.8 }, null, null, null],
+          [{ n: 69, dur: 4.0 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 0, 0, 2, 4, 0, 0, 0],
-        ghostDrums: [0, 0, 5, 0, 0, 0, 5, 0]
+        drums: [0, 0, 0, 0, 0, 0, 0, 0]
       },
       day: {
-        name: "03 晴窗煮茗（白天推理輕快口袋）",
-        chordsLabel: "Gmaj9 — A6/9 — Bm11 — D6/9/F#",
-        barChords: ["Gmaj9", "A6/9", "Bm11", "D6/9/F#"],
-        theoryTag: "指彈木吉他切分口袋 × 明朗五聲呼應旋律",
-        bpm: 94,
-        bass: [
-          [43, null, null, 43, 50, null, 43, null],
-          [45, null, null, 45, 52, null, 45, null],
-          [47, null, null, 47, 54, null, 45, null],
-          [42, null, null, 42, 50, null, 45, null]
-        ],
+        name: "03 晴窗煮茗（白天發言溫潤伴奏）",
+        chordsLabel: "Gmaj9 — Asus4 — Bm11 — Dadd9",
+        barChords: ["Gmaj9", "Asus4", "Bm11", "Dadd9"],
+        theoryTag: "G 大調九和弦舒緩指彈（不搶人聲頻段）",
+        bpm: 72,
         pads: [
-          [54, 59, 62, 66],
-          [54, 57, 61, 64],
-          [54, 57, 62, 64],
-          [54, 59, 62, 64]
+          [43, 50, 59],
+          [45, 52, 62],
+          [47, 54, 62],
+          [50, 57, 66]
         ],
         arps: [
-          [55, null, 59, 62, null, 59, 66, null],
-          [57, null, 61, 64, null, 61, 64, null],
-          [59, null, 54, 62, null, 57, 64, null],
-          [54, null, 57, 62, null, 57, 64, null]
+          [55, null, 59, null, 62, null, null, null],
+          [57, null, 62, null, 64, null, null, null],
+          [59, null, 62, null, 66, null, null, null],
+          [57, null, 62, null, 66, null, null, null]
         ],
         bells: [
-          [null, null, null, null, 83, null, null, null],
-          [null, null, null, null, 81, null, null, null],
+          [null, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null],
           [null, null, null, null, 78, null, null, null],
-          [null, null, 81, null, null, null, 74, null]
+          [null, null, null, null, null, null, null, null]
         ],
         melody: [
-          [{ n: 74, grace: 71, dur: 1.3, vel: 1.10 }, { n: 76, off: 0.5, dur: 1.2 }, null, { n: 78, dur: 1.7, vel: 1.12 }, null, { n: 74, dur: 0.95 }, { n: 71, dur: 1.6 }, null],
-          [{ n: 73, grace: 71, dur: 1.3 }, { n: 76, off: 0.5, dur: 1.2 }, null, { n: 73, dur: 1.2 }, { n: 69, dur: 3.2 }, null, null, null],
-          [{ n: 71, dur: 1.3 }, { n: 74, off: 0.5, dur: 1.2 }, null, { n: 78, grace: 76, dur: 1.8, vel: 1.12 }, null, { n: 81, dur: 0.95 }, { n: 78, dur: 1.6 }, null],
-          [{ n: 76, dur: 1.6 }, null, { n: 74, dur: 1.0 }, { n: 74, dur: 3.4 }, null, null, null, null],
-          [{ n: 83, grace: 81, dur: 1.4, vel: 1.15 }, { n: 81, off: 0.5, dur: 1.2 }, null, { n: 78, dur: 1.7, vel: 1.10 }, null, { n: 76, dur: 0.95 }, { n: 74, dur: 1.6 }, null],
-          [{ n: 76, dur: 1.3 }, { n: 78, off: 0.5, dur: 1.2 }, null, { n: 81, dur: 1.4, vel: 1.10 }, { n: 76, dur: 3.0 }, null, null, null],
-          [{ n: 74, dur: 1.3 }, { n: 76, off: 0.5, dur: 1.2 }, null, { n: 78, grace: 76, dur: 1.7, vel: 1.12 }, null, { n: 81, dur: 0.95 }, { n: 78, dur: 1.6 }, null],
-          [{ n: 76, grace: 78, dur: 1.6 }, null, { n: 73, dur: 1.0 }, { n: 74, dur: 3.5, vel: 1.10 }, null, null, null, null]
+          [{ n: 74, dur: 2.0 }, null, { n: 76, dur: 1.8 }, null, { n: 78, dur: 2.8 }, null, null, null],
+          [{ n: 76, dur: 2.4 }, null, { n: 74, dur: 3.2 }, null, null, null, null, null],
+          [{ n: 71, dur: 2.0 }, null, { n: 74, dur: 1.8 }, null, { n: 76, dur: 2.8 }, null, null, null],
+          [{ n: 74, dur: 4.0 }, null, null, null, null, null, null, null],
+          [{ n: 78, grace: 76, dur: 2.2 }, null, { n: 81, dur: 1.8 }, null, { n: 78, dur: 2.8 }, null, null, null],
+          [{ n: 76, dur: 2.2 }, null, { n: 74, dur: 3.4 }, null, null, null, null, null],
+          [{ n: 74, dur: 2.0 }, null, { n: 76, dur: 1.8 }, null, { n: 71, dur: 2.8 }, null, null, null],
+          [{ n: 74, dur: 4.0 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 0, 4, 1, 0, 0, 4, 0],
-        ghostDrums: [0, 5, 0, 0, 5, 5, 0, 5]
+        drums: [0, 0, 0, 0, 0, 0, 0, 0]
       },
       sheriff: {
-        name: "04 竹院論劍（上警昂揚切分）",
-        chordsLabel: "Dmaj9 — E9sus4 — F#m11 — A13sus4",
-        barChords: ["Dmaj9", "E9sus4", "F#m11", "A13sus4"],
-        theoryTag: "Dorian 上行律動 × 號角式記憶點主題",
-        bpm: 102,
-        bass: [
-          [38, null, 38, 45, null, 38, 45, null],
-          [40, null, 40, 47, null, 40, 47, null],
-          [42, null, 42, 49, null, 42, 49, null],
-          [45, null, 45, 52, null, 45, 49, null]
-        ],
+        name: "04 竹院論劍（上警競選）",
+        chordsLabel: "Dmaj9 — Em9 — F#m11 — Asus4",
+        barChords: ["Dmaj9", "Em9", "F#m11", "Asus4"],
+        theoryTag: "D 宮清朗進行（克制穩重）",
+        bpm: 82,
         pads: [
-          [54, 57, 61, 64],
-          [54, 57, 59, 62],
-          [52, 57, 61, 64],
-          [55, 59, 62, 66]
+          [50, 57, 66],
+          [40, 47, 59],
+          [42, 49, 57],
+          [45, 52, 62]
         ],
         arps: [
-          [54, null, 57, 62, null, 61, 57, null],
-          [54, null, 59, 62, null, 59, 57, null],
-          [52, null, 57, 61, null, 64, 61, null],
-          [55, null, 59, 62, null, 64, 59, null]
+          [57, null, 62, null, 66, null, null, null],
+          [55, null, 59, null, 62, null, null, null],
+          [57, null, 61, null, 64, null, null, null],
+          [57, null, 62, null, 64, null, null, null]
         ],
         bells: [
-          [86, null, null, null, null, null, null, null],
-          [null, null, null, 83, null, null, null, null],
-          [85, null, null, null, null, null, null, null],
-          [null, null, 81, null, 78, null, null, null]
+          [81, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null]
         ],
         melody: [
-          [{ n: 74, dur: 1.2, vel: 1.12 }, { n: 78, off: 0.5, dur: 1.2 }, null, { n: 81, grace: 78, dur: 2.2, vel: 1.15 }, null, null, { n: 78, dur: 1.4 }, null],
-          [{ n: 79, grace: 78, dur: 1.3 }, { n: 78, off: 0.5, dur: 1.2 }, null, { n: 74, dur: 3.4, vel: 1.06 }, null, null, null, null],
-          [{ n: 73, dur: 1.2 }, { n: 76, off: 0.5, dur: 1.2 }, null, { n: 81, grace: 78, dur: 2.0, vel: 1.14 }, null, { n: 78, dur: 1.0 }, { n: 76, dur: 1.5 }, null],
-          [{ n: 78, dur: 1.5 }, null, { n: 76, dur: 1.0 }, { n: 74, dur: 3.4 }, null, null, null, null],
-          [{ n: 81, dur: 1.2, vel: 1.14 }, { n: 85, off: 0.5, dur: 1.2 }, null, { n: 86, grace: 85, dur: 2.2, vel: 1.18 }, null, null, { n: 81, dur: 1.4 }, null],
-          [{ n: 83, dur: 1.3 }, { n: 81, off: 0.5, dur: 1.2 }, null, { n: 78, dur: 3.2 }, null, null, null, null],
-          [{ n: 76, dur: 1.2 }, { n: 78, off: 0.5, dur: 1.2 }, null, { n: 81, dur: 1.8, vel: 1.12 }, null, { n: 83, dur: 0.95 }, { n: 81, dur: 1.5 }, null],
-          [{ n: 78, grace: 81, dur: 1.6 }, null, { n: 76, dur: 1.0 }, { n: 74, dur: 3.5, vel: 1.12 }, null, null, null, null]
+          [{ n: 74, dur: 2.0 }, null, { n: 78, dur: 1.8 }, null, { n: 81, dur: 2.8 }, null, null, null],
+          [{ n: 79, dur: 2.0 }, null, { n: 76, dur: 3.4 }, null, null, null, null, null],
+          [{ n: 76, dur: 2.0 }, null, { n: 78, dur: 1.8 }, null, { n: 73, dur: 2.8 }, null, null, null],
+          [{ n: 74, dur: 4.0 }, null, null, null, null, null, null, null],
+          [{ n: 81, dur: 2.2 }, null, { n: 78, dur: 1.8 }, null, { n: 74, dur: 2.8 }, null, null, null],
+          [{ n: 76, dur: 2.2 }, null, { n: 79, dur: 3.2 }, null, null, null, null, null],
+          [{ n: 78, dur: 2.0 }, null, { n: 76, dur: 1.8 }, null, { n: 73, dur: 2.6 }, null, null, null],
+          [{ n: 74, dur: 4.0 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 0, 4, 1, 2, 0, 4, 3],
-        ghostDrums: [0, 5, 0, 0, 0, 5, 0, 0]
+        drums: [1, 0, 0, 0, 0, 0, 0, 0]
       },
       vote: {
-        name: "05 明鏡問心（表決緊湊切分）",
-        chordsLabel: "Bm11 — Amaj9/C# — Gmaj7(#11) — F#7(b13)",
-        barChords: ["Bm11", "Amaj9/C#", "Gmaj7(#11)", "F#7(b13)"],
-        theoryTag: "反向對位低音 × 緊湊切分追問動機",
-        bpm: 112,
-        bass: [
-          [35, null, 35, 42, null, 35, 47, null],
-          [37, null, 37, 45, null, 37, 49, null],
-          [43, null, 43, 50, null, 43, 47, null],
-          [42, null, 42, 49, null, 46, 49, null]
-        ],
+        name: "05 明鏡問心（公投思辨）",
+        chordsLabel: "Bm11 — Gmaj7 — Em9 — F#sus4",
+        barChords: ["Bm11", "Gmaj7", "Em9", "F#sus4"],
+        theoryTag: "沉穩審思脈動",
+        bpm: 88,
         pads: [
-          [54, 57, 62, 64],
-          [56, 59, 61, 64],
-          [54, 59, 61, 66],
-          [52, 58, 62, 66]
+          [47, 54, 62],
+          [43, 50, 59],
+          [40, 47, 59],
+          [42, 49, 57]
         ],
         arps: [
-          [54, null, 59, 62, null, 59, 64, null],
-          [56, null, 59, 61, null, 59, 64, null],
-          [54, null, 59, 61, null, 62, 66, null],
-          [52, null, 58, 62, null, 61, 58, null]
+          [59, null, 62, null, 66, null, null, null],
+          [55, null, 59, null, 62, null, null, null],
+          [55, null, 59, null, 64, null, null, null],
+          [54, null, 58, null, 61, null, null, null]
         ],
         bells: [
-          [null, null, null, 78, null, null, null, null],
-          [null, null, null, 76, null, null, null, null],
-          [null, null, null, 78, null, null, null, null],
-          [null, null, null, 70, null, null, 73, null]
+          [null, null, null, null, 78, null, null, null],
+          [null, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null]
         ],
         melody: [
-          [{ n: 71, dur: 1.1, vel: 1.10 }, { n: 74, off: 0.5, dur: 1.1 }, null, { n: 78, grace: 76, dur: 1.8, vel: 1.14 }, null, { n: 76, dur: 0.95 }, { n: 74, dur: 1.5 }, null],
-          [{ n: 73, dur: 1.2 }, { n: 76, off: 0.5, dur: 1.2 }, null, { n: 73, dur: 3.2 }, null, null, null, null],
-          [{ n: 71, dur: 1.1 }, { n: 74, off: 0.5, dur: 1.1 }, null, { n: 73, dur: 1.6, vel: 1.10 }, null, { n: 74, dur: 0.95 }, { n: 78, dur: 1.5 }, null],
-          [{ n: 76, dur: 1.5 }, null, { n: 74, dur: 1.0 }, { n: 70, dur: 3.2, vel: 1.10 }, null, null, null, null],
-          [{ n: 83, grace: 78, dur: 1.2, vel: 1.16 }, { n: 81, off: 0.5, dur: 1.1 }, null, { n: 78, dur: 1.7, vel: 1.12 }, null, { n: 76, dur: 0.95 }, { n: 74, dur: 1.5 }, null],
-          [{ n: 76, dur: 1.2 }, { n: 80, off: 0.5, dur: 1.2 }, null, { n: 76, dur: 3.0 }, null, null, null, null],
-          [{ n: 74, dur: 1.1 }, { n: 78, off: 0.5, dur: 1.1 }, null, { n: 81, dur: 1.7, vel: 1.14 }, null, { n: 78, dur: 0.95 }, { n: 74, dur: 1.5 }, null],
-          [{ n: 73, dur: 1.5 }, null, { n: 70, dur: 1.1 }, { n: 71, dur: 3.4, vel: 1.12 }, null, null, null, null]
+          [{ n: 71, dur: 2.0 }, null, { n: 74, dur: 1.8 }, null, { n: 78, dur: 2.8 }, null, null, null],
+          [{ n: 76, dur: 2.2 }, null, { n: 74, dur: 3.2 }, null, null, null, null, null],
+          [{ n: 71, dur: 2.0 }, null, { n: 76, dur: 1.8 }, null, { n: 74, dur: 2.8 }, null, null, null],
+          [{ n: 73, dur: 3.8 }, null, null, null, null, null, null, null],
+          [{ n: 78, dur: 2.2 }, null, { n: 76, dur: 1.8 }, null, { n: 74, dur: 2.8 }, null, null, null],
+          [{ n: 74, dur: 2.2 }, null, { n: 71, dur: 3.2 }, null, null, null, null, null],
+          [{ n: 71, dur: 2.0 }, null, { n: 74, dur: 1.8 }, null, { n: 73, dur: 2.6 }, null, null, null],
+          [{ n: 71, dur: 4.0 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 0, 4, 1, 0, 4, 1, 3],
-        ghostDrums: [0, 5, 0, 5, 0, 5, 0, 5]
+        drums: [1, 0, 0, 0, 2, 0, 0, 0]
       },
       matchpoint: {
-        name: "06 驚濤聽牌（終盤疾風律動）",
-        chordsLabel: "F#m11 — Dmaj7(#11) — Bm9 — C#7(b9)",
-        barChords: ["F#m11", "Dmaj7(#11)", "Bm9", "C#7(b9)"],
-        theoryTag: "疾風切分低音 × F# 小調高張力記憶點",
-        bpm: 130,
-        bass: [
-          [42, null, 42, 49, null, 42, 54, 49],
-          [38, null, 38, 45, null, 38, 50, 45],
-          [35, null, 35, 42, null, 35, 47, 42],
-          [37, null, 37, 44, null, 41, 44, 49]
-        ],
+        name: "06 驚濤聽牌（終盤凝神）",
+        chordsLabel: "F#m11 — Dmaj7 — Bm9 — C#sus4",
+        barChords: ["F#m11", "Dmaj7", "Bm9", "C#sus4"],
+        theoryTag: "內斂張力弦音",
+        bpm: 100,
         pads: [
-          [52, 57, 61, 64],
-          [54, 57, 61, 66],
-          [54, 57, 61, 62],
-          [53, 59, 61, 62]
+          [42, 49, 57],
+          [50, 57, 66],
+          [47, 54, 62],
+          [49, 56, 61]
         ],
         arps: [
-          [54, null, 57, 61, null, 57, 64, null],
-          [54, null, 57, 61, null, 62, 66, null],
-          [54, null, 59, 62, null, 59, 61, null],
-          [53, null, 59, 61, null, 62, 59, null]
+          [57, null, 61, null, 64, null, null, null],
+          [57, null, 62, null, 66, null, null, null],
+          [54, null, 59, null, 62, null, null, null],
+          [56, null, 61, null, 65, null, null, null]
         ],
         bells: [
-          [81, null, null, 78, null, null, null, null],
-          [null, null, null, 80, null, null, null, null],
-          [78, null, null, 74, null, null, null, null],
-          [77, null, null, 73, null, null, 68, null]
+          [78, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null]
         ],
         melody: [
-          [{ n: 78, dur: 1.1, vel: 1.15 }, { n: 81, off: 0.5, dur: 1.1 }, null, { n: 78, dur: 1.4 }, { n: 76, dur: 1.1 }, null, { n: 73, dur: 1.5 }, null],
-          [{ n: 74, dur: 1.1 }, { n: 78, off: 0.5, dur: 1.1 }, null, { n: 76, dur: 3.0 }, null, null, null, null],
-          [{ n: 74, dur: 1.1 }, { n: 78, off: 0.5, dur: 1.1 }, null, { n: 81, dur: 1.6, vel: 1.14 }, null, { n: 78, dur: 0.95 }, { n: 74, dur: 1.4 }, null],
-          [{ n: 77, dur: 1.5, vel: 1.12 }, null, { n: 74, dur: 1.0 }, { n: 73, dur: 3.2 }, null, null, null, null],
-          [{ n: 85, grace: 81, dur: 1.2, vel: 1.18 }, { n: 81, off: 0.5, dur: 1.1 }, null, { n: 78, dur: 1.6 }, null, { n: 80, dur: 0.95 }, { n: 81, dur: 1.5 }, null],
-          [{ n: 80, dur: 1.2 }, { n: 78, off: 0.5, dur: 1.1 }, null, { n: 74, dur: 3.0 }, null, null, null, null],
-          [{ n: 74, dur: 1.1 }, { n: 78, off: 0.5, dur: 1.1 }, null, { n: 81, dur: 1.6, vel: 1.14 }, null, { n: 78, dur: 0.95 }, { n: 76, dur: 1.4 }, null],
-          [{ n: 77, dur: 1.5 }, null, { n: 73, dur: 1.1 }, { n: 78, dur: 3.2, vel: 1.15 }, null, null, null, null]
+          [{ n: 73, dur: 2.0 }, null, { n: 76, dur: 1.8 }, null, { n: 78, dur: 2.8 }, null, null, null],
+          [{ n: 76, dur: 2.2 }, null, { n: 74, dur: 3.2 }, null, null, null, null, null],
+          [{ n: 71, dur: 2.0 }, null, { n: 74, dur: 1.8 }, null, { n: 73, dur: 2.8 }, null, null, null],
+          [{ n: 73, dur: 3.8 }, null, null, null, null, null, null, null],
+          [{ n: 78, dur: 2.2 }, null, { n: 81, dur: 1.8 }, null, { n: 76, dur: 2.8 }, null, null, null],
+          [{ n: 78, dur: 2.2 }, null, { n: 74, dur: 3.2 }, null, null, null, null, null],
+          [{ n: 74, dur: 2.0 }, null, { n: 73, dur: 1.8 }, null, { n: 71, dur: 2.6 }, null, null, null],
+          [{ n: 73, dur: 4.0 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 0, 4, 1, 2, 4, 1, 3],
-        ghostDrums: [0, 5, 0, 5, 0, 5, 0, 5]
+        drums: [1, 0, 0, 0, 2, 0, 0, 0]
       },
       finale: {
-        name: "07 雲開茶暖（謝幕溫暖搖擺）",
-        chordsLabel: "Dmaj9 — Bm11 — Gmaj9 — A13sus4",
-        barChords: ["Dmaj9", "Bm11", "Gmaj9", "A13sus4"],
-        theoryTag: "溫暖木吉他指彈 × 圓滿歸返主題",
-        bpm: 78,
-        bass: [
-          [38, null, null, 38, 45, null, null, null],
-          [47, null, null, 47, 42, null, null, null],
-          [43, null, null, 43, 50, null, null, null],
-          [45, null, null, 45, 52, null, 38, null]
-        ],
+        name: "07 雲開見月（終局謝幕）",
+        chordsLabel: "Dmaj9 — Gmaj9 — Em9 — Asus4",
+        barChords: ["Dmaj9", "Gmaj9", "Em9", "Asus4"],
+        theoryTag: "溫暖五聲歸寧",
+        bpm: 68,
         pads: [
-          [54, 57, 61, 64],
-          [54, 57, 62, 64],
-          [54, 59, 62, 66],
-          [55, 59, 62, 66]
+          [50, 57, 66],
+          [43, 50, 59],
+          [40, 47, 59],
+          [45, 52, 62]
         ],
         arps: [
-          [54, null, 57, 62, null, 64, 61, null],
-          [54, null, 57, 62, null, 64, 59, null],
-          [55, null, 59, 62, null, 66, 62, null],
-          [55, null, 59, 62, null, 64, 57, null]
+          [57, null, 62, null, 66, null, null, null],
+          [55, null, 59, null, 62, null, null, null],
+          [55, null, 59, null, 64, null, null, null],
+          [57, null, 62, null, 64, null, null, null]
         ],
         bells: [
           [86, null, null, null, null, null, null, null],
-          [null, null, null, null, 81, null, null, null],
-          [83, null, null, null, null, null, null, null],
-          [null, null, 81, null, 74, null, null, null]
+          [null, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null]
         ],
         melody: [
-          [{ n: 74, grace: 71, dur: 1.4 }, { n: 78, off: 0.5, dur: 1.3 }, null, { n: 81, grace: 78, dur: 2.2, vel: 1.12 }, null, null, { n: 78, dur: 1.5 }, null],
-          [{ n: 76, dur: 1.4 }, { n: 74, off: 0.5, dur: 1.2 }, null, { n: 71, dur: 3.5 }, null, null, null, null],
-          [{ n: 71, dur: 1.4 }, { n: 74, off: 0.5, dur: 1.2 }, null, { n: 78, grace: 76, dur: 2.0, vel: 1.12 }, null, { n: 81, dur: 1.0 }, { n: 83, dur: 1.6 }, null],
-          [{ n: 81, dur: 1.8 }, null, { n: 78, dur: 1.0 }, { n: 76, dur: 3.5 }, null, null, null, null],
-          [{ n: 86, grace: 83, dur: 1.5, vel: 1.14 }, { n: 85, off: 0.5, dur: 1.2 }, null, { n: 81, dur: 2.0 }, null, { n: 78, dur: 1.4 }, null, null],
-          [{ n: 78, dur: 1.4 }, { n: 76, off: 0.5, dur: 1.2 }, null, { n: 74, dur: 3.4 }, null, null, null, null],
-          [{ n: 71, dur: 1.4 }, { n: 74, off: 0.5, dur: 1.2 }, null, { n: 78, dur: 1.8, vel: 1.10 }, null, { n: 76, dur: 1.0 }, { n: 74, dur: 1.6 }, null],
-          [{ n: 76, grace: 74, dur: 1.6 }, null, { n: 74, dur: 4.2, vel: 1.12 }, null, null, null, null, null]
+          [{ n: 78, dur: 2.2 }, null, { n: 81, dur: 1.8 }, null, { n: 74, dur: 3.0 }, null, null, null],
+          [{ n: 79, dur: 2.2 }, null, { n: 78, dur: 3.4 }, null, null, null, null, null],
+          [{ n: 76, dur: 2.0 }, null, { n: 74, dur: 1.8 }, null, { n: 71, dur: 2.8 }, null, null, null],
+          [{ n: 74, dur: 4.2 }, null, null, null, null, null, null, null],
+          [{ n: 81, dur: 2.2 }, null, { n: 86, dur: 2.0 }, null, { n: 81, dur: 2.8 }, null, null, null],
+          [{ n: 79, dur: 2.2 }, null, { n: 78, dur: 3.4 }, null, null, null, null, null],
+          [{ n: 76, dur: 2.0 }, null, { n: 74, dur: 1.8 }, null, { n: 76, dur: 2.6 }, null, null, null],
+          [{ n: 74, dur: 4.4 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 0, 5, 0, 2, 0, 5, 0],
-        ghostDrums: [0, 5, 0, 0, 0, 5, 0, 0]
+        drums: [0, 0, 0, 0, 0, 0, 0, 0]
       }
     }
   },
 
   jazz: {
     id: "jazz",
-    label: "雨夜茶館",
-    subLabel: "Lo-Fi Neo-Soul 電鋼琴・Swing 57%",
-    swing: 0.57,
-    strumMs: 16,
+    label: "午後茶寮",
+    subLabel: "暖調電鋼琴・靜謐慢板爵士",
+    swing: 0.55,
+    strumMs: 26,
     enableMelodyFromBar: 0,
     movements: {
       twilight: {
-        name: "01 微醺焙茶（Coffee-Talk 風爵士口袋）",
-        chordsLabel: "Dmaj9 — F#7(b13) — Bm9 — Gm9/C13",
-        barChords: ["Dmaj9", "F#7(b13)", "Bm9", "C13 (Backdoor)"],
-        theoryTag: "Neo-Soul 電鋼琴切分口袋 ＋ 後門終止藍調滑音",
-        bpm: 84,
-        bass: [
-          [38, null, null, 42, 45, null, 49, null],
-          [42, null, null, 46, 49, null, 46, null],
-          [47, null, null, 45, 42, null, 44, null],
-          [43, null, 46, null, 36, null, 37, null]
-        ],
+        name: "01 午後焙茶（暖調電鋼琴慢板）",
+        chordsLabel: "Dmaj9 — Bm9 — Em9 — A13sus4",
+        barChords: ["Dmaj9", "Bm9", "Em9", "A13sus4"],
+        theoryTag: "Bill Evans 式無根音三七九導音配置",
+        bpm: 64,
         pads: [
-          [54, 57, 61, 64],
-          [52, 58, 62, 66],
-          [50, 57, 61, 66],
-          [52, 58, 62, 69]
+          [54, 61, 64],
+          [54, 57, 61],
+          [55, 59, 62],
+          [55, 59, 64]
         ],
         arps: [
-          [54, null, 61, 64, null, 57, null, null],
-          [52, null, 58, 62, null, 58, null, null],
-          [54, null, 57, 61, null, 62, null, null],
-          [52, null, 58, 62, null, 64, null, null]
+          [62, null, null, 66, null, null, null, null],
+          [61, null, null, 64, null, null, null, null],
+          [59, null, null, 62, null, null, null, null],
+          [59, null, null, 64, null, null, null, null]
         ],
         bells: [
-          [null, null, null, 81, null, null, null, null],
-          [null, null, null, 78, null, null, null, null],
-          [null, null, null, 78, null, null, null, null],
-          [null, null, null, 81, null, null, 76, null]
+          [null, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null]
         ],
         melody: [
-          [{ n: 78, grace: 77, dur: 1.4, vel: 1.12 }, { n: 76, off: 0.5, dur: 1.1 }, null, { n: 73, dur: 1.7, vel: 1.08 }, null, { n: 74, dur: 1.0 }, { n: 69, dur: 1.6 }, null],
-          [{ n: 74, grace: 73, dur: 1.4 }, { n: 70, off: 0.5, dur: 1.3 }, null, { n: 66, dur: 3.4 }, null, null, null, null],
-          [{ n: 73, grace: 71, dur: 1.3 }, { n: 74, off: 0.5, dur: 1.2 }, null, { n: 78, dur: 1.8, vel: 1.12 }, null, { n: 76, dur: 0.95 }, { n: 73, dur: 1.6 }, null],
-          [{ n: 74, dur: 1.4 }, { n: 77, off: 0.5, dur: 1.2, vel: 1.10 }, null, { n: 76, dur: 3.4 }, null, null, null, null],
-          [{ n: 81, grace: 80, dur: 1.4, vel: 1.15 }, { n: 78, off: 0.5, dur: 1.2 }, null, { n: 76, dur: 1.7 }, null, { n: 73, dur: 1.0 }, { n: 74, dur: 1.6 }, null],
-          [{ n: 79, grace: 78, dur: 1.4 }, { n: 74, off: 0.5, dur: 1.2 }, null, { n: 70, dur: 3.2 }, null, null, null, null],
-          [{ n: 73, dur: 1.3 }, { n: 74, off: 0.5, dur: 1.2 }, null, { n: 78, grace: 76, dur: 1.8, vel: 1.12 }, null, { n: 81, dur: 1.0 }, { n: 78, dur: 1.5 }, null],
-          [{ n: 77, dur: 1.5 }, null, { n: 76, dur: 1.0 }, { n: 74, dur: 3.5, vel: 1.10 }, null, null, null, null]
+          [null, null, { n: 78, dur: 2.2 }, null, { n: 76, dur: 2.8 }, null, null, null],
+          [{ n: 73, dur: 3.6 }, null, null, null, null, null, null, null],
+          [null, null, { n: 74, dur: 2.0 }, null, { n: 71, dur: 2.8 }, null, null, null],
+          [{ n: 76, dur: 3.8 }, null, null, null, null, null, null, null],
+          [null, null, { n: 81, dur: 2.2 }, null, { n: 78, dur: 2.8 }, null, null, null],
+          [{ n: 76, dur: 3.4 }, null, null, null, null, null, null, null],
+          [null, null, { n: 74, dur: 2.0 }, null, { n: 76, dur: 2.6 }, null, null, null],
+          [{ n: 74, dur: 4.0 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 0, 4, 1, 0, 5, 4, 0],
-        ghostDrums: [0, 5, 0, 0, 5, 0, 0, 5]
+        drums: [0, 0, 0, 0, 0, 0, 0, 0]
       },
       night: {
-        name: "02 午夜藍調（Noir Lo-Fi 夜曲）",
-        chordsLabel: "Bm9 — E9(#11) — Gmaj9 — F#7(#9b13)",
-        barChords: ["Bm9", "E9(#11)", "Gmaj9", "F#7(#9b13)"],
-        theoryTag: "深夜爵士低音搖擺 × 藍調五聲滑音",
-        bpm: 68,
-        bass: [
-          [35, null, null, 42, 47, null, 42, null],
-          [40, null, null, 47, 44, null, 40, null],
-          [43, null, null, 50, 47, null, 43, null],
-          [42, null, null, 49, 46, null, 37, null]
-        ],
+        name: "02 子夜冷萃（靜夜小調慢板）",
+        chordsLabel: "Bm11 — Em9 — Gmaj9 — F#7alt",
+        barChords: ["Bm11", "Em9", "Gmaj9", "F#7alt"],
+        theoryTag: "深夜靜謐 Rhodes 獨白",
+        bpm: 56,
         pads: [
-          [54, 57, 61, 62],
-          [56, 59, 62, 66],
-          [54, 59, 62, 69],
-          [52, 58, 62, 69]
+          [54, 57, 62],
+          [55, 59, 62],
+          [54, 59, 62],
+          [52, 58, 62]
         ],
         arps: [
-          [54, null, 57, 61, null, 62, null, null],
-          [56, null, 59, 62, null, 66, null, null],
-          [54, null, 59, 62, null, 66, null, null],
-          [52, null, 58, 62, null, 61, null, null]
+          [59, null, null, 62, null, null, null, null],
+          [59, null, null, 64, null, null, null, null],
+          [59, null, null, 66, null, null, null, null],
+          [58, null, null, 62, null, null, null, null]
         ],
-        bells: [
-          [null, null, null, null, 78, null, null, null],
-          [null, null, null, null, 76, null, null, null],
-          [null, null, null, null, 81, null, null, null],
-          [null, null, null, 74, null, null, 70, null]
-        ],
+        bells: [[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null]],
         melody: [
-          [{ n: 74, grace: 73, dur: 2.0, vel: 1.08 }, null, { n: 78, off: 0.5, dur: 1.3 }, { n: 73, dur: 2.8 }, null, null, null, null],
-          [{ n: 76, grace: 74, dur: 1.6 }, null, { n: 70, dur: 3.4 }, null, null, null, null, null],
-          [{ n: 71, dur: 1.4 }, { n: 74, off: 0.5, dur: 1.2 }, null, { n: 81, grace: 78, dur: 2.2, vel: 1.12 }, null, { n: 78, dur: 1.6 }, null, null],
-          [{ n: 74, dur: 1.6 }, null, { n: 70, dur: 3.6 }, null, null, null, null, null],
-          [{ n: 81, grace: 78, dur: 1.8, vel: 1.12 }, null, { n: 78, off: 0.5, dur: 1.2 }, { n: 74, dur: 2.6 }, null, null, null, null],
-          [{ n: 76, dur: 1.5 }, { n: 74, off: 0.5, dur: 1.2 }, null, { n: 68, dur: 3.2 }, null, null, null, null],
-          [{ n: 71, dur: 1.4 }, { n: 74, off: 0.5, dur: 1.2 }, null, { n: 78, dur: 1.9 }, null, { n: 79, dur: 1.4 }, null, null],
-          [{ n: 78, dur: 1.5 }, null, { n: 73, dur: 1.2 }, { n: 71, dur: 3.4, vel: 1.10 }, null, null, null, null]
+          [null, null, { n: 74, dur: 2.8 }, null, { n: 73, dur: 2.8 }, null, null, null],
+          [null, null, null, null, null, null, null, null],
+          [null, null, { n: 71, dur: 2.6 }, null, { n: 74, dur: 2.8 }, null, null, null],
+          [{ n: 70, dur: 3.8 }, null, null, null, null, null, null, null],
+          [null, null, { n: 78, dur: 2.6 }, null, { n: 74, dur: 2.8 }, null, null, null],
+          [null, null, null, null, null, null, null, null],
+          [null, null, { n: 74, dur: 2.4 }, null, { n: 73, dur: 2.6 }, null, null, null],
+          [{ n: 71, dur: 4.0 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 0, 5, 2, 4, 0, 5, 0],
-        ghostDrums: [0, 5, 0, 0, 0, 5, 0, 0]
+        drums: [0, 0, 0, 0, 0, 0, 0, 0]
       },
       day: {
-        name: "03 午後拿鐵（Bossa-Soul 輕快推理）",
-        chordsLabel: "Gmaj9 — F#7(b13) — Bm9 — E13",
-        barChords: ["Gmaj9", "F#7(b13)", "Bm9", "E13"],
-        theoryTag: "Bossa 切分吉他 × Neo-Soul 九度記憶點",
-        bpm: 94,
-        bass: [
-          [43, null, null, 43, 50, null, 45, null],
-          [42, null, null, 42, 49, null, 46, null],
-          [47, null, null, 47, 42, null, 45, null],
-          [40, null, null, 40, 47, null, 44, null]
-        ],
+        name: "03 暖陽手沖（輕柔搖擺推理）",
+        chordsLabel: "Gmaj9 — F#m7 — Em9 — Dmaj9",
+        barChords: ["Gmaj9", "F#m7", "Em9", "Dmaj9"],
+        theoryTag: "IV—iii—ii—I 溫暖下行和聲",
+        bpm: 70,
         pads: [
-          [54, 59, 62, 69],
-          [52, 58, 62, 66],
-          [54, 57, 61, 66],
-          [56, 59, 62, 69]
+          [54, 59, 62],
+          [52, 57, 61],
+          [55, 59, 62],
+          [54, 57, 61]
         ],
         arps: [
-          [54, null, 59, 62, null, 59, 64, null],
-          [52, null, 58, 62, null, 58, 62, null],
-          [54, null, 57, 61, null, 57, 62, null],
-          [56, null, 59, 62, null, 59, 64, null]
+          [59, null, 62, null, null, 66, null, null],
+          [57, null, 61, null, null, 64, null, null],
+          [59, null, 62, null, null, 64, null, null],
+          [57, null, 61, null, null, 66, null, null]
         ],
-        bells: [
-          [null, null, null, 81, null, null, null, null],
-          [null, null, null, 78, null, null, null, null],
-          [null, null, null, 78, null, null, null, null],
-          [null, null, null, 81, null, 76, null, null]
-        ],
+        bells: [[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null]],
         melody: [
-          [{ n: 78, grace: 76, dur: 1.3, vel: 1.12 }, { n: 74, off: 0.5, dur: 1.2 }, null, { n: 71, dur: 1.8 }, null, { n: 74, dur: 1.0 }, { n: 78, dur: 1.5 }, null],
-          [{ n: 76, dur: 1.3 }, { n: 74, off: 0.5, dur: 1.2 }, null, { n: 70, dur: 3.3 }, null, null, null, null],
-          [{ n: 73, grace: 71, dur: 1.3 }, { n: 74, off: 0.5, dur: 1.2 }, null, { n: 78, dur: 1.8, vel: 1.12 }, null, { n: 81, dur: 1.0 }, { n: 78, dur: 1.5 }, null],
-          [{ n: 76, grace: 78, dur: 1.6 }, null, { n: 73, dur: 1.1 }, { n: 71, dur: 3.2 }, null, null, null, null],
-          [{ n: 81, grace: 78, dur: 1.3, vel: 1.15 }, { n: 83, off: 0.5, dur: 1.2 }, null, { n: 78, dur: 1.8 }, null, { n: 74, dur: 1.0 }, { n: 78, dur: 1.5 }, null],
-          [{ n: 79, dur: 1.3 }, { n: 78, off: 0.5, dur: 1.2 }, null, { n: 73, dur: 3.3 }, null, null, null, null],
-          [{ n: 74, dur: 1.3 }, { n: 78, off: 0.5, dur: 1.2 }, null, { n: 81, dur: 1.8, vel: 1.14 }, null, { n: 78, dur: 1.0 }, { n: 76, dur: 1.5 }, null],
-          [{ n: 76, dur: 1.5 }, null, { n: 74, dur: 1.0 }, { n: 73, dur: 3.4 }, null, null, null, null]
+          [{ n: 78, dur: 2.2 }, null, { n: 74, dur: 2.8 }, null, null, null, null, null],
+          [{ n: 76, dur: 2.2 }, null, { n: 73, dur: 2.8 }, null, null, null, null, null],
+          [{ n: 74, dur: 2.2 }, null, { n: 71, dur: 2.8 }, null, null, null, null, null],
+          [{ n: 73, dur: 3.8 }, null, null, null, null, null, null, null],
+          [{ n: 81, dur: 2.2 }, null, { n: 78, dur: 2.8 }, null, null, null, null, null],
+          [{ n: 76, dur: 2.2 }, null, { n: 73, dur: 2.8 }, null, null, null, null, null],
+          [{ n: 74, dur: 2.0 }, null, { n: 76, dur: 2.0 }, null, { n: 78, dur: 2.4 }, null, null, null],
+          [{ n: 74, dur: 4.0 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 5, 4, 1, 0, 5, 4, 5],
-        ghostDrums: [0, 5, 0, 5, 0, 5, 0, 0]
+        drums: [0, 0, 0, 0, 0, 0, 0, 0]
       },
       sheriff: {
-        name: "04 警徽即興（Jazz-Funk 律動口袋）",
-        chordsLabel: "Em9 — A13 — F#m11 — B7(b9b13)",
-        barChords: ["Em9", "A13", "F#m11", "B7(b9b13)"],
-        theoryTag: "ii9 — V13 — iii11 — VI7(alt) 放克切分",
-        bpm: 104,
-        bass: [
-          [40, null, 40, 43, null, 47, 44, null],
-          [45, null, 45, 49, null, 52, 43, null],
-          [42, null, 42, 45, null, 49, 46, null],
-          [47, null, 47, 51, null, 42, 41, null]
-        ],
-        pads: [
-          [55, 59, 62, 66],
-          [55, 61, 64, 66],
-          [52, 57, 61, 64],
-          [51, 57, 60, 67]
-        ],
+        name: "04 茶席交鋒（爵士競選）",
+        chordsLabel: "Em9 — A13sus4 — Dmaj9 — Bm9",
+        barChords: ["Em9", "A13sus4", "Dmaj9", "Bm9"],
+        theoryTag: "ii—V—I—vi 柔和爵士進行",
+        bpm: 78,
+        pads: [[55,59,62],[55,59,64],[54,57,61],[54,57,62]],
         arps: [
-          [55, null, 59, 62, null, 59, 66, null],
-          [55, null, 61, 64, null, 61, 66, null],
-          [52, null, 57, 61, null, 57, 64, null],
-          [51, null, 57, 60, null, 63, 60, null]
+          [59, null, 62, null, 66, null, null, null],
+          [59, null, 64, null, 66, null, null, null],
+          [57, null, 61, null, 66, null, null, null],
+          [57, null, 62, null, 66, null, null, null]
         ],
-        bells: [
-          [null, null, null, 78, null, null, null, null],
-          [null, null, null, 76, null, null, null, null],
-          [null, null, null, 81, null, null, null, null],
-          [null, null, null, 75, null, null, 72, null]
-        ],
+        bells: [[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null]],
         melody: [
-          [{ n: 74, dur: 1.2, vel: 1.12 }, { n: 78, off: 0.5, dur: 1.2 }, null, { n: 79, grace: 78, dur: 1.8, vel: 1.12 }, null, { n: 76, dur: 1.0 }, { n: 74, dur: 1.5 }, null],
-          [{ n: 78, dur: 1.3 }, { n: 76, off: 0.5, dur: 1.2 }, null, { n: 73, dur: 3.2 }, null, null, null, null],
-          [{ n: 73, dur: 1.2 }, { n: 76, off: 0.5, dur: 1.2 }, null, { n: 81, grace: 78, dur: 1.9, vel: 1.14 }, null, { n: 78, dur: 1.0 }, { n: 76, dur: 1.5 }, null],
-          [{ n: 75, grace: 74, dur: 1.6 }, null, { n: 72, dur: 1.1 }, { n: 71, dur: 3.2 }, null, null, null, null],
-          [{ n: 79, grace: 78, dur: 1.2, vel: 1.15 }, { n: 83, off: 0.5, dur: 1.2 }, null, { n: 81, dur: 1.8 }, null, { n: 78, dur: 1.0 }, { n: 76, dur: 1.5 }, null],
-          [{ n: 81, dur: 1.3 }, { n: 78, off: 0.5, dur: 1.2 }, null, { n: 73, dur: 3.2 }, null, null, null, null],
-          [{ n: 76, dur: 1.2 }, { n: 81, off: 0.5, dur: 1.2 }, null, { n: 78, dur: 1.8 }, null, { n: 76, dur: 1.0 }, { n: 73, dur: 1.5 }, null],
-          [{ n: 75, dur: 1.5 }, null, { n: 72, dur: 1.1 }, { n: 71, dur: 3.4, vel: 1.12 }, null, null, null, null]
+          [{ n: 74, dur: 2.0 }, null, { n: 76, dur: 2.0 }, null, { n: 79, dur: 2.6 }, null, null, null],
+          [{ n: 78, dur: 3.4 }, null, null, null, null, null, null, null],
+          [{ n: 78, dur: 2.0 }, null, { n: 76, dur: 2.0 }, null, { n: 73, dur: 2.6 }, null, null, null],
+          [{ n: 74, dur: 3.8 }, null, null, null, null, null, null, null],
+          [{ n: 79, dur: 2.0 }, null, { n: 81, dur: 2.0 }, null, { n: 78, dur: 2.6 }, null, null, null],
+          [{ n: 76, dur: 3.4 }, null, null, null, null, null, null, null],
+          [{ n: 74, dur: 2.0 }, null, { n: 76, dur: 2.0 }, null, { n: 73, dur: 2.6 }, null, null, null],
+          [{ n: 74, dur: 4.0 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 5, 4, 1, 5, 4, 2, 5],
-        ghostDrums: [0, 5, 0, 5, 0, 5, 0, 5]
+        drums: [0, 0, 0, 0, 0, 0, 0, 0]
       },
       vote: {
-        name: "05 半音追擊（三全音代理下行）",
-        chordsLabel: "Bm9 — Bb9(#11) — Amaj9 — Ab7(#11)",
-        barChords: ["Bm9", "Bb9(#11)", "Amaj9", "Ab7(#11)"],
-        theoryTag: "半音下行低音口袋 ＋ 爵士切分追擊",
-        bpm: 114,
-        bass: [
-          [47, null, 42, 47, null, 42, 45, null],
-          [46, null, 41, 46, null, 41, 44, null],
-          [45, null, 40, 45, null, 40, 44, null],
-          [44, null, 39, 44, null, 42, 46, null]
-        ],
-        pads: [
-          [54, 57, 61, 62],
-          [52, 56, 60, 62],
-          [56, 59, 61, 64],
-          [54, 58, 60, 62]
-        ],
+        name: "05 落籌定音（沉著表決）",
+        chordsLabel: "Bm9 — Em9 — A13sus4 — F#7alt",
+        barChords: ["Bm9", "Em9", "A13sus4", "F#7alt"],
+        theoryTag: "內斂爵士小調",
+        bpm: 84,
+        pads: [[54,57,62],[55,59,62],[55,59,64],[52,58,62]],
         arps: [
-          [54, null, 57, 61, null, 62, 57, null],
-          [52, null, 56, 60, null, 62, 56, null],
-          [56, null, 59, 61, null, 64, 59, null],
-          [54, null, 58, 60, null, 62, 58, null]
+          [57, null, 62, null, 66, null, null, null],
+          [59, null, 62, null, 64, null, null, null],
+          [59, null, 64, null, 66, null, null, null],
+          [58, null, 61, null, 64, null, null, null]
         ],
-        bells: [
-          [null, null, null, 78, null, null, null, null],
-          [null, null, null, 76, null, null, null, null],
-          [null, null, null, 76, null, null, null, null],
-          [null, null, null, 74, null, null, 78, null]
-        ],
+        bells: [[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null]],
         melody: [
-          [{ n: 74, dur: 1.2, vel: 1.12 }, { n: 78, off: 0.5, dur: 1.2 }, null, { n: 76, dur: 1.7 }, null, { n: 73, dur: 1.0 }, { n: 74, dur: 1.5 }, null],
-          [{ n: 76, dur: 1.3 }, { n: 74, off: 0.5, dur: 1.2 }, null, { n: 72, dur: 3.2 }, null, null, null, null],
-          [{ n: 73, dur: 1.2 }, { n: 76, off: 0.5, dur: 1.2 }, null, { n: 80, dur: 1.8, vel: 1.12 }, null, { n: 76, dur: 1.0 }, { n: 73, dur: 1.5 }, null],
-          [{ n: 74, dur: 1.5 }, null, { n: 72, dur: 1.1 }, { n: 70, dur: 3.2 }, null, null, null, null],
-          [{ n: 81, grace: 78, dur: 1.2, vel: 1.16 }, { n: 78, off: 0.5, dur: 1.2 }, null, { n: 74, dur: 1.7 }, null, { n: 73, dur: 1.0 }, { n: 74, dur: 1.5 }, null],
-          [{ n: 80, dur: 1.3 }, { n: 76, off: 0.5, dur: 1.2 }, null, { n: 72, dur: 3.2 }, null, null, null, null],
-          [{ n: 76, dur: 1.2 }, { n: 73, off: 0.5, dur: 1.2 }, null, { n: 71, dur: 1.7 }, null, { n: 73, dur: 1.0 }, { n: 76, dur: 1.5 }, null],
-          [{ n: 78, dur: 1.5 }, null, { n: 74, dur: 1.1 }, { n: 72, dur: 3.3 }, null, null, null, null]
+          [{ n: 74, dur: 2.2 }, null, { n: 78, dur: 2.8 }, null, null, null, null, null],
+          [{ n: 76, dur: 2.2 }, null, { n: 74, dur: 2.8 }, null, null, null, null, null],
+          [{ n: 76, dur: 2.2 }, null, { n: 73, dur: 2.8 }, null, null, null, null, null],
+          [{ n: 70, dur: 3.8 }, null, null, null, null, null, null, null],
+          [{ n: 81, dur: 2.2 }, null, { n: 78, dur: 2.8 }, null, null, null, null, null],
+          [{ n: 79, dur: 2.2 }, null, { n: 76, dur: 2.8 }, null, null, null, null, null],
+          [{ n: 76, dur: 2.0 }, null, { n: 74, dur: 2.6 }, null, null, null, null, null],
+          [{ n: 73, dur: 4.0 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 5, 4, 1, 5, 4, 1, 5],
-        ghostDrums: [0, 5, 0, 5, 0, 5, 0, 5]
+        drums: [1, 0, 0, 0, 0, 0, 0, 0]
       },
       matchpoint: {
-        name: "06 終盤融合（Modal Jazz-Fusion）",
-        chordsLabel: "F#m9 — Gmaj7(#11) — Em9 — F7(#11)",
-        barChords: ["F#m9", "Gmaj7(#11)", "Em9", "F7(#11)"],
-        theoryTag: "緊湊融合爵士切分 × 雙三全音張力",
-        bpm: 130,
-        swing: 0.53,
-        bass: [
-          [42, null, 42, 49, null, 42, 45, 49],
-          [43, null, 43, 50, null, 43, 47, 50],
-          [40, null, 40, 47, null, 40, 43, 47],
-          [41, null, 41, 48, null, 45, 43, 41]
-        ],
-        pads: [
-          [52, 57, 61, 66],
-          [54, 59, 61, 66],
-          [55, 59, 62, 66],
-          [53, 57, 59, 63]
-        ],
+        name: "06 聽牌終局（凝神對決）",
+        chordsLabel: "F#m11 — Bm9 — Em9 — C#7b9",
+        barChords: ["F#m11", "Bm9", "Em9", "C#7b9"],
+        theoryTag: "小調張力延展",
+        bpm: 96,
+        pads: [[52,57,61],[54,57,62],[55,59,62],[53,56,61]],
         arps: [
-          [52, null, 57, 61, null, 57, 64, null],
-          [54, null, 59, 61, null, 59, 66, null],
-          [55, null, 59, 62, null, 59, 66, null],
-          [53, null, 57, 59, null, 63, 59, null]
+          [57, null, 61, null, 64, null, null, null],
+          [57, null, 62, null, 66, null, null, null],
+          [59, null, 62, null, 67, null, null, null],
+          [56, null, 61, null, 65, null, null, null]
         ],
-        bells: [
-          [80, null, null, 76, null, null, null, null],
-          [81, null, null, 78, null, null, null, null],
-          [78, null, null, 74, null, null, null, null],
-          [79, null, null, 75, null, null, 71, null]
-        ],
+        bells: [[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null]],
         melody: [
-          [{ n: 80, dur: 1.1, vel: 1.14 }, { n: 78, off: 0.5, dur: 1.1 }, null, { n: 76, dur: 1.6 }, null, { n: 73, dur: 1.0 }, { n: 76, dur: 1.4 }, null],
-          [{ n: 78, dur: 1.2 }, { n: 81, off: 0.5, dur: 1.2 }, null, { n: 73, dur: 3.1 }, null, null, null, null],
-          [{ n: 74, dur: 1.1 }, { n: 78, off: 0.5, dur: 1.1 }, null, { n: 76, dur: 1.6 }, null, { n: 71, dur: 1.0 }, { n: 74, dur: 1.4 }, null],
-          [{ n: 79, dur: 1.5 }, null, { n: 75, dur: 1.1 }, { n: 71, dur: 3.2 }, null, null, null, null],
-          [{ n: 85, grace: 81, dur: 1.2, vel: 1.16 }, { n: 81, off: 0.5, dur: 1.1 }, null, { n: 80, dur: 1.6 }, null, { n: 76, dur: 1.0 }, { n: 80, dur: 1.4 }, null],
-          [{ n: 83, dur: 1.2 }, { n: 78, off: 0.5, dur: 1.2 }, null, { n: 73, dur: 3.1 }, null, null, null, null],
-          [{ n: 78, dur: 1.1 }, { n: 76, off: 0.5, dur: 1.1 }, null, { n: 74, dur: 1.6 }, null, { n: 71, dur: 1.0 }, { n: 74, dur: 1.4 }, null],
-          [{ n: 77, dur: 1.5 }, null, { n: 75, dur: 1.1 }, { n: 73, dur: 3.2 }, null, null, null, null]
+          [{ n: 73, dur: 2.2 }, null, { n: 76, dur: 2.8 }, null, null, null, null, null],
+          [{ n: 74, dur: 3.4 }, null, null, null, null, null, null, null],
+          [{ n: 76, dur: 2.2 }, null, { n: 74, dur: 2.8 }, null, null, null, null, null],
+          [{ n: 73, dur: 3.8 }, null, null, null, null, null, null, null],
+          [{ n: 78, dur: 2.2 }, null, { n: 76, dur: 2.8 }, null, null, null, null, null],
+          [{ n: 74, dur: 3.4 }, null, null, null, null, null, null, null],
+          [{ n: 74, dur: 2.0 }, null, { n: 71, dur: 2.6 }, null, null, null, null, null],
+          [{ n: 73, dur: 4.0 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 5, 4, 1, 5, 4, 1, 4],
-        ghostDrums: [0, 5, 0, 5, 0, 5, 0, 5]
+        drums: [1, 0, 0, 0, 2, 0, 0, 0]
       },
       finale: {
-        name: "07 散場餘韻（小下屬溫柔解決）",
-        chordsLabel: "Gmaj9 — Gm6/9 — F#m11/B7(b9) — Em9/A13(b9)",
-        barChords: ["Gmaj9", "Gm6/9", "F#m11 → B7(b9)", "Em9 → A13(b9)"],
-        theoryTag: "IVmaj9 → ivm6/9 爵士茶館晚安曲",
-        bpm: 76,
-        bass: [
-          [43, null, null, 43, 50, null, null, null],
-          [43, null, null, 43, 46, null, null, null],
-          [42, null, null, 42, 47, null, null, null],
-          [40, null, null, 40, 45, null, 38, null]
-        ],
-        pads: [
-          [54, 59, 62, 69],
-          [52, 58, 62, 69],
-          [52, 57, 60, 66],
-          [55, 58, 61, 66]
-        ],
+        name: "07 散席餘韻（晚安爵士）",
+        chordsLabel: "Gmaj9 — Gm6 — Dmaj9 — D6/9",
+        barChords: ["Gmaj9", "Gm6", "Dmaj9", "D6/9"],
+        theoryTag: "IV—iv—I 溫柔小調借用解決",
+        bpm: 64,
+        pads: [[54,59,62],[55,58,62],[54,57,61],[54,57,62]],
         arps: [
-          [54, null, 59, 62, null, 66, null, null],
-          [52, null, 58, 62, null, 64, null, null],
-          [52, null, 57, 61, null, 60, null, null],
-          [55, null, 59, 62, null, 61, null, null]
+          [59, null, null, 62, null, null, null, null],
+          [58, null, null, 62, null, null, null, null],
+          [57, null, null, 61, null, null, null, null],
+          [57, null, null, 62, null, null, null, null]
         ],
-        bells: [
-          [86, null, null, null, null, null, null, null],
-          [null, null, null, null, 82, null, null, null],
-          [81, null, null, null, null, null, null, null],
-          [null, null, 76, null, 74, null, null, null]
-        ],
+        bells: [[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null]],
         melody: [
-          [{ n: 78, grace: 74, dur: 1.5 }, { n: 81, off: 0.5, dur: 1.3 }, null, { n: 83, dur: 2.2, vel: 1.12 }, null, null, { n: 81, dur: 1.4 }, null],
-          [{ n: 82, dur: 1.5 }, { n: 79, off: 0.5, dur: 1.3 }, null, { n: 74, dur: 3.4 }, null, null, null, null],
-          [{ n: 76, dur: 1.4 }, { n: 81, off: 0.5, dur: 1.3 }, null, { n: 78, dur: 1.8 }, null, { n: 75, dur: 1.2 }, { n: 72, dur: 1.5 }, null],
-          [{ n: 74, dur: 1.6 }, null, { n: 73, dur: 1.1 }, { n: 74, dur: 3.4 }, null, null, null, null],
-          [{ n: 83, grace: 81, dur: 1.5, vel: 1.14 }, { n: 81, off: 0.5, dur: 1.3 }, null, { n: 78, dur: 2.0 }, null, { n: 74, dur: 1.4 }, null, null],
-          [{ n: 82, dur: 1.5 }, { n: 79, off: 0.5, dur: 1.3 }, null, { n: 74, dur: 3.4 }, null, null, null, null],
-          [{ n: 73, dur: 1.4 }, { n: 76, off: 0.5, dur: 1.3 }, null, { n: 78, dur: 1.8 }, null, { n: 75, dur: 1.1 }, { n: 78, dur: 1.5 }, null],
-          [{ n: 76, dur: 1.6 }, null, { n: 73, dur: 1.1 }, { n: 74, dur: 3.8, vel: 1.12 }, null, null, null, null]
+          [{ n: 78, dur: 2.4 }, null, { n: 81, dur: 3.0 }, null, null, null, null, null],
+          [{ n: 79, dur: 2.4 }, null, { n: 74, dur: 3.0 }, null, null, null, null, null],
+          [{ n: 78, dur: 4.0 }, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null],
+          [{ n: 81, dur: 2.4 }, null, { n: 78, dur: 3.0 }, null, null, null, null, null],
+          [{ n: 79, dur: 2.4 }, null, { n: 76, dur: 3.0 }, null, null, null, null, null],
+          [{ n: 74, dur: 4.4 }, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null]
         ],
-        drums: [1, 0, 5, 0, 2, 0, 5, 0],
-        ghostDrums: [0, 5, 0, 0, 0, 5, 0, 0]
+        drums: [0, 0, 0, 0, 0, 0, 0, 0]
       }
     }
   },
 
   chamber: {
     id: "chamber",
-    label: "書院弦歌",
-    subLabel: "久石讓／坂本風氈音鋼琴敘事",
-    swing: 0.51,
-    strumMs: 20,
+    label: "書院弦語",
+    subLabel: "氈音鋼琴・室內樂長線條小品",
+    swing: 0.50,
+    strumMs: 28,
     enableMelodyFromBar: 0,
     movements: {
       twilight: {
-        name: "01 薄暮書院（氈音鋼琴主題曲）",
-        chordsLabel: "Gmaj9 — A/G — F#m7(11) — Bm9",
-        barChords: ["Gmaj9", "A/G (Lydian Slash)", "F#m7(11)", "Bm9"],
-        theoryTag: "G 持續低音斜線和聲 × 附點歌唱性鋼琴主題",
-        bpm: 78,
-        bass: [
-          [43, null, null, 50, 43, null, 50, null],
-          [43, null, null, 50, 43, null, 50, null],
-          [42, null, null, 49, 42, null, 49, null],
-          [35, null, null, 42, 47, null, 42, null]
-        ],
-        pads: [
-          [54, 59, 62, 66],
-          [57, 61, 64, 66],
-          [52, 57, 61, 64],
-          [54, 57, 61, 62]
-        ],
+        name: "01 書院晨霧（氈音鋼琴獨白）",
+        chordsLabel: "Dadd9 — A/C# — Bm7 — Gmaj9",
+        barChords: ["Dadd9", "A/C#", "Bm7", "Gmaj9"],
+        theoryTag: "順階下行低音 × 抒情長音線條",
+        bpm: 64,
+        pads: [[50,57,66],[49,57,64],[47,54,62],[43,50,59]],
         arps: [
-          [55, null, 59, 62, null, 59, 66, null],
-          [55, null, 61, 64, null, 61, 64, null],
-          [54, null, 57, 61, null, 57, 64, null],
-          [54, null, 57, 62, null, 61, 57, null]
+          [57, null, 62, null, 66, null, null, null],
+          [57, null, 61, null, 64, null, null, null],
+          [54, null, 59, null, 62, null, null, null],
+          [55, null, 59, null, 62, null, null, null]
         ],
-        bells: [
-          [83, null, null, null, null, null, null, null],
-          [null, null, null, null, 85, null, null, null],
-          [81, null, null, null, null, null, null, null],
-          [null, null, null, 74, null, null, null, null]
-        ],
+        bells: [[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null]],
         melody: [
-          [{ n: 78, dur: 2.6, vel: 1.10 }, null, null, { n: 81, dur: 1.1 }, { n: 83, dur: 2.0, vel: 1.12 }, null, { n: 78, dur: 1.6 }, null],
-          [{ n: 81, dur: 2.6, vel: 1.12 }, null, null, { n: 85, dur: 1.1 }, { n: 76, dur: 3.4 }, null, null, null],
-          [{ n: 78, dur: 1.4 }, { n: 76, off: 0.5, dur: 1.2 }, null, { n: 73, dur: 2.0 }, null, { n: 74, dur: 1.0 }, { n: 76, dur: 1.5 }, null],
-          [{ n: 74, dur: 2.2 }, null, { n: 73, dur: 1.1 }, { n: 71, dur: 3.6 }, null, null, null, null],
-          [{ n: 83, grace: 78, dur: 2.6, vel: 1.14 }, null, null, { n: 85, dur: 1.1 }, { n: 86, dur: 2.0, vel: 1.16 }, null, { n: 81, dur: 1.6 }, null],
-          [{ n: 85, dur: 2.4 }, null, null, { n: 81, dur: 1.1 }, { n: 76, dur: 3.4 }, null, null, null],
-          [{ n: 78, dur: 1.4 }, { n: 81, off: 0.5, dur: 1.2 }, null, { n: 76, dur: 1.9 }, null, { n: 73, dur: 1.0 }, { n: 74, dur: 1.5 }, null],
-          [{ n: 73, dur: 2.0 }, null, { n: 74, dur: 1.1 }, { n: 71, dur: 3.6, vel: 1.10 }, null, null, null, null]
+          [{ n: 78, dur: 3.6 }, null, null, null, { n: 81, dur: 2.8 }, null, null, null],
+          [{ n: 76, dur: 4.2 }, null, null, null, null, null, null, null],
+          [{ n: 74, dur: 3.4 }, null, null, null, { n: 78, dur: 2.8 }, null, null, null],
+          [{ n: 71, dur: 4.2 }, null, null, null, null, null, null, null],
+          [{ n: 81, dur: 3.4 }, null, null, null, { n: 78, dur: 2.8 }, null, null, null],
+          [{ n: 76, dur: 4.0 }, null, null, null, null, null, null, null],
+          [{ n: 74, dur: 2.4 }, null, { n: 76, dur: 2.4 }, null, { n: 78, dur: 2.4 }, null, null, null],
+          [{ n: 74, dur: 4.4 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 0, 0, 2, 0, 0, 4, 0],
-        ghostDrums: [0, 5, 0, 0, 0, 5, 0, 0]
+        drums: [0, 0, 0, 0, 0, 0, 0, 0]
       },
       night: {
-        name: "02 殘燭賦格（下行夏康夜曲）",
-        chordsLabel: "Em9 — Bm/D — Cmaj7(#11) — B7(b9)",
-        barChords: ["Em9", "Bm/D", "Cmaj7(#11)", "B7(b9)"],
-        theoryTag: "E → D → C → B 嘆息低音 × 氈音鋼琴獨白",
-        bpm: 64,
-        bass: [
-          [40, null, null, 47, 40, null, null, null],
-          [38, null, null, 47, 38, null, null, null],
-          [36, null, null, 43, 36, null, null, null],
-          [35, null, null, 42, 35, null, null, null]
-        ],
-        pads: [
-          [55, 59, 62, 66],
-          [54, 59, 62, 66],
-          [55, 59, 64, 66],
-          [54, 57, 60, 63]
-        ],
+        name: "02 孤燈推理（室內樂夜曲）",
+        chordsLabel: "Bm — Gmaj7 — Em9 — F#sus4",
+        barChords: ["Bm", "Gmaj7", "Em9", "F#sus4"],
+        theoryTag: "極簡鋼琴夜曲",
+        bpm: 56,
+        pads: [[47,54,62],[43,50,59],[40,47,59],[42,49,57]],
         arps: [
-          [52, null, 55, 59, null, 62, null, null],
-          [50, null, 54, 59, null, 62, null, null],
-          [48, null, 55, 59, null, 64, null, null],
-          [47, null, 54, 57, null, 60, null, null]
+          [54, null, null, 62, null, null, null, null],
+          [55, null, null, 59, null, null, null, null],
+          [52, null, null, 59, null, null, null, null],
+          [54, null, null, 58, null, null, null, null]
         ],
-        bells: [
-          [null, null, null, null, 79, null, null, null],
-          [null, null, null, null, 78, null, null, null],
-          [null, null, null, null, 78, null, null, null],
-          [null, null, null, 75, null, null, 71, null]
-        ],
+        bells: [[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null]],
         melody: [
-          [{ n: 79, grace: 78, dur: 2.6, vel: 1.10 }, null, null, { n: 78, dur: 1.1 }, { n: 76, dur: 2.6 }, null, null, null],
-          [{ n: 78, dur: 2.2 }, null, { n: 74, dur: 1.2 }, { n: 71, dur: 3.4 }, null, null, null, null],
-          [{ n: 76, dur: 2.4 }, null, null, { n: 78, dur: 1.1 }, { n: 79, dur: 2.0, vel: 1.12 }, null, { n: 76, dur: 1.5 }, null],
-          [{ n: 75, dur: 2.2 }, null, { n: 72, dur: 1.2 }, { n: 71, dur: 3.5 }, null, null, null, null],
-          [{ n: 83, dur: 2.6, vel: 1.14 }, null, null, { n: 79, dur: 1.1 }, { n: 78, dur: 2.6 }, null, null, null],
-          [{ n: 78, dur: 2.2 }, null, { n: 74, dur: 1.2 }, { n: 71, dur: 3.4 }, null, null, null, null],
-          [{ n: 76, dur: 1.5 }, { n: 78, off: 0.5, dur: 1.2 }, null, { n: 79, dur: 1.9 }, null, { n: 76, dur: 1.1 }, { n: 72, dur: 1.5 }, null],
-          [{ n: 75, dur: 2.0 }, null, { n: 72, dur: 1.2 }, { n: 71, dur: 3.6, vel: 1.10 }, null, null, null, null]
+          [{ n: 74, dur: 4.2 }, null, null, null, null, null, null, null],
+          [{ n: 71, dur: 4.0 }, null, null, null, null, null, null, null],
+          [{ n: 76, dur: 3.8 }, null, null, null, null, null, null, null],
+          [{ n: 73, dur: 4.2 }, null, null, null, null, null, null, null],
+          [{ n: 78, dur: 4.0 }, null, null, null, null, null, null, null],
+          [{ n: 74, dur: 4.0 }, null, null, null, null, null, null, null],
+          [{ n: 71, dur: 3.6 }, null, null, null, null, null, null, null],
+          [{ n: 70, dur: 4.2 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 0, 0, 0, 2, 0, 0, 0],
-        ghostDrums: [0, 0, 5, 0, 0, 0, 5, 0]
+        drums: [0, 0, 0, 0, 0, 0, 0, 0]
       },
       day: {
-        name: "03 晨霧弦歌（順階上行鋼琴律動）",
-        chordsLabel: "Dmaj9/F# — Gmaj9 — A13sus4 — Bm11",
-        barChords: ["Dmaj9/F#", "Gmaj9", "A13sus4", "Bm11"],
-        theoryTag: "F# → G → A → B 順階低音 × 清亮鋼琴主題",
-        bpm: 92,
-        bass: [
-          [42, null, null, 42, 50, null, 42, null],
-          [43, null, null, 43, 50, null, 43, null],
-          [45, null, null, 45, 52, null, 45, null],
-          [47, null, null, 47, 54, null, 45, null]
-        ],
-        pads: [
-          [54, 57, 61, 64],
-          [54, 59, 62, 66],
-          [55, 59, 62, 66],
-          [54, 57, 62, 64]
-        ],
+        name: "03 論理清談（鋼琴溫潤伴奏）",
+        chordsLabel: "Dadd9 — Gmaj9 — Bm7 — Asus4",
+        barChords: ["Dadd9", "Gmaj9", "Bm7", "Asus4"],
+        theoryTag: "透明分解三和弦",
+        bpm: 68,
+        pads: [[50,57,66],[43,50,59],[47,54,62],[45,52,62]],
         arps: [
-          [54, null, 57, 61, null, 57, 64, null],
-          [55, null, 59, 62, null, 59, 66, null],
-          [55, null, 59, 62, null, 64, 59, null],
-          [54, null, 57, 62, null, 64, 57, null]
+          [57, null, 62, null, 66, null, null, null],
+          [55, null, 59, null, 62, null, null, null],
+          [54, null, 59, null, 62, null, null, null],
+          [57, null, 62, null, 64, null, null, null]
         ],
-        bells: [
-          [null, null, null, null, 85, null, null, null],
-          [null, null, null, null, 83, null, null, null],
-          [null, null, null, null, 81, null, null, null],
-          [null, null, 78, null, null, null, 74, null]
-        ],
+        bells: [[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null]],
         melody: [
-          [{ n: 78, dur: 2.2, vel: 1.10 }, null, { n: 81, dur: 1.0 }, { n: 76, dur: 1.8 }, null, { n: 74, dur: 1.0 }, { n: 73, dur: 1.5 }, null],
-          [{ n: 74, dur: 2.2 }, null, { n: 78, dur: 1.1 }, { n: 71, dur: 3.4 }, null, null, null, null],
-          [{ n: 74, dur: 1.3 }, { n: 76, off: 0.5, dur: 1.2 }, null, { n: 78, dur: 1.8, vel: 1.12 }, null, { n: 81, dur: 1.0 }, { n: 78, dur: 1.5 }, null],
-          [{ n: 76, dur: 2.0 }, null, { n: 74, dur: 1.1 }, { n: 73, dur: 3.4 }, null, null, null, null],
-          [{ n: 85, dur: 2.2, vel: 1.15 }, null, { n: 86, dur: 1.0 }, { n: 81, dur: 1.9 }, null, { n: 78, dur: 1.5 }, null, null],
-          [{ n: 83, dur: 2.2 }, null, { n: 81, dur: 1.1 }, { n: 74, dur: 3.4 }, null, null, null, null],
-          [{ n: 76, dur: 1.3 }, { n: 78, off: 0.5, dur: 1.2 }, null, { n: 81, dur: 1.8, vel: 1.12 }, null, { n: 83, dur: 1.0 }, { n: 81, dur: 1.5 }, null],
-          [{ n: 78, dur: 2.0 }, null, { n: 76, dur: 1.1 }, { n: 74, dur: 3.5, vel: 1.12 }, null, null, null, null]
+          [{ n: 78, dur: 3.2 }, null, null, null, { n: 74, dur: 2.6 }, null, null, null],
+          [{ n: 79, dur: 2.2 }, null, { n: 78, dur: 3.2 }, null, null, null, null, null],
+          [{ n: 74, dur: 3.2 }, null, null, null, { n: 76, dur: 2.6 }, null, null, null],
+          [{ n: 76, dur: 4.0 }, null, null, null, null, null, null, null],
+          [{ n: 81, dur: 3.2 }, null, null, null, { n: 78, dur: 2.6 }, null, null, null],
+          [{ n: 79, dur: 2.2 }, null, { n: 74, dur: 3.2 }, null, null, null, null, null],
+          [{ n: 74, dur: 2.2 }, null, { n: 76, dur: 2.2 }, null, { n: 78, dur: 2.4 }, null, null, null],
+          [{ n: 76, dur: 4.0 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 0, 4, 1, 0, 0, 4, 0],
-        ghostDrums: [0, 5, 0, 0, 5, 5, 0, 0]
+        drums: [0, 0, 0, 0, 0, 0, 0, 0]
       },
       sheriff: {
-        name: "04 冠冕序曲（新古典推進律動）",
-        chordsLabel: "Bm9 — Gmaj7(#11) — Dmaj9/F# — F#7(#9)",
-        barChords: ["Bm9", "Gmaj7(#11)", "Dmaj9/F#", "F#7(#9)"],
-        theoryTag: "八分音符低音推進 × 戲劇性主題跳進",
-        bpm: 100,
-        bass: [
-          [35, null, 47, 35, null, 47, 35, null],
-          [31, null, 43, 31, null, 43, 31, null],
-          [42, null, 50, 42, null, 50, 42, null],
-          [30, null, 42, 37, null, 42, 46, null]
-        ],
-        pads: [
-          [54, 57, 61, 62],
-          [54, 59, 61, 66],
-          [54, 57, 61, 64],
-          [52, 58, 61, 66]
-        ],
+        name: "04 堂前立言（端莊弦樂）",
+        chordsLabel: "Dmaj7 — F#m7 — Gmaj7 — Asus4",
+        barChords: ["Dmaj7", "F#m7", "Gmaj7", "Asus4"],
+        theoryTag: "穩重四小節主題",
+        bpm: 76,
+        pads: [[50,57,66],[42,49,57],[43,50,59],[45,52,62]],
         arps: [
-          [54, null, 57, 62, null, 57, 61, null],
-          [54, null, 59, 61, null, 59, 66, null],
-          [54, null, 57, 61, null, 57, 64, null],
-          [52, null, 58, 61, null, 58, 66, null]
+          [57, null, 62, null, 66, null, null, null],
+          [57, null, 61, null, 64, null, null, null],
+          [55, null, 59, null, 62, null, null, null],
+          [57, null, 62, null, 64, null, null, null]
         ],
-        bells: [
-          [85, null, null, null, null, null, null, null],
-          [null, null, null, null, 83, null, null, null],
-          [86, null, null, null, null, null, null, null],
-          [null, null, 78, null, 70, null, null, null]
-        ],
+        bells: [[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null]],
         melody: [
-          [{ n: 73, dur: 1.2 }, { n: 74, off: 0.5, dur: 1.2 }, null, { n: 78, dur: 2.0, vel: 1.12 }, null, { n: 81, dur: 1.0 }, { n: 78, dur: 1.5 }, null],
-          [{ n: 83, dur: 2.2, vel: 1.14 }, null, { n: 78, dur: 1.1 }, { n: 73, dur: 3.2 }, null, null, null, null],
-          [{ n: 74, dur: 1.2 }, { n: 76, off: 0.5, dur: 1.2 }, null, { n: 81, dur: 2.0, vel: 1.14 }, null, { n: 85, dur: 1.0 }, { n: 81, dur: 1.5 }, null],
-          [{ n: 78, dur: 2.0 }, null, { n: 74, dur: 1.1 }, { n: 70, dur: 3.2 }, null, null, null, null],
-          [{ n: 86, dur: 2.2, vel: 1.16 }, null, { n: 85, dur: 1.0 }, { n: 81, dur: 1.8 }, null, { n: 78, dur: 1.5 }, null, null],
-          [{ n: 83, dur: 2.2 }, null, { n: 78, dur: 1.1 }, { n: 73, dur: 3.2 }, null, null, null, null],
-          [{ n: 74, dur: 1.2 }, { n: 78, off: 0.5, dur: 1.2 }, null, { n: 81, dur: 1.9 }, null, { n: 85, dur: 1.0 }, { n: 81, dur: 1.5 }, null],
-          [{ n: 78, dur: 2.0 }, null, { n: 70, dur: 1.1 }, { n: 73, dur: 3.3 }, null, null, null, null]
+          [{ n: 74, dur: 2.2 }, null, { n: 78, dur: 3.2 }, null, null, null, null, null],
+          [{ n: 81, dur: 2.2 }, null, { n: 76, dur: 3.2 }, null, null, null, null, null],
+          [{ n: 79, dur: 2.2 }, null, { n: 78, dur: 2.8 }, null, null, null, null, null],
+          [{ n: 76, dur: 4.0 }, null, null, null, null, null, null, null],
+          [{ n: 81, dur: 2.2 }, null, { n: 86, dur: 3.2 }, null, null, null, null, null],
+          [{ n: 85, dur: 2.2 }, null, { n: 81, dur: 3.2 }, null, null, null, null, null],
+          [{ n: 79, dur: 2.2 }, null, { n: 78, dur: 2.8 }, null, null, null, null, null],
+          [{ n: 74, dur: 4.2 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 0, 4, 1, 0, 0, 4, 3],
-        ghostDrums: [0, 5, 0, 0, 5, 5, 0, 0]
+        drums: [0, 0, 0, 0, 0, 0, 0, 0]
       },
       vote: {
-        name: "05 主音持續低音審判（Tonic Pedal）",
-        chordsLabel: "Bm(add9) — Gmaj7/B — Em9/B — F#7(b9)/A#",
-        barChords: ["Bm(add9)", "Gmaj7/B", "Em9/B", "F#7(b9)/A#"],
-        theoryTag: "B 持續低音切分 × 導音半音推頂",
-        bpm: 112,
-        bass: [
-          [35, null, 35, 47, null, 35, 47, null],
-          [35, null, 35, 47, null, 35, 47, null],
-          [35, null, 35, 47, null, 35, 47, null],
-          [34, null, 34, 46, null, 34, 42, null]
-        ],
-        pads: [
-          [54, 57, 61, 62],
-          [54, 59, 62, 67],
-          [55, 59, 62, 66],
-          [52, 58, 61, 67]
-        ],
+        name: "05 靜默公決（室內樂審思）",
+        chordsLabel: "Bm7 — Gmaj7 — Em7 — F#sus4",
+        barChords: ["Bm7", "Gmaj7", "Em7", "F#sus4"],
+        theoryTag: "內斂弦樂長線",
+        bpm: 82,
+        pads: [[47,54,62],[43,50,59],[40,47,59],[42,49,57]],
         arps: [
-          [54, null, 57, 62, null, 61, 57, null],
-          [55, null, 59, 62, null, 67, 59, null],
-          [55, null, 59, 62, null, 66, 59, null],
-          [52, null, 58, 61, null, 67, 58, null]
+          [54, null, 59, null, 62, null, null, null],
+          [55, null, 59, null, 62, null, null, null],
+          [55, null, 59, null, 64, null, null, null],
+          [54, null, 58, null, 61, null, null, null]
         ],
-        bells: [
-          [null, null, null, 78, null, null, null, null],
-          [null, null, null, 79, null, null, null, null],
-          [null, null, null, 78, null, null, null, null],
-          [null, null, null, 70, null, null, 73, null]
-        ],
+        bells: [[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null]],
         melody: [
-          [{ n: 74, dur: 1.2, vel: 1.12 }, { n: 73, off: 0.5, dur: 1.1 }, null, { n: 78, dur: 1.8, vel: 1.12 }, null, { n: 74, dur: 1.0 }, { n: 71, dur: 1.5 }, null],
-          [{ n: 79, dur: 2.0, vel: 1.14 }, null, { n: 78, dur: 1.1 }, { n: 74, dur: 3.2 }, null, null, null, null],
-          [{ n: 76, dur: 1.2 }, { n: 74, off: 0.5, dur: 1.1 }, null, { n: 71, dur: 1.8 }, null, { n: 74, dur: 1.0 }, { n: 76, dur: 1.5 }, null],
-          [{ n: 79, dur: 1.8, vel: 1.12 }, null, { n: 78, dur: 1.1 }, { n: 70, dur: 3.2 }, null, null, null, null],
-          [{ n: 83, dur: 2.0, vel: 1.16 }, null, { n: 81, dur: 1.0 }, { n: 78, dur: 1.8 }, null, { n: 74, dur: 1.5 }, null, null],
-          [{ n: 83, dur: 2.0 }, null, { n: 79, dur: 1.1 }, { n: 74, dur: 3.2 }, null, null, null, null],
-          [{ n: 79, dur: 1.2 }, { n: 78, off: 0.5, dur: 1.1 }, null, { n: 76, dur: 1.8 }, null, { n: 71, dur: 1.0 }, { n: 74, dur: 1.5 }, null],
-          [{ n: 79, dur: 1.8 }, null, { n: 73, dur: 1.1 }, { n: 70, dur: 3.3 }, null, null, null, null]
+          [{ n: 74, dur: 3.4 }, null, null, null, { n: 78, dur: 2.6 }, null, null, null],
+          [{ n: 74, dur: 4.0 }, null, null, null, null, null, null, null],
+          [{ n: 76, dur: 3.4 }, null, null, null, { n: 74, dur: 2.6 }, null, null, null],
+          [{ n: 73, dur: 4.0 }, null, null, null, null, null, null, null],
+          [{ n: 78, dur: 3.4 }, null, null, null, { n: 74, dur: 2.6 }, null, null, null],
+          [{ n: 71, dur: 4.0 }, null, null, null, null, null, null, null],
+          [{ n: 74, dur: 2.4 }, null, { n: 73, dur: 2.4 }, null, null, null, null, null],
+          [{ n: 71, dur: 4.2 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 0, 4, 1, 0, 4, 1, 3],
-        ghostDrums: [0, 5, 0, 5, 0, 5, 0, 5]
+        drums: [1, 0, 0, 0, 0, 0, 0, 0]
       },
       matchpoint: {
-        name: "06 弦急終盤（屬音持續急板）",
-        chordsLabel: "F#m(add9) — Dmaj7/F# — Bm9/F# — C#7(b9)/E#",
-        barChords: ["F#m(add9)", "Dmaj7/F#", "Bm9/F#", "C#7(b9)/E#"],
-        theoryTag: "F# 持續低音疾馳 × 鋼琴切分高潮",
-        bpm: 130,
-        bass: [
-          [42, null, 42, 54, null, 42, 54, 42],
-          [42, null, 42, 50, null, 42, 50, 42],
-          [42, null, 42, 47, null, 42, 47, 42],
-          [41, null, 41, 49, null, 44, 49, 41]
-        ],
-        pads: [
-          [52, 57, 61, 66],
-          [54, 57, 61, 66],
-          [54, 59, 61, 62],
-          [53, 59, 61, 62]
-        ],
+        name: "06 終盤凝視（弦樂張力）",
+        chordsLabel: "F#m7 — Dmaj7 — Bm7 — C#sus4",
+        barChords: ["F#m7", "Dmaj7", "Bm7", "C#sus4"],
+        theoryTag: "克制緊湊室內樂",
+        bpm: 94,
+        pads: [[42,49,57],[50,57,66],[47,54,62],[49,56,61]],
         arps: [
-          [52, null, 57, 61, null, 57, 64, null],
-          [54, null, 57, 61, null, 57, 66, null],
-          [54, null, 59, 62, null, 59, 66, null],
-          [53, null, 59, 61, null, 62, 59, null]
+          [57, null, 61, null, 64, null, null, null],
+          [57, null, 62, null, 66, null, null, null],
+          [54, null, 59, null, 62, null, null, null],
+          [56, null, 61, null, 65, null, null, null]
         ],
-        bells: [
-          [81, null, null, 76, null, null, null, null],
-          [78, null, null, 81, null, null, null, null],
-          [74, null, null, 78, null, null, null, null],
-          [77, null, null, 73, null, null, 68, null]
-        ],
+        bells: [[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null]],
         melody: [
-          [{ n: 80, dur: 1.1, vel: 1.14 }, { n: 81, off: 0.5, dur: 1.1 }, null, { n: 76, dur: 1.6 }, null, { n: 73, dur: 1.0 }, { n: 76, dur: 1.4 }, null],
-          [{ n: 78, dur: 1.2 }, { n: 81, off: 0.5, dur: 1.2 }, null, { n: 73, dur: 3.1 }, null, null, null, null],
-          [{ n: 74, dur: 1.1 }, { n: 78, off: 0.5, dur: 1.1 }, null, { n: 73, dur: 1.6 }, null, { n: 71, dur: 1.0 }, { n: 74, dur: 1.4 }, null],
-          [{ n: 77, dur: 1.6 }, null, { n: 74, dur: 1.1 }, { n: 68, dur: 3.2 }, null, null, null, null],
-          [{ n: 85, dur: 1.2, vel: 1.16 }, { n: 81, off: 0.5, dur: 1.1 }, null, { n: 80, dur: 1.6 }, null, { n: 76, dur: 1.0 }, { n: 81, dur: 1.4 }, null],
-          [{ n: 86, dur: 1.2 }, { n: 81, off: 0.5, dur: 1.2 }, null, { n: 74, dur: 3.1 }, null, null, null, null],
-          [{ n: 83, dur: 1.1 }, { n: 78, off: 0.5, dur: 1.1 }, null, { n: 74, dur: 1.6 }, null, { n: 73, dur: 1.0 }, { n: 76, dur: 1.4 }, null],
-          [{ n: 77, dur: 1.6 }, null, { n: 74, dur: 1.1 }, { n: 73, dur: 3.2 }, null, null, null, null]
+          [{ n: 73, dur: 2.4 }, null, { n: 78, dur: 3.0 }, null, null, null, null, null],
+          [{ n: 76, dur: 3.8 }, null, null, null, null, null, null, null],
+          [{ n: 74, dur: 2.4 }, null, { n: 71, dur: 3.0 }, null, null, null, null, null],
+          [{ n: 73, dur: 3.8 }, null, null, null, null, null, null, null],
+          [{ n: 81, dur: 2.4 }, null, { n: 78, dur: 3.0 }, null, null, null, null, null],
+          [{ n: 74, dur: 3.8 }, null, null, null, null, null, null, null],
+          [{ n: 74, dur: 2.2 }, null, { n: 73, dur: 2.6 }, null, null, null, null, null],
+          [{ n: 73, dur: 4.0 }, null, null, null, null, null, null, null]
         ],
-        drums: [1, 0, 4, 1, 2, 4, 1, 4],
-        ghostDrums: [0, 5, 0, 5, 0, 5, 0, 5]
+        drums: [1, 0, 0, 0, 2, 0, 0, 0]
       },
       finale: {
-        name: "07 月照長廊（終幕抒情慢板）",
-        chordsLabel: "Gmaj9 — Gm6/9 — Dmaj9/F# — Em9/Asus4",
-        barChords: ["Gmaj9", "Gm6/9", "Dmaj9/F#", "Em9 → Asus4"],
-        theoryTag: "電影感同主音小下屬 × 溫暖鋼琴謝幕",
-        bpm: 76,
-        bass: [
-          [43, null, null, 50, 43, null, null, null],
-          [43, null, null, 46, 43, null, null, null],
-          [42, null, null, 50, 42, null, null, null],
-          [40, null, null, 45, 38, null, null, null]
-        ],
-        pads: [
-          [54, 59, 62, 66],
-          [52, 58, 62, 69],
-          [54, 57, 61, 66],
-          [52, 57, 62, 64]
-        ],
+        name: "07 晴嵐歸賦（終章弦語）",
+        chordsLabel: "Dmaj9 — Gmaj9 — Em9 — Dadd9",
+        barChords: ["Dmaj9", "Gmaj9", "Em9", "Dadd9"],
+        theoryTag: "溫暖終止室內樂",
+        bpm: 64,
+        pads: [[50,57,66],[43,50,59],[40,47,59],[50,57,66]],
         arps: [
-          [55, null, 59, 62, null, 66, null, null],
-          [55, null, 58, 62, null, 64, null, null],
-          [54, null, 57, 61, null, 66, null, null],
-          [52, null, 57, 62, null, 64, null, null]
+          [57, null, 62, null, 66, null, null, null],
+          [55, null, 59, null, 62, null, null, null],
+          [55, null, 59, null, 64, null, null, null],
+          [57, null, 62, null, 66, null, null, null]
         ],
-        bells: [
-          [86, null, null, null, null, null, null, null],
-          [null, null, null, null, 82, null, null, null],
-          [85, null, null, null, null, null, null, null],
-          [null, null, 76, null, 74, null, null, null]
-        ],
+        bells: [[86,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null],[null,null,null,null,null,null,null,null]],
         melody: [
-          [{ n: 78, dur: 2.4, vel: 1.10 }, null, null, { n: 81, dur: 1.1 }, { n: 83, dur: 2.0, vel: 1.12 }, null, { n: 81, dur: 1.5 }, null],
-          [{ n: 82, dur: 2.4, vel: 1.12 }, null, null, { n: 79, dur: 1.1 }, { n: 74, dur: 3.4 }, null, null, null],
-          [{ n: 78, dur: 1.4 }, { n: 81, off: 0.5, dur: 1.2 }, null, { n: 85, dur: 2.0, vel: 1.12 }, null, { n: 81, dur: 1.0 }, { n: 78, dur: 1.5 }, null],
-          [{ n: 76, dur: 2.2 }, null, { n: 74, dur: 1.1 }, { n: 73, dur: 3.4 }, null, null, null, null],
-          [{ n: 83, dur: 2.4, vel: 1.14 }, null, null, { n: 86, dur: 1.1 }, { n: 81, dur: 2.0 }, null, { n: 78, dur: 1.5 }, null],
-          [{ n: 82, dur: 2.4 }, null, null, { n: 79, dur: 1.1 }, { n: 74, dur: 3.4 }, null, null, null],
-          [{ n: 78, dur: 1.4 }, { n: 76, off: 0.5, dur: 1.2 }, null, { n: 73, dur: 1.8 }, null, { n: 74, dur: 1.1 }, { n: 78, dur: 1.5 }, null],
-          [{ n: 76, dur: 2.0 }, null, { n: 74, dur: 4.0, vel: 1.12 }, null, null, null, null, null]
+          [{ n: 78, dur: 3.2 }, null, null, null, { n: 81, dur: 2.8 }, null, null, null],
+          [{ n: 79, dur: 2.4 }, null, { n: 74, dur: 3.2 }, null, null, null, null, null],
+          [{ n: 76, dur: 2.4 }, null, { n: 74, dur: 3.2 }, null, null, null, null, null],
+          [{ n: 74, dur: 4.4 }, null, null, null, null, null, null, null],
+          [{ n: 81, dur: 3.2 }, null, null, null, { n: 78, dur: 2.8 }, null, null, null],
+          [{ n: 79, dur: 2.4 }, null, { n: 76, dur: 3.2 }, null, null, null, null, null],
+          [{ n: 74, dur: 4.4 }, null, null, null, null, null, null, null],
+          [null, null, null, null, null, null, null, null]
         ],
-        drums: [1, 0, 5, 0, 2, 0, 5, 0],
-        ghostDrums: [0, 5, 0, 0, 0, 5, 0, 0]
+        drums: [0, 0, 0, 0, 0, 0, 0, 0]
       }
     }
-  },
-
-  classic: {
-    id: "classic",
-    label: "山城原譜",
-    subLabel: "初代清透五聲・無獨奏純伴奏",
-    swing: 0.50,
-    strumMs: 14,
-    enableMelodyFromBar: 99,
-    movements: MOVEMENTS
   }
 };

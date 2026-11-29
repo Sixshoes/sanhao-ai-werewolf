@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "hasGeneratedBgm": true,
+  "files": [
+    "assets/bgm/day.mp3",
+    "assets/bgm/night.mp3",
+    "assets/bgm/peace.mp3",
+    "assets/bgm/vote.mp3"
+  ],
+  "tracks": {
+    "twilight": "assets/bgm/peace.mp3",
+    "day": "assets/bgm/day.mp3",
+    "sheriff": "assets/bgm/day.mp3",
+    "night": "assets/bgm/night.mp3",
+    "vote": "assets/bgm/vote.mp3",
+    "matchpoint": "assets/bgm/vote.mp3",
+    "finale": "assets/bgm/peace.mp3"
+  }
+}

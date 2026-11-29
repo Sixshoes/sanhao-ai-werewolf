@@ -62,6 +62,20 @@ const sound = {
   _savedBgmVol: 0.60,
   _savedSfxVol: 0.75,
   bgmPaused: false,
+  bgmEngineMode: "file",
+  _bgmManifestLoaded: false,
+  _bgmManifestLoading: false,
+  _bgmManifest: null,
+  _bgmAudioBuffers: null,
+  _bgmLoadingPromises: null,
+  _activeBgmFileUrl: null,
+  _activeBgmFileSrc: null,
+  _activeBgmFileGain: null,
+  _bgmFileStartedAt: 0,
+  _bgmFilePauseOffset: 0,
+  _bgmFilePauseUrl: null,
+  _customLocalBgmUrl: null,
+  _customLocalBgmName: "",
   suite: "qingming",
   _acousticSampleCache: null,
   _acousticCacheCtx: null,
@@ -115,9 +129,9 @@ const sound = {
         this.sfxGain = this.ctx.createGain();
         this.reverb = null;
         const bgmRevSend = this.ctx.createGain();
-        bgmRevSend.gain.value = 0.85;
+        bgmRevSend.gain.value = 0.26;
         const revReturn = this.ctx.createGain();
-        revReturn.gain.value = 0.38;
+        revReturn.gain.value = 0.22;
         this._bgmRevSend = bgmRevSend;
         this._revReturn = revReturn;
 
@@ -134,35 +148,46 @@ const sound = {
         this.voiceBus = this.ctx.createGain();
         this.voiceHighPass = this.ctx.createBiquadFilter();
         this.voiceHighPass.type = "highpass";
-        this.voiceHighPass.frequency.value = 85;
-        this.voiceHighPass.Q.value = 0.7;
+        this.voiceHighPass.frequency.value = 98;
+        this.voiceHighPass.Q.value = 0.65;
 
         this.voiceLowShelf = this.ctx.createBiquadFilter();
         this.voiceLowShelf.type = "lowshelf";
         this.voiceLowShelf.frequency.value = 210;
-        this.voiceLowShelf.gain.value = 2.0;
+        this.voiceLowShelf.gain.value = 0.0;
 
         this.voiceMidPeak = this.ctx.createBiquadFilter();
         this.voiceMidPeak.type = "peaking";
         this.voiceMidPeak.frequency.value = 950;
-        this.voiceMidPeak.Q.value = 1.0;
-        this.voiceMidPeak.gain.value = 0.8;
+        this.voiceMidPeak.Q.value = 0.95;
+        this.voiceMidPeak.gain.value = 0.0;
 
         this.voicePresence = this.ctx.createBiquadFilter();
         this.voicePresence.type = "peaking";
-        this.voicePresence.frequency.value = 3100;
-        this.voicePresence.Q.value = 1.1;
-        this.voicePresence.gain.value = 1.8;
+        this.voicePresence.frequency.value = 3000;
+        this.voicePresence.Q.value = 1.0;
+        this.voicePresence.gain.value = 0.5;
 
         this.voiceDeEss = this.ctx.createBiquadFilter();
         this.voiceDeEss.type = "highshelf";
-        this.voiceDeEss.frequency.value = 5800;
-        this.voiceDeEss.gain.value = -2.4;
+        this.voiceDeEss.frequency.value = 5400;
+        this.voiceDeEss.gain.value = -3.4;
 
         const vComp = this.ctx.createDynamicsCompressor();
-        vComp.threshold.value = -20;
-        vComp.knee.value = 20;
-        vComp.ratio.value = 3.0;
+        vComp.threshold.value = -16;
+        vComp.knee.value = 16;
+        vComp.ratio.value = 2.6;
+        if (vComp.attack) vComp.attack.value = 0.004;
+        if (vComp.release) vComp.release.value = 0.14;
+
+        // Dedicated isolated vocal output limiter so BGM/SFX never modulate or clip speech on mobile!
+        const voiceFinalLimiter = this.ctx.createDynamicsCompressor();
+        voiceFinalLimiter.threshold.value = -6;
+        voiceFinalLimiter.knee.value = 8;
+        voiceFinalLimiter.ratio.value = 6.0;
+        if (voiceFinalLimiter.attack) voiceFinalLimiter.attack.value = 0.002;
+        if (voiceFinalLimiter.release) voiceFinalLimiter.release.value = 0.10;
+        this._voiceFinalLimiter = voiceFinalLimiter;
 
         this.voiceAnalyser = this.ctx.createAnalyser();
         this.voiceAnalyser.fftSize = 128;
@@ -174,13 +199,13 @@ const sound = {
           ? this.ctx.createStereoPanner()
           : null;
         this.voiceOutGain = this.ctx.createGain();
-        this.voiceOutGain.gain.value = 0.92;
+        this.voiceOutGain.gain.value = 0.76;
 
         this.voiceRevSend = this.ctx.createGain();
-        this.voiceRevSend.gain.value = 0.11;
-        this.voiceRoomConv = this.buildWoodenPavilionImpulse(0.36);
+        this.voiceRevSend.gain.value = 0.08;
+        this.voiceRoomConv = this.buildWoodenPavilionImpulse(0.32);
         const voiceRoomReturn = this.ctx.createGain();
-        voiceRoomReturn.gain.value = 0.52;
+        voiceRoomReturn.gain.value = 0.14;
 
         this.voiceBus.connect(this.voiceHighPass);
         this.voiceHighPass.connect(this.voiceLowShelf);
@@ -195,14 +220,24 @@ const sound = {
         } else {
           this.voiceAnalyser.connect(this.voiceOutGain);
         }
-        this.voiceOutGain.connect(this.comp);
+        this.voiceOutGain.connect(voiceFinalLimiter);
         this.voiceOutGain.connect(this.voiceRevSend);
         this.voiceRevSend.connect(this.voiceRoomConv);
         this.voiceRoomConv.connect(voiceRoomReturn);
-        voiceRoomReturn.connect(this.comp);
+        voiceRoomReturn.connect(voiceFinalLimiter);
+        voiceFinalLimiter.connect(this.analyser);
+
+        const masterSafetyLimiter = this.ctx.createDynamicsCompressor();
+        masterSafetyLimiter.threshold.value = -3.0;
+        masterSafetyLimiter.knee.value = 6.0;
+        masterSafetyLimiter.ratio.value = 12.0;
+        if (masterSafetyLimiter.attack) masterSafetyLimiter.attack.value = 0.001;
+        if (masterSafetyLimiter.release) masterSafetyLimiter.release.value = 0.08;
+        this._masterSafetyLimiter = masterSafetyLimiter;
 
         this.comp.connect(this.analyser);
-        this.analyser.connect(this.ctx.destination);
+        this.analyser.connect(masterSafetyLimiter);
+        masterSafetyLimiter.connect(this.ctx.destination);
         this._bgmInitialRampDone = false;
         this.applyVolumes({ skipBgmRamp: true });
         const initCtx = this.ctx;
@@ -242,7 +277,7 @@ const sound = {
       }
     };
     try {
-      if (this.ctx && this.ctx.state === "suspended") {
+      if (this.ctx && (this.ctx.state === "suspended" || this.ctx.state === "interrupted")) {
         if (!this._unlockingPromise) {
           let resumeRes = null;
           try {
@@ -304,9 +339,9 @@ const sound = {
         const idx = Math.floor((tap[0] / 1000) * rate);
         if (idx > 1 && idx + 3 < length) {
           const amp = tap[ch + 1];
-          buf[idx - 1] += amp * 0.25;
-          buf[idx] += amp * 0.55;
-          buf[idx + 1] += amp * 0.20;
+          buf[idx - 1] += amp * 0.14;
+          buf[idx] += amp * 0.30;
+          buf[idx + 1] += amp * 0.11;
         }
       }
     }
@@ -564,7 +599,7 @@ const sound = {
       for (let i = 0; i < length; i++) {
         const t = i / length;
         const env = Math.pow(1 - t, 2.6);
-        const white = (Math.random() * 2 - 1) * env * 0.45;
+        const white = (Math.random() * 2 - 1) * env * 0.13;
         lp = lp * 0.72 + white * 0.28;
         buf[i] = lp;
       }
@@ -588,33 +623,33 @@ const sound = {
     try {
       if (this.voiceLowShelf) {
         this.voiceLowShelf.frequency.setTargetAtTime(eq.lowFreq, now, 0.04);
-        const warmBoost = (sitState === "last_words" || mood === "last_words") ? 1.4 : 0;
-        this.voiceLowShelf.gain.setTargetAtTime(eq.lowGain + warmBoost, now, 0.04);
+        const warmBoost = (sitState === "last_words" || mood === "last_words") ? 0.6 : 0;
+        this.voiceLowShelf.gain.setTargetAtTime(clamp((eq.lowGain || 0) * 0.45 + warmBoost, -2.0, 1.2), now, 0.04);
       }
       if (this.voiceMidPeak) {
         this.voiceMidPeak.frequency.setTargetAtTime(eq.midFreq, now, 0.04);
-        this.voiceMidPeak.Q.setTargetAtTime(1.15, now, 0.04);
-        this.voiceMidPeak.gain.setTargetAtTime(eq.midGain, now, 0.04);
+        this.voiceMidPeak.Q.setTargetAtTime(0.95, now, 0.04);
+        this.voiceMidPeak.gain.setTargetAtTime(clamp((eq.midGain || 0) * 0.45, -1.8, 0.9), now, 0.04);
       }
       if (this.voicePresence) {
         this.voicePresence.frequency.setTargetAtTime(eq.presFreq, now, 0.04);
-        const moodLift = (mood === "accuse" || mood === "rebut" || mood === "claim_seer") ? 0.65 : (mood === "last_words" ? -0.45 : 0);
-        this.voicePresence.gain.setTargetAtTime(eq.presGain + moodLift, now, 0.04);
+        const moodLift = (mood === "accuse" || mood === "rebut" || mood === "claim_seer") ? 0.35 : (mood === "last_words" ? -0.35 : 0);
+        this.voicePresence.gain.setTargetAtTime(clamp((eq.presGain || 0) * 0.45 + moodLift, -1.5, 1.1), now, 0.04);
       }
       if (this.voiceDeEss) {
-        this.voiceDeEss.frequency.setTargetAtTime(eq.highFreq, now, 0.04);
-        this.voiceDeEss.gain.setTargetAtTime(eq.highGain, now, 0.04);
+        this.voiceDeEss.frequency.setTargetAtTime(Math.min(5500, eq.highFreq || 5500), now, 0.04);
+        this.voiceDeEss.gain.setTargetAtTime(Math.min(-2.8, (eq.highGain || -2.8) - 0.8), now, 0.04);
       }
       if (this.voiceRevSend) {
         const roomEnabled = (typeof voice === "undefined" || voice.humanBreath !== false);
         const baseRev = mood === "host_night"
-          ? Math.max(0.28, eq.revSend * 1.65)
-          : (mood === "last_words" ? Math.max(0.24, eq.revSend * 1.55) : Math.max(0.20, eq.revSend * 1.60));
-        const rev = roomEnabled ? clamp(baseRev, 0.08, 0.42) : 0.0001;
+          ? Math.max(0.22, eq.revSend * 1.25)
+          : (mood === "last_words" ? Math.max(0.20, eq.revSend * 1.20) : Math.max(0.18, eq.revSend * 1.15));
+        const rev = roomEnabled ? clamp(baseRev, 0.08, 0.24) : 0.0001;
         this.voiceRevSend.gain.setTargetAtTime(rev, now, 0.04);
       }
       if (this.voiceOutGain) {
-        this.voiceOutGain.gain.setTargetAtTime(clamp(0.95 * (eq.gainTrim || 1.0), 0.76, 1.22), now, 0.04);
+        this.voiceOutGain.gain.setTargetAtTime(clamp(0.76 * clamp(eq.gainTrim || 1.0, 0.86, 1.04), 0.64, 0.82), now, 0.04);
       }
       if (personaKey === "主持" || personaKey === "你" || personaKey === "你_男") {
         this.setVoicePan(0);
@@ -842,6 +877,299 @@ const sound = {
     }
   },
 
+
+  hasGeneratedBgmAvailable: function () {
+    return Boolean(
+      this._customLocalBgmUrl ||
+      (this._bgmManifest && this._bgmManifest.hasGeneratedBgm && this._bgmManifest.tracks && Object.keys(this._bgmManifest.tracks).length > 0)
+    );
+  },
+
+  resolveGeneratedBgmUrl: function (trackKey) {
+    if (this.bgmEngineMode !== "file") return null;
+    if (this._customLocalBgmUrl) return this._customLocalBgmUrl;
+    if (!this._bgmManifest || !this._bgmManifest.hasGeneratedBgm || !this._bgmManifest.tracks) return null;
+    const tk = trackKey || this.currentTrack || "twilight";
+    const trks = this._bgmManifest.tracks;
+    const keys = Object.keys(trks);
+    return trks[tk] || trks.twilight || trks.day || (keys.length ? trks[keys[0]] : null);
+  },
+
+  _isPlayingGeneratedBgmFile: function () {
+    return Boolean(this.bgmEngineMode === "file" && (this._activeBgmFileSrc || this.resolveGeneratedBgmUrl(this.currentTrack)));
+  },
+
+  processDecodedBgmBuffer: function (audioBuf) {
+    if (!audioBuf || typeof audioBuf.getChannelData !== "function") {
+      return { buffer: audioBuf, loopStart: 0, loopEnd: (audioBuf && audioBuf.duration) || 1, gainTrim: 0.72 };
+    }
+    const sr = audioBuf.sampleRate || 48000;
+    const len = audioBuf.length || 0;
+    const dur = audioBuf.duration || (len / sr);
+    const ch0 = audioBuf.getChannelData(0);
+    let sumSq = 0;
+    const stride = Math.max(1, Math.floor(len / 48000));
+    let count = 0;
+    for (let i = 0; i < len; i += stride) {
+      const s = ch0[i] || 0;
+      sumSq += s * s;
+      count += 1;
+    }
+    const rms = count > 0 ? Math.sqrt(sumSq / count) : 0.08;
+    // Auto-level hot -8 LUFS AI music exports down to warm -20.5 dBFS tea-house bed so voices stay crystal clear
+    const gainTrim = clamp(0.092 / Math.max(0.016, rms), 0.20, 1.30);
+
+    // Trim MP3 encoder leading/trailing silence for gapless looping
+    const maxLeadScan = Math.min(len - 1, Math.floor(sr * 1.5));
+    let sIdx = 0;
+    while (sIdx < maxLeadScan && Math.abs(ch0[sIdx]) < 0.0012) sIdx += 1;
+    const minTailScan = Math.max(sIdx + Math.floor(sr * 0.4), len - Math.floor(sr * 2.0));
+    let eIdx = len - 1;
+    while (eIdx > minTailScan && Math.abs(ch0[eIdx]) < 0.0012) eIdx -= 1;
+    if (eIdx - sIdx < Math.floor(sr * 0.5)) {
+      sIdx = 0;
+      eIdx = Math.max(0, len - 1);
+    }
+
+    // Apply 30ms cosine micro-fade at loop boundaries to prevent zero-crossing clicks
+    const fadeSamples = Math.min(Math.floor(sr * 0.03), Math.floor((eIdx - sIdx) * 0.1));
+    const nCh = audioBuf.numberOfChannels || 1;
+    if (fadeSamples > 8) {
+      for (let c = 0; c < nCh; c++) {
+        const ch = audioBuf.getChannelData(c);
+        for (let k = 0; k < fadeSamples; k++) {
+          const w = 0.5 - 0.5 * Math.cos((Math.PI * k) / fadeSamples);
+          ch[sIdx + k] *= w;
+          ch[eIdx - k] *= w;
+        }
+      }
+    }
+    return {
+      buffer: audioBuf,
+      loopStart: clamp(sIdx / sr, 0, Math.max(0, dur - 0.1)),
+      loopEnd: clamp((eIdx + 1) / sr, 0.1, dur),
+      gainTrim: gainTrim
+    };
+  },
+
+  _decodeAudioArrayBuffer: function (arrayBuf) {
+    const self = this;
+    if (!self.ctx || typeof self.ctx.decodeAudioData !== "function") {
+      return Promise.reject(new Error("AudioContext unavailable"));
+    }
+    return new Promise(function (resolve, reject) {
+      let settled = false;
+      function onOk(buf) {
+        if (!settled) { settled = true; resolve(buf); }
+      }
+      function onErr(err) {
+        if (!settled) { settled = true; reject(err || new Error("decodeAudioData failed")); }
+      }
+      try {
+        const copyBuf = arrayBuf.slice ? arrayBuf.slice(0) : arrayBuf;
+        const p = self.ctx.decodeAudioData(copyBuf, onOk, onErr);
+        if (p && typeof p.then === "function") p.then(onOk).catch(onErr);
+      } catch (e) {
+        onErr(e);
+      }
+    });
+  },
+
+  loadBgmManifest: function (forceReload) {
+    if (this._bgmManifestLoading) return;
+    if (this._bgmManifestLoaded && !forceReload) return;
+    if (typeof window === "undefined" || typeof fetch !== "function" || !window.location || !/^https?:/i.test(window.location.protocol)) {
+      return;
+    }
+    this._bgmManifestLoading = true;
+    const self = this;
+    fetch("assets/bgm/manifest.json", { cache: "no-cache" })
+      .then(function (resp) {
+        if (!resp || !resp.ok) return null;
+        return resp.json();
+      })
+      .then(function (data) {
+        self._bgmManifestLoading = false;
+        self._bgmManifestLoaded = true;
+        if (data && typeof data === "object") {
+          self._bgmManifest = data;
+          self.refreshMusicModalLabels();
+          if (self.hasGeneratedBgmAvailable() && self.bgmEngineMode === "file" && self.ctx && !self.muted && !self.bgmPaused) {
+            self.syncGeneratedBgmPlayback();
+          }
+        }
+      })
+      .catch(function () {
+        self._bgmManifestLoading = false;
+        self._bgmManifestLoaded = true;
+      });
+  },
+
+  _ensureBgmBufferEntry: function (url) {
+    if (!this._bgmAudioBuffers) this._bgmAudioBuffers = {};
+    if (!this._bgmLoadingPromises) this._bgmLoadingPromises = {};
+    if (this._bgmAudioBuffers[url]) return Promise.resolve(this._bgmAudioBuffers[url]);
+    if (this._bgmLoadingPromises[url]) return this._bgmLoadingPromises[url];
+    if (typeof fetch !== "function") return Promise.reject(new Error("fetch unavailable"));
+    const self = this;
+    const p = fetch(url)
+      .then(function (r) {
+        if (!r || !r.ok) throw new Error("BGM fetch failed: " + url);
+        return r.arrayBuffer();
+      })
+      .then(function (ab) {
+        return self._decodeAudioArrayBuffer(ab);
+      })
+      .then(function (audioBuf) {
+        const entry = self.processDecodedBgmBuffer(audioBuf);
+        self._bgmAudioBuffers[url] = entry;
+        delete self._bgmLoadingPromises[url];
+        return entry;
+      })
+      .catch(function (err) {
+        delete self._bgmLoadingPromises[url];
+        throw err;
+      });
+    this._bgmLoadingPromises[url] = p;
+    return p;
+  },
+
+  stopGeneratedBgmFile: function (recordPause) {
+    const oldSrc = this._activeBgmFileSrc;
+    const oldGain = this._activeBgmFileGain;
+    const oldUrl = this._activeBgmFileUrl;
+    if (recordPause && oldSrc && oldUrl && this.ctx && this._bgmAudioBuffers && this._bgmAudioBuffers[oldUrl]) {
+      const entry = this._bgmAudioBuffers[oldUrl];
+      const span = Math.max(0.2, entry.loopEnd - entry.loopStart);
+      const elapsed = Math.max(0, this.ctx.currentTime - (this._bgmFileStartedAt || 0));
+      this._bgmFilePauseOffset = entry.loopStart + (elapsed % span);
+      this._bgmFilePauseUrl = oldUrl;
+    }
+    this._activeBgmFileSrc = null;
+    this._activeBgmFileGain = null;
+    this._activeBgmFileUrl = null;
+    if (oldGain && this.ctx) {
+      try {
+        oldGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.045);
+      } catch (e) {}
+    }
+    if (oldSrc) {
+      setTimeout(function () {
+        try { oldSrc.stop(); } catch (e) {}
+        try { oldSrc.disconnect(); } catch (e) {}
+        if (oldGain) { try { oldGain.disconnect(); } catch (e) {} }
+      }, 180);
+    }
+  },
+
+  syncGeneratedBgmPlayback: function (opts) {
+    const targetUrl = (!this.ctx || this.muted || this.bgmPaused || this.bgmVol <= 0.01)
+      ? null
+      : this.resolveGeneratedBgmUrl(this.currentTrack);
+    if (!targetUrl) {
+      if (this._activeBgmFileSrc) this.stopGeneratedBgmFile(Boolean(this.bgmPaused));
+      return;
+    }
+    if (targetUrl === this._activeBgmFileUrl && this._activeBgmFileSrc && !(opts && opts.forceRestart)) {
+      return;
+    }
+    const self = this;
+    this._ensureBgmBufferEntry(targetUrl)
+      .then(function (entry) {
+        if (!self.ctx || self.muted || self.bgmPaused || self.bgmVol <= 0.01) return;
+        const stillTarget = self.resolveGeneratedBgmUrl(self.currentTrack);
+        if (stillTarget !== targetUrl) return;
+        if (targetUrl === self._activeBgmFileUrl && self._activeBgmFileSrc && !(opts && opts.forceRestart)) return;
+
+        // Smoothly crossfade out any previous track over 1.35s
+        const prevSrc = self._activeBgmFileSrc;
+        const prevGain = self._activeBgmFileGain;
+        const isCrossfade = Boolean(prevSrc);
+        if (prevGain && self.ctx) {
+          try { prevGain.gain.setTargetAtTime(0.0001, self.ctx.currentTime, 0.36); } catch (e) {}
+        }
+        if (prevSrc) {
+          setTimeout(function () {
+            try { prevSrc.stop(); } catch (e) {}
+            try { prevSrc.disconnect(); } catch (e) {}
+            if (prevGain) { try { prevGain.disconnect(); } catch (e) {} }
+          }, 1450);
+        }
+
+        const src = self.ctx.createBufferSource();
+        const trkGain = self.ctx.createGain();
+        src.buffer = entry.buffer;
+        src.loop = true;
+        src.loopStart = entry.loopStart;
+        src.loopEnd = entry.loopEnd;
+        trkGain.gain.value = 0.0001;
+        src.connect(trkGain);
+        trkGain.connect(self.bgmGain);
+
+        const now = self.ctx.currentTime;
+        const startOffset = (self._bgmFilePauseUrl === targetUrl && self._bgmFilePauseOffset > entry.loopStart && self._bgmFilePauseOffset < entry.loopEnd)
+          ? self._bgmFilePauseOffset
+          : entry.loopStart;
+        self._bgmFilePauseUrl = null;
+        self._bgmFilePauseOffset = 0;
+        self._activeBgmFileUrl = targetUrl;
+        self._activeBgmFileSrc = src;
+        self._activeBgmFileGain = trkGain;
+        self._bgmFileStartedAt = now - (startOffset - entry.loopStart);
+
+        src.start(now + 0.01, startOffset);
+        trkGain.gain.setTargetAtTime(entry.gainTrim, now + 0.01, isCrossfade ? 0.42 : 0.16);
+        self.refreshMusicModalLabels();
+      })
+      .catch(function () {
+        // Fallback silently to gentle built-in ambient synth if file fails to decode
+        if (self._bgmManifest && targetUrl.indexOf("assets/bgm/") === 0) {
+          self.bgmEngineMode = "synth";
+          self.refreshMusicModalLabels();
+        }
+      });
+  },
+
+  importLocalBgmFile: function (fileObj) {
+    if (!fileObj) return Promise.resolve(false);
+    const self = this;
+    return Promise.resolve(this.unlock()).then(function () {
+      const readAb = typeof fileObj.arrayBuffer === "function"
+        ? fileObj.arrayBuffer()
+        : new Promise(function (res, rej) {
+            const fr = new FileReader();
+            fr.onload = function () { res(fr.result); };
+            fr.onerror = rej;
+            fr.readAsArrayBuffer(fileObj);
+          });
+      return readAb;
+    }).then(function (ab) {
+      return self._decodeAudioArrayBuffer(ab);
+    }).then(function (audioBuf) {
+      if (!self._bgmAudioBuffers) self._bgmAudioBuffers = {};
+      self._bgmAudioBuffers["local://custom"] = self.processDecodedBgmBuffer(audioBuf);
+      self._customLocalBgmUrl = "local://custom";
+      self._customLocalBgmName = String(fileObj.name || "自選配樂").replace(/\.[^.]+$/, "");
+      self.bgmEngineMode = "file";
+      self.muted = false;
+      self.bgmPaused = false;
+      if (self.bgmVol <= 0.02) self.bgmVol = 0.60;
+      self.applyVolumes({ fastStart: true });
+      self.startSequencer();
+      self.syncGeneratedBgmPlayback({ forceRestart: true });
+      self.refreshMusicModalLabels();
+      if (typeof showToast === "function") {
+        showToast("已切換為生成配樂音檔：" + self._customLocalBgmName, "emerald");
+      }
+      return true;
+    }).catch(function () {
+      if (typeof showToast === "function") {
+        showToast("音檔解碼失敗，請改選標準 MP3 / M4A / WAV 檔案", "amber");
+      }
+      return false;
+    });
+  },
+
   getActiveSuiteObj: function () {
     if (typeof MUSIC_SUITES !== "undefined" && MUSIC_SUITES && MUSIC_SUITES[this.suite]) {
       return MUSIC_SUITES[this.suite];
@@ -909,6 +1237,9 @@ const sound = {
       if (this.seqTimer && !this.bgmPaused) {
         this.startSequencer();
       }
+      if (this.hasGeneratedBgmAvailable()) {
+        this.syncGeneratedBgmPlayback();
+      }
     } else if (this.seqTimer && Math.abs(nextBpm - (this._activeSeqBpm || nextBpm)) >= 4) {
       this._activeSeqBpm = nextBpm;
     }
@@ -927,7 +1258,34 @@ const sound = {
     const stateSuffix = this.muted
       ? "（全站靜音中）"
       : (this.bgmPaused ? "（配樂已暫停）" : (this.trackMode === "auto" ? "（隨階段自動切換）" : "（手動鎖定試聽）"));
-    if (np) np.textContent = "曲集【" + suiteObj.label + "】· " + mv.name + stateSuffix;
+    const activeGenUrl = this.resolveGeneratedBgmUrl(this.currentTrack);
+    if (np) {
+      if (activeGenUrl) {
+        const cleanFileLabel = activeGenUrl === "local://custom"
+          ? (this._customLocalBgmName || "自選音檔")
+          : activeGenUrl.replace(/^.*\//, "").replace(/\.[^.]+$/, "");
+        np.textContent = "AI 生成音檔【" + cleanFileLabel + "】· 無縫循環" + stateSuffix;
+      } else {
+        np.textContent = "曲集【" + suiteObj.label + "】· " + mv.name + stateSuffix;
+      }
+    }
+    const badgeEl = document.getElementById("bgmFileStatusBadge");
+    if (badgeEl) {
+      if (activeGenUrl) {
+        const tag = activeGenUrl === "local://custom" ? ("即時試聽：" + (this._customLocalBgmName || "自選 MP3")) : ("運作中：" + activeGenUrl.replace(/^.*\//, ""));
+        badgeEl.textContent = tag + "（自動平衡響度・人聲讓位）";
+      } else if (this.hasGeneratedBgmAvailable()) {
+        badgeEl.textContent = "已偵測生成音檔（目前切換為內建曲集，點右側可切回音檔）";
+      } else {
+        badgeEl.textContent = "將 AI 生成之 MP3 放入 assets/bgm/ 即自動啟用（亦可點右方即時試聽）";
+      }
+    }
+    const engBtn = document.getElementById("btnToggleBgmEngine");
+    if (engBtn) {
+      const usingFile = Boolean(activeGenUrl);
+      engBtn.textContent = usingFile ? "來源：AI 音檔" : "來源：內建留白";
+      engBtn.classList.toggle("is-active", usingFile);
+    }
     if (ch) {
       if (Array.isArray(mv.barChords) && mv.barChords.length === 4 && typeof activeBarOverride === "number") {
         const bIdx = ((activeBarOverride % 4) + 4) % 4;
@@ -964,6 +1322,15 @@ const sound = {
 
   _schedulerTick: function () {
     if (!this.ctx || this.muted || this.bgmPaused || this.bgmVol <= 0.01) return;
+    if ((this.ctx.state === "suspended" || this.ctx.state === "interrupted") && typeof this.ctx.resume === "function") {
+      try { this.ctx.resume().catch(function () {}); } catch (e) {}
+      return;
+    }
+    if (this._isPlayingGeneratedBgmFile()) {
+      if (!this._activeBgmFileSrc) this.syncGeneratedBgmPlayback();
+      this._nextStepTime = this.ctx.currentTime + 0.12;
+      return;
+    }
     if (typeof document !== "undefined" && document.hidden) {
       this._nextStepTime = this.ctx.currentTime + 0.05;
       return;
@@ -994,6 +1361,10 @@ const sound = {
       return;
     }
     this.ensureNoiseBuffers();
+    this.loadBgmManifest();
+    if (this.hasGeneratedBgmAvailable() && this.bgmEngineMode === "file") {
+      this.syncGeneratedBgmPlayback();
+    }
     const effBpm = this.getEffectiveBpm(this.currentTrack);
     this._activeSeqBpm = effBpm;
     this._nextStepTime = this.ctx.currentTime + 0.012;
@@ -1007,6 +1378,9 @@ const sound = {
   },
 
   stopSequencer: function () {
+    if (this._activeBgmFileSrc) {
+      this.stopGeneratedBgmFile(Boolean(this.bgmPaused));
+    }
     if (this.seqTimer) {
       clearInterval(this.seqTimer);
       this.seqTimer = null;
@@ -1017,6 +1391,10 @@ const sound = {
 
   tickStep: function (scheduledTime) {
     if (!this.ctx || this.muted || this.bgmPaused || this.bgmVol <= 0.01 || (typeof document !== "undefined" && document.hidden)) return;
+    if ((this.ctx.state === "suspended" || this.ctx.state === "interrupted") && typeof this.ctx.resume === "function") {
+      try { this.ctx.resume().catch(function () {}); } catch (e) {}
+      return;
+    }
     const suiteObj = this.getActiveSuiteObj();
     const isClassicSuite = (suiteObj.id === "classic");
     const mv = this.getActiveMovement(this.currentTrack);
@@ -1041,11 +1419,7 @@ const sound = {
     // 1. Extended Guide-Tone / Quartal Pad Voicing on step 0
     if (step === 0 && mv.pads && mv.pads[bar]) {
       this.voicePad(mv.pads[bar], baseTime, stepDur * 7.8, this.currentTrack === "night" ? 0.105 : 0.088);
-      if (deadTension >= 1 && this.currentTrack !== "twilight" && this.currentTrack !== "finale") {
-        const rootBass = mv.pads[bar][0] >= 48 ? (mv.pads[bar][0] - 12) : mv.pads[bar][0];
-        const bassVol = clamp(0.032 + Math.min(4, deadTension) * 0.014, 0.03, 0.09);
-        this.voicePad([rootBass], baseTime, stepDur * 7.9, bassVol);
-      }
+
       if (this.ambientEnabled) {
         this.triggerAmbientPulse(this.currentTrack, baseTime, stepDur * 7.8);
       }
@@ -1089,14 +1463,13 @@ const sound = {
           holdSteps += 1;
         }
       }
-      const noteStart = baseTime + (subOff > 0 ? subOff * stepDur : swingOffset);
-      const baseMelVel = (bar8 >= 4 ? 0.155 : 0.142) * velMul * (this.voiceDucking ? 0.48 : 1.0);
-      if (graceMidi && melMidi) {
-        const graceDur = Math.min(0.055, stepDur * 0.22);
-        this.voiceChamber(midiToFreq(graceMidi), midiToFreq(melMidi), noteStart, graceDur * 1.4, baseMelVel * 0.68);
-        this.voiceChamber(midiToFreq(melMidi), null, noteStart + graceDur * 0.85, stepDur * Math.min(4.5, holdSteps), baseMelVel);
-      } else if (melMidi) {
-        this.voiceChamber(midiToFreq(melMidi), null, noteStart, stepDur * Math.min(4.5, holdSteps), baseMelVel);
+      // Lock melody cleanly onto the Swing/8th-note pocket (never stumble on conflicting 1a sub-offsets)
+      const noteStart = baseTime + swingOffset;
+      const baseMelVel = (bar8 >= 4 ? 0.118 : 0.108) * velMul * (this.voiceDucking ? 0.42 : 1.0);
+      if (melMidi) {
+        // Pass graceFreq as monophonic pitch-slide into voiceChamber (ZERO clashing major-2nd overlap!)
+        const slideFromFreq = (graceMidi && graceMidi !== melMidi) ? midiToFreq(graceMidi) : null;
+        this.voiceChamber(midiToFreq(melMidi), null, noteStart, stepDur * Math.min(4.2, holdSteps), baseMelVel, this.bgmGain, slideFromFreq);
       }
     }
 
@@ -1105,27 +1478,15 @@ const sound = {
     if (bellMidi) {
       this.voiceBell(midiToFreq(bellMidi), now, stepDur * 3.5, 0.065);
     }
-    const lotusAwakeNow = Boolean(
-      typeof state !== "undefined" && state.match && state.match.started &&
-      ((state.match.threeGood && state.match.threeGood.resonanceTriggered) || (state.match.harmonyScore || 0) >= 85)
-    );
-    if (lotusAwakeNow && (bar % 2 === 1) && step === 5 && (this.currentTrack === "day" || this.currentTrack === "twilight" || this.currentTrack === "finale")) {
-      const lotusNote = (bar === 1) ? 86 : 81; // D6 / A5 gentle crystalline lotus overtone on beat 3+
-      this.voiceBell(midiToFreq(lotusNote), now + stepDur * 0.5, stepDur * 2.8, 0.042);
-    }
 
-    // 4. Pocket Percussion + 16th-Note Ghost Shaker/Brush Sub-Groove
+
+    // 4. Clean Warm Pocket Percussion (zero high-frequency brush hiss on mobile speakers!)
     const drumCode = mv.drums ? mv.drums[step] : 0;
-    if (drumCode === 1) this.voiceDrum("deep", now, 0.155);
-    else if (drumCode === 2) this.voiceDrum("deep", now, 0.085);
-    else if (drumCode === 3) this.voiceDrum("wood", now, 0.058);
-    else if (drumCode === 4) this.voiceDrum("rim", now, 0.068);
-    else if (drumCode === 5) this.voiceDrum("brush", now, 0.072);
-
-    const ghostCode = mv.ghostDrums ? mv.ghostDrums[step] : 0;
-    if (ghostCode === 5) {
-      this.voiceDrum("brush", baseTime + stepDur * 0.52, 0.034);
-    }
+    if (drumCode === 1) this.voiceDrum("deep", now, 0.115);
+    else if (drumCode === 2) this.voiceDrum("deep", now, 0.065);
+    else if (drumCode === 3) this.voiceDrum("wood", now, 0.042);
+    else if (drumCode === 4) this.voiceDrum("wood", now, 0.048);
+    else if (drumCode === 5) this.voiceDrum("wood", now, 0.036);
 
     this.stepIdx += 1;
     if (this.stepIdx >= 8) {
@@ -1520,86 +1881,239 @@ const sound = {
     return buf;
   },
 
-  _playSampledVoice: function (patch, freq, t, dur, vel, destNode, panVal) {
-    if (this.muted || !this.ctx || !this.bgmGain) return;
+  _ensurePeriodicWaves: function () {
+    if (!this.ctx || typeof this.ctx.createPeriodicWave !== "function") return null;
+    if (this._periodicWavesCtx === this.ctx && this._periodicWaves) return this._periodicWaves;
     try {
-      const outTarget = destNode || this.bgmGain;
-      const sampleBuf = this._getAcousticSampleBuffer(patch, freq, Math.min(3.2, dur + 0.35));
-      if (!sampleBuf) return;
-      const src = this.ctx.createBufferSource();
-      const gain = this.ctx.createGain();
-      src.buffer = sampleBuf;
-
-      gain.gain.setValueAtTime(vel, t);
-      gain.gain.setValueAtTime(vel * 0.92, t + Math.max(0.02, dur * 0.62));
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.08);
-
-      let panNode = null;
-      if (typeof panVal === "number" && typeof this.ctx.createStereoPanner === "function") {
-        panNode = this.ctx.createStereoPanner();
-        panNode.pan.setValueAtTime(clamp(panVal, -0.45, 0.45), t);
-        src.connect(gain);
-        gain.connect(panNode);
-        panNode.connect(outTarget);
-      } else {
-        src.connect(gain);
-        gain.connect(outTarget);
-      }
-
-      src.onended = function () {
-        try {
-          src.disconnect();
-          gain.disconnect();
-          if (panNode) panNode.disconnect();
-        } catch (e) {}
+      const mkWave = function (amps) {
+        const real = new Float32Array(amps.length);
+        const imag = new Float32Array(amps.length);
+        for (let i = 1; i < amps.length; i++) imag[i] = amps[i];
+        return this.ctx.createPeriodicWave(real, imag);
+      }.bind(this);
+      this._periodicWaves = {
+        // Plucked silk-steel Guzheng: rich 2nd/3rd harmonics with natural pick-position 5th-harmonic notch
+        guzheng: mkWave([0, 1.0, 0.44, 0.24, 0.10, 0.015, 0.055, 0.022]),
+        // Deep silk-wood Guqin: woody fundamental + warm 3rd partial
+        guqin:   mkWave([0, 1.0, 0.22, 0.28, 0.07, 0.06, 0.02]),
+        // Fingerstyle acoustic guitar: warm 2nd harmonic bloom, smooth high rolloff
+        guitar:  mkWave([0, 1.0, 0.48, 0.19, 0.08, 0.03]),
+        // Warm Felt Piano / Rhodes tine: pure fundamental + gentle sweet 2nd & 3rd partials (zero buzz!)
+        piano:   mkWave([0, 1.0, 0.28, 0.09, 0.03, 0.01]),
+        // Warm chamber strings / bamboo flute body
+        strings: mkWave([0, 1.0, 0.35, 0.16, 0.07, 0.025]),
+        // Upright / acoustic bass: tight warm fundamental + 2nd harmonic definition
+        bass:    mkWave([0, 1.0, 0.36, 0.10, 0.03])
       };
-      src.start(t);
-      src.stop(t + dur + 0.10);
-    } catch (e) {}
+      this._periodicWavesCtx = this.ctx;
+      return this._periodicWaves;
+    } catch (e) {
+      return null;
+    }
   },
 
   voiceBass: function (freq, t, dur, vel, destNode) {
-    this._playSampledVoice("ks_bass", freq, t, Math.min(2.2, dur), vel * 1.18, destNode, 0);
+    if (this.muted || !this.ctx || !this.bgmGain) return;
+    try {
+      const outTarget = destNode || this.bgmGain;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      // Pure warm sine sub-cushion with soft 45ms swell — zero pluck thump, zero jarring buzz!
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(clamp(freq, 45, 196), t);
+
+      const safeVel = clamp(vel * 0.28, 0.003, 0.042);
+      const stopDur = Math.min(2.2, Math.max(0.35, dur));
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(safeVel, t + 0.045);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + stopDur);
+
+      osc.connect(gain);
+      gain.connect(outTarget);
+      osc.onended = function () { try { osc.disconnect(); gain.disconnect(); } catch (e) {} };
+      osc.start(t);
+      osc.stop(t + stopDur + 0.03);
+    } catch (e) {}
   },
 
-  voiceChamber: function (freq, _nextFreq, t, dur, vel, destNode) {
-    // Lead melody uses singing physical plucked/struck acoustic instruments (ZERO buzzy MIDI oscillators!)
-    const tMode = this.timbre || "zen";
-    const patch = (this.suite === "jazz")
-      ? (tMode === "folk" ? "ks_lead" : "ep_rhodes")
-      : (tMode === "zen"
-        ? "ks_lead"
-        : (tMode === "guqin"
-          ? "ks_guqin"
-          : (tMode === "folk" ? "ks_guitar" : "felt_lead")));
-    this._playSampledVoice(patch, freq, t, Math.min(2.8, dur * 1.15), vel * 1.28, destNode, 0.06);
+  voiceChamber: function (freq, _nextFreq, t, dur, vel, destNode, slideFromFreq) {
+    // Hardware-accelerated 100%-in-tune Singing Acoustic Lead (Guzheng / Guqin / Guitar / Felt Piano)
+    if (this.muted || !this.ctx || !this.bgmGain) return;
+    try {
+      const outTarget = destNode || this.bgmGain;
+      const tMode = this.timbre || "zen";
+      const waves = this._ensurePeriodicWaves();
+      const osc = this.ctx.createOscillator();
+      const filt = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+
+      const usePiano = (this.suite === "jazz" && tMode !== "zen" && tMode !== "guqin") || tMode === "cinema";
+      const wKey = usePiano ? "piano" : (tMode === "guqin" ? "guqin" : (tMode === "folk" ? "guitar" : "guzheng"));
+      if (waves && waves[wKey] && typeof osc.setPeriodicWave === "function") {
+        osc.setPeriodicWave(waves[wKey]);
+      } else {
+        osc.type = usePiano ? "sine" : "triangle";
+      }
+
+      const targetF = clamp(freq, 110, 2400);
+      if (slideFromFreq && slideFromFreq > 60 && Math.abs(slideFromFreq - targetF) > 1) {
+        osc.frequency.setValueAtTime(clamp(slideFromFreq, 110, 2400), t);
+        osc.frequency.exponentialRampToValueAtTime(targetF, t + 0.042);
+      } else {
+        osc.frequency.setValueAtTime(targetF, t);
+      }
+
+      // Plucked / felt-struck brightness bloom -> warm singing fundamental sustain
+      filt.type = "lowpass";
+      filt.Q.value = 0.75;
+      const openCutoff = clamp(targetF * (usePiano ? 3.2 : 4.6), 680, 3800);
+      const warmCutoff = clamp(targetF * (usePiano ? 1.45 : 1.75), 380, 1950);
+      filt.frequency.setValueAtTime(openCutoff, t);
+      filt.frequency.exponentialRampToValueAtTime(warmCutoff, t + Math.min(0.24, dur * 0.42));
+
+      // Subtle delayed natural vibrato on longer notes (>= 0.45s) for human expression
+      let lfo = null, lfoGain = null;
+      const stopDur = Math.min(2.6, Math.max(0.22, dur * 1.08));
+      if (stopDur >= 0.45 && osc.detune) {
+        lfo = this.ctx.createOscillator();
+        lfoGain = this.ctx.createGain();
+        lfo.type = "sine";
+        lfo.frequency.setValueAtTime(4.6, t);
+        lfoGain.gain.setValueAtTime(0, t);
+        lfoGain.gain.linearRampToValueAtTime(usePiano ? 2.5 : 4.5, t + Math.min(0.32, stopDur * 0.45));
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.detune);
+        lfo.start(t);
+        lfo.stop(t + stopDur + 0.03);
+      }
+
+      const safeVel = clamp(vel * 0.46 * (this.voiceDucking ? 0.52 : 1.0), 0.004, 0.085);
+      const atk = usePiano ? 0.010 : 0.007;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(safeVel, t + atk);
+      gain.gain.setValueAtTime(safeVel * 0.58, t + Math.min(0.18, stopDur * 0.35));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + stopDur);
+
+      osc.connect(filt);
+      filt.connect(gain);
+      gain.connect(outTarget);
+      osc.onended = function () {
+        try {
+          if (lfo) { lfo.disconnect(); lfoGain.disconnect(); }
+          osc.disconnect(); filt.disconnect(); gain.disconnect();
+        } catch (e) {}
+      };
+      osc.start(t);
+      osc.stop(t + stopDur + 0.03);
+    } catch (e) {}
   },
 
   voicePluck: function (freq, t, dur, vel, stepOpt, destNode) {
-    const tMode = this.timbre || "zen";
-    const patch = (this.suite === "jazz" && tMode !== "zen" && tMode !== "guqin")
-      ? "ep_rhodes"
-      : (tMode === "zen"
-        ? "ks_guzheng"
-        : (tMode === "guqin"
-          ? "ks_guqin"
-          : (tMode === "folk" ? "ks_guitar" : "felt_piano")));
-    const pan = (typeof stepOpt === "number") ? clamp(((stepOpt % 8) - 3.5) * 0.06, -0.28, 0.28) : -0.08;
-    this._playSampledVoice(patch, freq, t, Math.min(2.4, dur), vel * 1.08, destNode, pan);
+    if (this.muted || !this.ctx || !this.bgmGain) return;
+    try {
+      const outTarget = destNode || this.bgmGain;
+      const tMode = this.timbre || "zen";
+      const waves = this._ensurePeriodicWaves();
+      const osc = this.ctx.createOscillator();
+      const filt = this.ctx.createBiquadFilter();
+      const gain = this.ctx.createGain();
+
+      const usePiano = (this.suite === "jazz" && tMode !== "zen" && tMode !== "guqin") || tMode === "cinema";
+      const wKey = usePiano ? "piano" : (tMode === "guqin" ? "guqin" : (tMode === "folk" ? "guitar" : "guzheng"));
+      if (waves && waves[wKey] && typeof osc.setPeriodicWave === "function") {
+        osc.setPeriodicWave(waves[wKey]);
+      } else {
+        osc.type = usePiano ? "sine" : "triangle";
+      }
+
+      const targetF = clamp(freq, 65, 2600);
+      osc.frequency.setValueAtTime(targetF, t);
+
+      filt.type = "lowpass";
+      filt.Q.value = 0.7;
+      filt.frequency.setValueAtTime(clamp(targetF * (usePiano ? 3.0 : 4.2), 520, 3400), t);
+      filt.frequency.exponentialRampToValueAtTime(clamp(targetF * 1.35, 260, 1500), t + 0.16);
+
+      const stopDur = Math.min(1.9, Math.max(0.20, dur * 0.92));
+      const safeVel = clamp(vel * 0.38 * (this.voiceDucking ? 0.52 : 1.0), 0.003, 0.072);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(safeVel, t + 0.007);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + stopDur);
+
+      let panNode = null;
+      if (typeof stepOpt === "number" && typeof this.ctx.createStereoPanner === "function") {
+        panNode = this.ctx.createStereoPanner();
+        panNode.pan.setValueAtTime(clamp(((stepOpt % 8) - 3.5) * 0.055, -0.24, 0.24), t);
+        osc.connect(filt);
+        filt.connect(gain);
+        gain.connect(panNode);
+        panNode.connect(outTarget);
+      } else {
+        osc.connect(filt);
+        filt.connect(gain);
+        gain.connect(outTarget);
+      }
+
+      osc.onended = function () {
+        try {
+          osc.disconnect(); filt.disconnect(); gain.disconnect();
+          if (panNode) panNode.disconnect();
+        } catch (e) {}
+      };
+      osc.start(t);
+      osc.stop(t + stopDur + 0.03);
+    } catch (e) {}
   },
 
   voicePad: function (midis, t, dur, vel) {
-    if (this.muted || !this.ctx || !this.bgmGain || !Array.isArray(midis)) return;
-    const self = this;
-    const suiteObj = this.getActiveSuiteObj();
-    const strumSec = ((suiteObj && suiteObj.strumMs) ? suiteObj.strumMs : 16) / 1000;
-    midis.forEach(function (m, idx) {
-      const freq = midiToFreq(m);
-      const mudTrim = (freq >= 115 && freq <= 230) ? 0.68 : 1.0;
-      const noteVel = (vel / Math.sqrt(Math.max(1, midis.length))) * mudTrim * 0.85;
-      const pan = (idx % 2 === 0 ? -0.18 : 0.18);
-      self._playSampledVoice("warm_pad", freq, t + idx * strumSec, Math.min(3.2, dur), noteVel, self.bgmGain, pan);
-    });
+    if (this.muted || !this.ctx || !this.bgmGain || !Array.isArray(midis) || midis.length === 0) return;
+    try {
+      const waves = this._ensurePeriodicWaves();
+      const busFilt = this.ctx.createBiquadFilter();
+      const busGain = this.ctx.createGain();
+      busFilt.type = "lowpass";
+      busFilt.frequency.setValueAtTime(560, t);
+      busFilt.Q.value = 0.5;
+
+      const stopDur = Math.min(3.8, Math.max(0.6, dur));
+      const totalVel = clamp(vel * 0.28 * (this.voiceDucking ? 0.50 : 1.0), 0.003, 0.038);
+      busGain.gain.setValueAtTime(0.0001, t);
+      busGain.gain.linearRampToValueAtTime(totalVel, t + Math.min(0.32, stopDur * 0.25));
+      busGain.gain.setValueAtTime(totalVel * 0.86, t + stopDur * 0.72);
+      busGain.gain.exponentialRampToValueAtTime(0.0001, t + stopDur);
+
+      busFilt.connect(busGain);
+      busGain.connect(this.bgmGain);
+
+      const perNoteGain = 1 / Math.sqrt(Math.max(1, midis.length));
+      const oscs = [];
+      for (let i = 0; i < midis.length; i++) {
+        const osc = this.ctx.createOscillator();
+        const ng = this.ctx.createGain();
+        if (waves && waves.strings && typeof osc.setPeriodicWave === "function") {
+          osc.setPeriodicWave(waves.strings);
+        } else {
+          osc.type = "sine";
+        }
+        const f = midiToFreq(midis[i]);
+        osc.frequency.setValueAtTime(f, t);
+        if (osc.detune) osc.detune.setValueAtTime((i % 2 === 0 ? -2.5 : 2.5), t);
+        ng.gain.value = perNoteGain * ((f >= 115 && f <= 230) ? 0.72 : 1.0);
+        osc.connect(ng);
+        ng.connect(busFilt);
+        osc.start(t);
+        osc.stop(t + stopDur + 0.04);
+        oscs.push({ osc: osc, ng: ng });
+      }
+      if (oscs.length > 0) {
+        oscs[0].osc.onended = function () {
+          try {
+            for (let k = 0; k < oscs.length; k++) { oscs[k].osc.disconnect(); oscs[k].ng.disconnect(); }
+            busFilt.disconnect(); busGain.disconnect();
+          } catch (e) {}
+        };
+      }
+    } catch (e) {}
   },
 
   voiceBell: function (freq, t, dur, vel, destNode) {
@@ -1614,19 +2128,17 @@ const sound = {
 
       carrier.type = "sine";
       mod.type = "sine";
-      // Authentic modal overtone ratios:
-      // zen -> 2.756 (singing bowl Euler-Bernoulli partial) | guqin -> 2.0 (pure silk harmonic 泛音)
-      // folk -> 4.0 (rosewood marimba / vibraphone bar) | cinema -> 3.0 (celesta twelfth)
-      const ratio = tMode === "zen" ? 2.756 : (tMode === "folk" ? 4.0 : (tMode === "cinema" ? 3.0 : 2.0));
+      // Pure consonant harmonic ratios (2.0 octave or 3.0 twelfth — ZERO harsh metallic 2.756 clang!)
+      const ratio = (tMode === "cinema" || tMode === "folk") ? 3.0 : 2.0;
       carrier.frequency.setValueAtTime(freq, t);
       mod.frequency.setValueAtTime(freq * ratio, t);
 
-      const fmIndex = tMode === "guqin" ? (freq * 0.35) : (tMode === "folk" ? (freq * 0.55) : (freq * 0.82));
-      modGain.gain.setValueAtTime(fmIndex, t);
-      modGain.gain.exponentialRampToValueAtTime(0.8, t + (tMode === "folk" ? 0.14 : 0.26));
+      modGain.gain.setValueAtTime(freq * 0.14, t);
+      modGain.gain.exponentialRampToValueAtTime(0.01, t + Math.min(0.28, dur * 0.35));
 
+      const safeVel = clamp(vel * 0.38 * (this.voiceDucking ? 0.52 : 1.0), 0.002, 0.038);
       env.gain.setValueAtTime(0.0001, t);
-      env.gain.linearRampToValueAtTime(vel, t + 0.009);
+      env.gain.linearRampToValueAtTime(safeVel, t + 0.008);
       env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
       mod.connect(modGain);
@@ -1636,16 +2148,16 @@ const sound = {
 
       carrier.onended = function () {
         try {
-          carrier.disconnect();
           mod.disconnect();
           modGain.disconnect();
+          carrier.disconnect();
           env.disconnect();
         } catch (e) {}
       };
-      carrier.start(t);
       mod.start(t);
-      carrier.stop(t + dur + 0.04);
+      carrier.start(t);
       mod.stop(t + dur + 0.04);
+      carrier.stop(t + dur + 0.04);
     } catch (e) {}
   },
 
@@ -1889,24 +2401,22 @@ const sound = {
     if (!out) return;
     const self = this;
     if (isFullAwaken) {
-      // Full Three-Good Lotus Awakening: radiant 6-note Dmaj9(#11) Guzheng glissando + dual singing bowls
-      [50, 57, 62, 66, 73, 76, 81].forEach(function (m, i) {
-        self.voicePluck(midiToFreq(m), t0 + i * 0.052, 1.35, 0.125, i, out);
+      [62, 66, 69, 74, 78].forEach(function (m, i) {
+        self.voicePluck(midiToFreq(m), t0 + i * 0.065, 1.15, 0.085, i, out);
       });
-      this.voiceBell(midiToFreq(74), t0 + 0.22, 1.75, 0.068, out);
-      this.voiceBell(midiToFreq(86), t0 + 0.38, 1.95, 0.055, out);
+      this.voiceBell(midiToFreq(74), t0 + 0.24, 1.45, 0.048, out);
       return;
     }
     const virtueChords = {
-      heart: [62, 69, 76],     // 存好心：Dadd9 清澈五度加九度
-      words: [66, 69, 74, 78], // 說好話：Dmaj7 第一轉位溫潤大三和聲
-      deeds: [67, 69, 74, 81]  // 做好事：Gadd9/D 寬厚四度解決
+      heart: [62, 69, 76],
+      words: [66, 69, 74],
+      deeds: [64, 69, 74]
     };
     const notes = virtueChords[kind] || virtueChords.heart;
     notes.forEach(function (m, i) {
-      self.voicePluck(midiToFreq(m), t0 + i * 0.055, 1.0, 0.115, i, out);
+      self.voicePluck(midiToFreq(m), t0 + i * 0.065, 0.95, 0.082, i, out);
     });
-    this.voiceBell(midiToFreq(notes[notes.length - 1] + 12), t0 + 0.18, 1.35, 0.052, out);
+    this.voiceBell(midiToFreq(74), t0 + 0.20, 1.25, 0.042, out);
   },
   playFourGivingChord: function (kind) {
     if (this.muted || !this.ctx) return;
@@ -1915,17 +2425,16 @@ const sound = {
     if (!out) return;
     const self = this;
     const voicings = {
-      confidence: [50, 57, 64, 66, 69],     // 給信心：沉穩五度定錨 Dmaj9
-      joy:        [55, 62, 66, 71, 73, 76], // 給歡喜：明亮跳躍 Gmaj13(#11) Lydian
-      hope:       [59, 66, 69, 74, 78],     // 給希望：撥雲見日 Bm11 -> Dmaj7 清亮泛音
-      convenience:[52, 59, 66, 69, 74]      // 給方便：圓融歸位 Em9 -> D6/9
+      confidence: [62, 66, 69, 74],
+      joy:        [62, 66, 71, 74],
+      hope:       [64, 69, 73, 76],
+      convenience:[62, 67, 71, 74]
     };
     const notes = voicings[kind] || voicings.confidence;
     notes.forEach(function (m, i) {
-      const off = (kind === "joy" && i >= 3) ? (i * 0.042 + 0.02) : (i * 0.052);
-      self.voicePluck(midiToFreq(m), t0 + off, 1.18, 0.12, i, out);
+      self.voicePluck(midiToFreq(m), t0 + i * 0.062, 1.05, 0.085, i, out);
     });
-    this.voiceBell(midiToFreq(notes[notes.length - 1] + 12), t0 + 0.25, 1.55, 0.062, out);
+    this.voiceBell(midiToFreq(74), t0 + 0.24, 1.35, 0.045, out);
   },
   playVote: function () {
     if (this.muted || !this.ctx) return;

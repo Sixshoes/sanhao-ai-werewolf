@@ -17211,64 +17211,12 @@ body.craft-ui.theme-twilight .listen-pit-preview {
   display: none;
 }
 
-.virtue-quick-deck:not(.is-folded) .vq-folded-preview {
-  display: none;
-}
-
-.vq-folded-preview {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex: 1 1 auto;
-  justify-content: center;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-.vq-mini-seal {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 8px;
-  border-radius: 6px;
-  border: 1px solid rgba(212, 166, 87, 0.34);
-  border-left-width: 3px;
-  background: rgba(20, 30, 38, 0.9);
-  color: #fef3c7;
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: transform 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
-}
-
-.vq-mini-seal.is-confidence { border-left-color: #34d399; }
-.vq-mini-seal.is-joy { border-left-color: #fbbf24; }
-.vq-mini-seal.is-hope { border-left-color: #38bdf8; }
-.vq-mini-seal.is-convenience { border-left-color: #c084fc; }
-
-.vq-mini-seal.is-ready:hover:not(:disabled) {
-  transform: translateY(-1px);
-  border-color: rgba(245, 212, 135, 0.78);
-}
-
-.vq-mini-seal.is-spent,
-.vq-mini-seal:disabled {
-  opacity: 0.38;
-  text-decoration: line-through;
-  cursor: default;
-}
-
 .deal-step-line.is-virtue-creed {
-  margin-top: 4px;
-  padding-top: 6px;
-  border-top: 1px dashed rgba(212, 166, 87, 0.32);
+  border-top: 1px dashed rgba(212, 166, 87, 0.28);
 }
 
 .deal-step-tag.is-creed {
-  background: rgba(16, 185, 129, 0.18);
-  border: 1px solid rgba(52, 211, 153, 0.48);
-  color: #a7f3d0;
+  color: #6ee7b7;
 }
 
 .virtue-quick-deck.is-synergy-ready,
@@ -18101,7 +18049,10 @@ body.craft-ui .vq-card-name {
 }
 
 body.craft-ui .vq-card-sub {
-  display: none;
+  display: inline;
+  font-size: 13px;
+  font-weight: 600;
+  color: #d6c7ae;
 }
 
 body.craft-ui .vq-dot {
@@ -21075,4 +21026,229 @@ body.theme-daylight #modalMusic .bg-slate-950\/60,
 body.theme-day #modalMusic .bg-slate-950\/60 {
   background: rgba(244, 237, 223, 0.86);
   border-color: rgba(116, 92, 62, 0.22);
+}
+
+/* ==================== v26.4.1 HIGH-CONTRAST VIRTUE & SPEECH BADGE FIX ==================== */
+body.craft-ui .vq-lotus-btn,
+body.craft-ui .vq-card-btn,
+body.craft-ui .vq-atm-btn,
+body.craft-ui .vq-fold-btn {
+  background: rgba(26, 21, 17, 0.88);
+  border: 1px solid rgba(216, 185, 124, 0.38);
+  color: #f6ede0;
+}
+
+body.craft-ui .vq-card-name {
+  color: #fbf5eb;
+}
+
+body.craft-ui .vq-card-sub {
+  color: #d8c8ae;
+}
+
+body.craft-ui .vq-lotus-btn.is-awakened {
+  background: rgba(20, 83, 62, 0.72);
+  border-color: rgba(110, 231, 183, 0.62);
+  color: #ecfdf5;
+}
+
+body.craft-ui .vq-card-btn.is-ready:hover:not(:disabled),
+body.craft-ui .vq-lotus-btn:hover,
+body.craft-ui .vq-atm-btn:hover,
+body.craft-ui .vq-fold-btn:hover {
+  background: rgba(46, 36, 26, 0.96);
+  border-color: rgba(236, 201, 130, 0.75);
+  color: #fffaf0;
+}
+
+body.craft-ui .vq-card-btn.is-ready:hover:not(:disabled) .vq-card-name,
+body.craft-ui .vq-card-btn.is-ready:hover:not(:disabled) .vq-card-sub {
+  color: #fffaf0;
+}
+
+/* Light Rice-Paper Themes (theme-day, theme-daylight, theme-twilight): Deep Ink on Warm Ivory — Zero White-on-White & Zero Black-on-Black! */
+body.craft-ui.theme-day .vq-lotus-btn,
+body.craft-ui.theme-daylight .vq-lotus-btn,
+body.craft-ui.theme-twilight .vq-lotus-btn,
+body.craft-ui.theme-day .vq-card-btn,
+body.craft-ui.theme-daylight .vq-card-btn,
+body.craft-ui.theme-twilight .vq-card-btn,
+body.craft-ui.theme-day .vq-atm-btn,
+body.craft-ui.theme-daylight .vq-atm-btn,
+body.craft-ui.theme-twilight .vq-atm-btn,
+body.craft-ui.theme-day .vq-fold-btn,
+body.craft-ui.theme-daylight .vq-fold-btn,
+body.craft-ui.theme-twilight .vq-fold-btn {
+  background: #fdf9f1;
+  border: 1px solid rgba(116, 88, 54, 0.42);
+  color: #2b1f14;
+}
+
+body.craft-ui.theme-day .vq-card-name,
+body.craft-ui.theme-daylight .vq-card-name,
+body.craft-ui.theme-twilight .vq-card-name {
+  color: #22170e;
+}
+
+body.craft-ui.theme-day .vq-card-sub,
+body.craft-ui.theme-daylight .vq-card-sub,
+body.craft-ui.theme-twilight .vq-card-sub {
+  color: #5c4630;
+}
+
+body.craft-ui.theme-day .vq-lotus-btn.is-awakened,
+body.craft-ui.theme-daylight .vq-lotus-btn.is-awakened,
+body.craft-ui.theme-twilight .vq-lotus-btn.is-awakened {
+  background: #e3f4ec;
+  border-color: rgba(24, 104, 76, 0.55);
+  color: #124d38;
+}
+
+body.craft-ui.theme-day .vq-card-btn.is-ready:hover:not(:disabled),
+body.craft-ui.theme-daylight .vq-card-btn.is-ready:hover:not(:disabled),
+body.craft-ui.theme-twilight .vq-card-btn.is-ready:hover:not(:disabled),
+body.craft-ui.theme-day .vq-lotus-btn:hover,
+body.craft-ui.theme-daylight .vq-lotus-btn:hover,
+body.craft-ui.theme-twilight .vq-lotus-btn:hover,
+body.craft-ui.theme-day .vq-atm-btn:hover,
+body.craft-ui.theme-daylight .vq-atm-btn:hover,
+body.craft-ui.theme-twilight .vq-atm-btn:hover,
+body.craft-ui.theme-day .vq-fold-btn:hover,
+body.craft-ui.theme-daylight .vq-fold-btn:hover,
+body.craft-ui.theme-twilight .vq-fold-btn:hover {
+  background: #f2e7d3;
+  border-color: rgba(146, 98, 36, 0.72);
+  color: #1a1109;
+}
+
+body.craft-ui.theme-day .vq-card-btn.is-ready:hover:not(:disabled) .vq-card-name,
+body.craft-ui.theme-daylight .vq-card-btn.is-ready:hover:not(:disabled) .vq-card-name,
+body.craft-ui.theme-twilight .vq-card-btn.is-ready:hover:not(:disabled) .vq-card-name {
+  color: #1a1109;
+}
+
+body.craft-ui.theme-day .vq-card-btn.is-ready:hover:not(:disabled) .vq-card-sub,
+body.craft-ui.theme-daylight .vq-card-btn.is-ready:hover:not(:disabled) .vq-card-sub,
+body.craft-ui.theme-twilight .vq-card-btn.is-ready:hover:not(:disabled) .vq-card-sub {
+  color: #463320;
+}
+
+body.craft-ui.theme-day .speech-tg-badge.is-kind,
+body.craft-ui.theme-daylight .speech-tg-badge.is-kind,
+body.craft-ui.theme-twilight .speech-tg-badge.is-kind {
+  background: #e2f4ec;
+  border: 1px solid rgba(24, 104, 76, 0.48);
+  color: #124d38;
+}
+
+body.craft-ui.theme-day .speech-tg-badge.is-crit,
+body.craft-ui.theme-daylight .speech-tg-badge.is-crit,
+body.craft-ui.theme-twilight .speech-tg-badge.is-crit {
+  background: #faefd6;
+  border: 1px solid rgba(154, 102, 28, 0.52);
+  color: #6b3f08;
+}
+
+body.craft-ui.theme-day .speech-tg-badge.is-warn,
+body.craft-ui.theme-daylight .speech-tg-badge.is-warn,
+body.craft-ui.theme-twilight .speech-tg-badge.is-warn {
+  background: #fce7e5;
+  border: 1px solid rgba(168, 52, 42, 0.52);
+  color: #881d15;
+}
+
+body.craft-ui.theme-day #roleDealCardBox .deal-step-tag.is-creed,
+body.craft-ui.theme-daylight #roleDealCardBox .deal-step-tag.is-creed,
+body.craft-ui.theme-twilight #roleDealCardBox .deal-step-tag.is-creed {
+  color: #186046;
+}
+
+/* Complete theme-day / theme-daylight / theme-twilight popover, dot, and Four-Givings contrast rules */
+body.craft-ui.theme-day .vq-dot,
+body.craft-ui.theme-daylight .vq-dot,
+body.craft-ui.theme-twilight .vq-dot {
+  background: rgba(116, 88, 54, 0.18);
+  border: 1px solid rgba(116, 88, 54, 0.55);
+}
+
+body.craft-ui.theme-day .vq-dot.is-lit,
+body.craft-ui.theme-daylight .vq-dot.is-lit,
+body.craft-ui.theme-twilight .vq-dot.is-lit {
+  background: #1c855e;
+  border-color: #0e4f37;
+}
+
+body.craft-ui.theme-day .lotus-meter-label,
+body.craft-ui.theme-daylight .lotus-meter-label,
+body.craft-ui.theme-twilight .lotus-meter-label {
+  color: #5c3a0d;
+}
+
+body.craft-ui.theme-day #roleGuidePopover,
+body.craft-ui.theme-daylight #roleGuidePopover,
+body.craft-ui.theme-twilight #roleGuidePopover,
+body.craft-ui.theme-day .hope-confront-card,
+body.craft-ui.theme-daylight .hope-confront-card,
+body.craft-ui.theme-twilight .hope-confront-card {
+  color: #292018;
+}
+
+body.craft-ui.theme-day #roleGuidePopover :is(.text-white, .text-slate-50, .text-slate-100, .text-slate-200, .text-stone-200),
+body.craft-ui.theme-day .hope-confront-card :is(.text-white, .text-slate-50, .text-slate-100, .text-slate-200, .text-stone-200),
+body.craft-ui.theme-daylight .hope-confront-card :is(.text-white, .text-slate-50, .text-slate-100, .text-slate-200, .text-stone-200),
+body.craft-ui.theme-twilight .hope-confront-card :is(.text-white, .text-slate-50, .text-slate-100, .text-slate-200, .text-stone-200) {
+  color: #292018;
+}
+
+body.craft-ui.theme-day #roleGuidePopover :is(.text-slate-300, .text-slate-400, .text-stone-300),
+body.craft-ui.theme-day .hope-confront-card :is(.text-slate-300, .text-slate-400, .text-stone-300),
+body.craft-ui.theme-daylight .hope-confront-card :is(.text-slate-300, .text-slate-400, .text-stone-300),
+body.craft-ui.theme-twilight .hope-confront-card :is(.text-slate-300, .text-slate-400, .text-stone-300) {
+  color: #5b4c3d;
+}
+
+body.craft-ui.theme-day #roleGuidePopover :is(.text-amber-50, .text-amber-100, .text-amber-200, .text-amber-300, .text-amber-400),
+body.craft-ui.theme-day .hope-confront-card :is(.text-amber-50, .text-amber-100, .text-amber-200, .text-amber-300, .text-amber-400),
+body.craft-ui.theme-daylight .hope-confront-card :is(.text-amber-50, .text-amber-100, .text-amber-200, .text-amber-300, .text-amber-400),
+body.craft-ui.theme-twilight .hope-confront-card :is(.text-amber-50, .text-amber-100, .text-amber-200, .text-amber-300, .text-amber-400) {
+  color: #78480e;
+}
+
+body.craft-ui.theme-day #roleGuidePopover :is(.text-emerald-100, .text-emerald-200, .text-emerald-300, .text-teal-200, .text-teal-300),
+body.craft-ui.theme-day .hope-confront-card :is(.text-emerald-100, .text-emerald-200, .text-emerald-300, .text-teal-200, .text-teal-300) {
+  color: #16533d;
+}
+
+body.craft-ui.theme-day #roleGuidePopover :is(.text-sky-100, .text-sky-200, .text-sky-300, .text-indigo-200, .text-indigo-300),
+body.craft-ui.theme-day .hope-confront-card :is(.text-sky-100, .text-sky-200, .text-sky-300, .text-indigo-200, .text-indigo-300),
+body.craft-ui.theme-daylight .hope-confront-card :is(.text-sky-100, .text-sky-200, .text-sky-300, .text-indigo-200, .text-indigo-300),
+body.craft-ui.theme-twilight .hope-confront-card :is(.text-sky-100, .text-sky-200, .text-sky-300, .text-indigo-200, .text-indigo-300) {
+  color: #1e4b73;
+}
+
+body.craft-ui.theme-day #roleGuidePopover :is(.text-rose-100, .text-rose-200, .text-rose-300),
+body.craft-ui.theme-day .hope-confront-card :is(.text-rose-100, .text-rose-200, .text-rose-300) {
+  color: #8f2219;
+}
+
+body.craft-ui.theme-day #roleGuidePopover :is(.bg-amber-500\/15, .bg-amber-500\/20, .bg-amber-500\/25) {
+  background-color: rgba(178, 128, 48, 0.15);
+  border-color: rgba(154, 107, 39, 0.42);
+}
+
+body.craft-ui.theme-day #roleGuidePopover :is(.bg-emerald-500\/20, .bg-emerald-500\/25) {
+  background-color: rgba(44, 103, 83, 0.14);
+  border-color: rgba(44, 103, 83, 0.40);
+}
+
+body.craft-ui.theme-day .guide-tool-item {
+  background: #fffdf8;
+  border-color: rgba(116, 92, 62, 0.24);
+  color: #2c2219;
+}
+
+body.craft-ui.theme-day .guide-tool-status.is-ready {
+  background: rgba(44, 103, 83, 0.14);
+  border-color: rgba(44, 103, 83, 0.42);
+  color: #16533d;
 }

@@ -1,14 +1,14 @@
 /**
- * 三好AI狼人殺 — 離線快取 Service Worker（v26.4.0 雙快取池架構）
- * - SHELL_CACHE（sanhao-shell-v26.4.0）：核心 HTML / CSS / JS / manifest，採 Network-First 策略，確保回訪即得最新版
- * - ASSET_CACHE（sanhao-assets-v26.4.0）：大型 3D VRM / 靜態語音包 / 立繪 / 360 天穹 / PBR 貼圖 / Vendor 函式庫，
+ * 三好AI狼人殺 — 離線快取 Service Worker（v26.5.0 雙快取池架構）
+ * - SHELL_CACHE（sanhao-shell-v26.5.0）：核心 HTML / CSS / JS / manifest，採 Network-First 策略，確保回訪即得最新版
+ * - ASSET_CACHE（sanhao-assets-v26.5.0）：大型 3D VRM / 靜態語音包 / 立繪 / 360 天穹 / PBR 貼圖 / Vendor 函式庫，
  *   採 Cache-First 策略（上限 200 筆），快取未命中時以 no-cache 向伺服器校驗 ETag，與程式外殼完全隔離、絕不互相擠出快取
  * - /api/* 即時端點一律跳過快取
  */
 "use strict";
 
-const SHELL_CACHE = "sanhao-shell-v26.4.0";
-const ASSET_CACHE = "sanhao-assets-v26.4.0";
+const SHELL_CACHE = "sanhao-shell-v26.5.0";
+const ASSET_CACHE = "sanhao-assets-v26.5.0";
 const ACTIVE_CACHES = [SHELL_CACHE, ASSET_CACHE];
 const MAX_ASSET_ENTRIES = 200;
 const MAX_SHELL_ENTRIES = 90;
@@ -23,7 +23,7 @@ const CORE_SHELL_URLS = [
   "./css/components.css"
 ];
 
-const IMMUTABLE_RE = /^(?!.*\/manifest\.json$).*(?:\/assets\/(?:models|sky|textures|portraits|portraits_vrm|voice_pack)\/|\/js\/vendor\/|\.(?:vrm|glb|png|jpe?g|webp|woff2?|mp3|wav)$)/i;
+const IMMUTABLE_RE = /^(?!.*\/manifest\.json$).*(?:\/assets\/(?:models|sky|textures|portraits|portraits_vrm|voice_pack|bgm)\/|\/js\/vendor\/|\.(?:vrm|glb|png|jpe?g|webp|woff2?|mp3|m4a|ogg|wav)$)/i;
 
 function isCoreShellUrl(urlStr) {
   return CORE_SHELL_URLS.some(function (u) {

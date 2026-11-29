@@ -260,12 +260,6 @@
                 </span>
                 <span id="vqLotusLabel">三好 0/3</span>
               </button>
-              <div id="vqFoldedPreview" class="vq-folded-preview" role="group" aria-label="四給茶禮速覽">
-                <button type="button" data-vq-mini="confidence" class="vq-mini-seal is-confidence" title="給信心・奉茶護席：替夥伴擋 1 票">給信心</button>
-                <button type="button" data-vq-mini="joy" class="vq-mini-seal is-joy" title="給歡喜・溫言破冰：笑語回溫並辨識緊張脈象">給歡喜</button>
-                <button type="button" data-vq-mini="hope" class="vq-mini-seal is-hope" title="給希望・明燈對質：點名兩席公開對質矛盾">給希望</button>
-                <button type="button" data-vq-mini="convenience" class="vq-mini-seal is-convenience" title="給方便・理線歸票：展開關係線並集中票源">給方便</button>
-              </div>
               <div class="vq-cards-row">
                 <button id="btnQuick4GConfidence" type="button" class="vq-card-btn is-confidence" title="給信心・奉茶護席：先選席位再點按，替對方隱密擋 1 票">
                   <span class="vq-card-name">給信心</span>
@@ -287,7 +281,7 @@
               <span id="vqSynergyPill" class="hidden vq-synergy-pill">連心將啟</span>
               <div class="vq-right-tools">
                 <button id="btnQuickTeaAtmosphere" type="button" class="vq-atm-btn" title="點擊查看茶席風氣對說服力與從眾之影響">茶風 72</button>
-                <button id="btnToggleVirtueDeck" type="button" class="vq-fold-btn" aria-expanded="false" title="展開或收合四給奉茶列">四給 4/4</button>
+                <button id="btnToggleVirtueDeck" type="button" class="vq-fold-btn" aria-expanded="false" title="展開四張四給茶禮道具卡（給信心、給歡喜、給希望、給方便）">四給道具 (4)</button>
               </div>
             </div>
 
@@ -1644,6 +1638,19 @@
       <div class="p-4 text-sm text-slate-200 overflow-y-auto custom-scroll flex-1">
         <!-- TAB 1: SCORE, REPERTOIRE, TIMBRE, MOVEMENTS & AMBIENCE -->
         <div id="musicTabPanelScore" class="space-y-3.5">
+          <div class="rounded border border-amber-500/30 bg-slate-950/90 px-3 py-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="font-serif-craft text-[14px] font-bold text-amber-300">AI 生成真實配樂音檔（免程式編譯合成）</div>
+                <div id="bgmFileStatusBadge" class="text-[13px] text-slate-300 truncate mt-0.5">將 AI 生成之 MP3 放入 assets/bgm/ 即自動啟用（亦可點右方即時試聽）</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btnToggleBgmEngine" type="button" class="timbre-btn is-active text-[13px] px-2.5 py-1 rounded border border-slate-700 bg-slate-900 text-slate-200 transition">來源：AI 音檔</button>
+                <button id="btnImportLocalBgm" type="button" class="cta-amber text-[13px] px-2.5 py-1 rounded font-bold transition">選取 MP3 試聽</button>
+                <input id="inputLocalBgmFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" class="hidden" />
+              </div>
+            </div>
+          </div>
           <div>
             <div class="flex items-center justify-between mb-1.5">
               <span class="font-serif-craft text-[14px] font-bold text-amber-300">四大原創樂理曲集（點擊即刻換曲）</span>

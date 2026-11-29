@@ -1198,7 +1198,7 @@ const voice = {
     if (seq !== this.utteranceSeq || !sound.ctx) return false;
     let vGain = null;
     try {
-    if (sound.ctx.state === "suspended" && typeof sound.ctx.resume === "function") {
+    if ((sound.ctx.state === "suspended" || sound.ctx.state === "interrupted") && typeof sound.ctx.resume === "function") {
       sound.ctx.resume().catch(function () {});
     }
     vGain = sound.ctx.createGain();
@@ -1223,7 +1223,7 @@ const voice = {
     const pbRate = this.computeBufferedPlaybackRate(opts);
     this._liveTargetPbRate = pbRate;
 
-    const effGain = clamp(this.volume * (sitCfg.tailVolMul || 1.0), 0, 1);
+    const effGain = clamp(this.volume * 0.82 * (sitCfg.tailVolMul || 1.0), 0, 0.86);
     vGain.gain.value = effGain;
     if (sound.voiceBus) {
       vGain.connect(sound.voiceBus);
@@ -1368,8 +1368,10 @@ const voice = {
 
       // v18.0 True Pitch-Preserving Speed Playback via HTMLAudioElement (preservesPitch = true) + MediaElementAudioSourceNode!
       // Always set defaultPlaybackRate + enforce on loadedmetadata/playing so browsers NEVER reset playbackRate back to 1.0 during Blob load!
+      const isMobileClientNow = typeof self._isMobileTtsClient === "function" && self._isMobileTtsClient();
       const wantPitchPreserveEl = Boolean(
-        Math.abs(pbRate - 1.0) > 0.03 &&
+        !isMobileClientNow &&
+        Math.abs(pbRate - 1.0) > 0.08 &&
         typeof Audio === "function" &&
         typeof sound.ctx.createMediaElementSource === "function" &&
         audioBuf && typeof audioBuf.getChannelData === "function"

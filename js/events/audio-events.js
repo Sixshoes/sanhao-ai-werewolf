@@ -181,6 +181,40 @@ function bindAudioVoiceEvents() {
     el("btnModalMuteToggle").addEventListener("click", toggleMasterMute);
   }
 
+  if (el("btnImportLocalBgm") && el("inputLocalBgmFile")) {
+    el("btnImportLocalBgm").addEventListener("click", function () {
+      sound.unlock();
+      el("inputLocalBgmFile").click();
+    });
+    el("inputLocalBgmFile").addEventListener("change", function () {
+      const f = el("inputLocalBgmFile").files && el("inputLocalBgmFile").files[0];
+      if (f && typeof sound.importLocalBgmFile === "function") {
+        sound.importLocalBgmFile(f);
+      }
+      el("inputLocalBgmFile").value = "";
+    });
+  }
+
+  if (el("btnToggleBgmEngine")) {
+    el("btnToggleBgmEngine").addEventListener("click", function () {
+      sound.unlock();
+      if (sound.bgmEngineMode === "file") {
+        sound.bgmEngineMode = "synth";
+        if (typeof sound.stopGeneratedBgmFile === "function") sound.stopGeneratedBgmFile(true);
+        sound.startSequencer();
+      } else {
+        sound.bgmEngineMode = "file";
+        if (sound.hasGeneratedBgmAvailable()) {
+          sound.syncGeneratedBgmPlayback();
+        } else if (typeof showToast === "function") {
+          showToast("尚未放入 MP3 至 assets/bgm/，可先點「選取 MP3 試聽」載入音檔", "amber");
+        }
+      }
+      sound.refreshMusicModalLabels();
+    });
+  }
+
+
   // 4-Suite Switcher (清茗雅集 / 雨夜茶館 / 書院弦歌 / 山城原譜)
   const suiteFallbackMap = {
     btnSuiteQingming: "qingming",
@@ -195,6 +229,8 @@ function bindAudioVoiceEvents() {
       sound.unlock();
       const nextSuite = el(id).getAttribute("data-suite") || suiteFallbackMap[id] || "classic";
       sound.suite = nextSuite;
+      sound.bgmEngineMode = "synth";
+      if (typeof sound.stopGeneratedBgmFile === "function") sound.stopGeneratedBgmFile(false);
       if (sound.muted) sound.muted = false;
       sound.bgmPaused = false;
       if (sound.bgmVol <= 0.02) {

@@ -105,7 +105,7 @@ function resetMatchToLobby() {
     el("virtueQuickDeck").classList.add("hidden", "is-folded");
     if (el("btnToggleVirtueDeck")) {
       el("btnToggleVirtueDeck").setAttribute("aria-expanded", "false");
-      el("btnToggleVirtueDeck").textContent = "四給 4/4";
+      el("btnToggleVirtueDeck").textContent = "四給道具 (4)";
     }
   }
   state.listenPitCollapsed = true;
@@ -1328,31 +1328,10 @@ function bindNightVoteAndFourGEvents() {
       foldBtn.setAttribute("aria-expanded", folded ? "false" : "true");
       const usedNow = (state.match && state.match.fourGivingsUsed) || {};
       const remCnt = ["confidence", "joy", "hope", "convenience"].filter(function (k) { return !usedNow[k]; }).length;
-      foldBtn.textContent = folded ? ("四給 " + remCnt + "/4") : "收合茶禮";
+      foldBtn.textContent = folded ? ("四給道具 (" + remCnt + ")") : "收合道具";
       if (typeof sound !== "undefined" && typeof sound.tone === "function") {
         sound.tone(folded ? 430 : 540, 0.05, "triangle", 0.035, 0);
       }
-    });
-  }
-  if (el("vqFoldedPreview") && el("virtueQuickDeck")) {
-    el("vqFoldedPreview").addEventListener("click", function (ev) {
-      const btn = ev.target && typeof ev.target.closest === "function" ? ev.target.closest("[data-vq-mini]") : null;
-      if (!btn || btn.disabled) return;
-      sound.unlock();
-      const mk = btn.getAttribute("data-vq-mini");
-      const deckEl = el("virtueQuickDeck");
-      const foldBtn = el("btnToggleVirtueDeck");
-      if (deckEl && deckEl.classList.contains("is-folded")) {
-        deckEl.classList.remove("is-folded");
-        if (foldBtn) {
-          foldBtn.setAttribute("aria-expanded", "true");
-          foldBtn.textContent = "收合茶禮";
-        }
-      }
-      if (mk === "confidence" && typeof useFourGConfidence === "function") useFourGConfidence();
-      else if (mk === "joy" && typeof useFourGJoy === "function") useFourGJoy();
-      else if (mk === "hope" && typeof useFourGHope === "function") useFourGHope();
-      else if (mk === "convenience" && typeof useFourGConvenience === "function") useFourGConvenience();
     });
   }
 
