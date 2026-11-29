@@ -179,28 +179,55 @@ const voice = {
     }
   },
 
-  probeCloudGeminiTts: async function () {
-    if (this.cloudGeminiTtsChecked) return this.cloudGeminiTtsAvailable;
-    this.cloudGeminiTtsChecked = true;
-    try {
-      if (typeof window === "undefined" || !window.location || !/^https?:$/.test(window.location.protocol) || typeof fetch !== "function") {
-        return false;
-      }
-      const controller = typeof AbortController === "function" ? new AbortController() : null;
-      const t = controller ? setTimeout(function () { controller.abort(); }, 2600) : null;
-      const res = await fetch("/api/tts", controller ? { method: "GET", cache: "no-store", signal: controller.signal } : { method: "GET", cache: "no-store" });
-      if (t) clearTimeout(t);
-      if (res && res.ok) {
-        const data = await res.json().catch(function () { return null; });
-        this.cloudGeminiTtsAvailable = Boolean(data && data.ok && data.available && data.mode === "vercel-gemini-tts");
-      } else {
-        this.cloudGeminiTtsAvailable = false;
-      }
-    } catch (e) {
-      this.cloudGeminiTtsAvailable = false;
+  probeCloudGeminiTts: async function (forceRetry) {
+    if (this.cloudGeminiTtsChecked && !forceRetry) return this.cloudGeminiTtsAvailable;
+    if (this._cloudProbePromise) return this._cloudProbePromise;
+    const now = Date.now();
+    if (!forceRetry && this._cloudProbeLastFailAt && (now - this._cloudProbeLastFailAt) < 2500) {
+      return this.cloudGeminiTtsAvailable;
     }
-    this.updateEngineStatusUi();
-    return this.cloudGeminiTtsAvailable;
+    const self = this;
+    const probeP = (async function () {
+      let timer = null;
+      try {
+        if (typeof window === "undefined" || !window.location || !/^https?:$/.test(window.location.protocol) || typeof fetch !== "function") {
+          self.cloudGeminiTtsChecked = true;
+          return false;
+        }
+        const controller = typeof AbortController === "function" ? new AbortController() : null;
+        timer = controller ? setTimeout(function () { controller.abort(); }, 6500) : null;
+        const res = await fetch("/api/tts", controller ? { method: "GET", cache: "no-store", signal: controller.signal } : { method: "GET", cache: "no-store" });
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (res && res.ok) {
+          const data = await res.json().catch(function () { return null; });
+          if (data && typeof data === "object" && typeof data.available === "boolean") {
+            self.cloudGeminiTtsAvailable = Boolean(data.ok && data.available && data.mode === "vercel-gemini-tts");
+            self.cloudGeminiTtsChecked = true;
+            self._cloudProbeLastFailAt = 0;
+          } else {
+            self._cloudProbeLastFailAt = Date.now();
+          }
+        } else if (res && (res.status === 404 || res.status === 405 || res.status === 501)) {
+          self.cloudGeminiTtsAvailable = false;
+          self.cloudGeminiTtsChecked = true;
+        } else {
+          // Cold start / transient 502/504: allow automatic re-probe on next utterance instead of permanent session lockout
+          self._cloudProbeLastFailAt = Date.now();
+        }
+      } catch (e) {
+        if (timer) { clearTimeout(timer); timer = null; }
+        self._cloudProbeLastFailAt = Date.now();
+      } finally {
+        self._cloudProbePromise = null;
+      }
+      if (!self.localNeuralAvailable && self.cloudGeminiTtsAvailable && self.enginePref === "local") {
+        self.enginePref = "auto";
+      }
+      self.updateEngineStatusUi();
+      return self.cloudGeminiTtsAvailable;
+    })();
+    this._cloudProbePromise = probeP;
+    return probeP;
   },
 
   isCloudGeminiTtsActive: function () {
@@ -237,6 +264,7 @@ const voice = {
       if (this.isStaticCloudHost()) {
         this._localTtsEndpointUnavailable = true;
         this.localNeuralAvailable = false;
+        if (this.enginePref === "local") this.enginePref = "auto";
         await this.probeCloudGeminiTts();
         this.updateEngineStatusUi();
         this.refreshVoices();
@@ -249,9 +277,7 @@ const voice = {
       if (res.ok) {
         const data = await res.json();
         this.localNeuralAvailable = Boolean(data && data.freeNeural);
-        if (!this.localNeuralAvailable) {
-          await this.probeCloudGeminiTts();
-        }
+        await this.probeCloudGeminiTts();
       } else if (res.status === 404 || res.status === 405 || res.status === 501) {
         this._localTtsEndpointUnavailable = true;
         this.localNeuralAvailable = false;
@@ -259,6 +285,10 @@ const voice = {
       }
     } catch (e) {
       this.localNeuralAvailable = false;
+      await this.probeCloudGeminiTts();
+    }
+    if (!this.localNeuralAvailable && this.cloudGeminiTtsAvailable && this.enginePref === "local") {
+      this.enginePref = "auto";
     }
     this.updateEngineStatusUi();
     this.refreshVoices();
@@ -592,24 +622,34 @@ const voice = {
       const cutStart = Math.max(0, start - pad);
       const cutEnd = Math.min(total, end + pad + 1);
       const newLen = cutEnd - cutStart;
+      const applyBoundaryMicroFades = function (buf, len, rate) {
+        const chTotal = buf.numberOfChannels || 1;
+        const headFade = Math.min(Math.floor(rate * 0.005), Math.floor(len * 0.10));
+        const tailFade = Math.min(Math.floor(rate * 0.018), Math.floor(len * 0.16));
+        for (let c = 0; c < chTotal; c++) {
+          const chData = buf.getChannelData(c);
+          for (let f = 0; f < headFade; f++) {
+            chData[f] *= (0.5 - 0.5 * Math.cos((Math.PI * f) / headFade));
+          }
+          for (let f = 0; f < tailFade; f++) {
+            chData[len - 1 - f] *= (0.5 - 0.5 * Math.cos((Math.PI * f) / tailFade));
+          }
+        }
+      };
       if (newLen >= total - Math.floor(sr * 0.018) || newLen < Math.floor(sr * 0.08)) {
+        applyBoundaryMicroFades(audioBuf, total, sr);
         return this.normalizeAudioBufferLoudness(audioBuf);
       }
       const nCh = audioBuf.numberOfChannels || 1;
       const trimmed = sound.ctx.createBuffer(nCh, newLen, sr);
-      const fadeSamples = Math.min(Math.floor(sr * 0.005), Math.floor(newLen * 0.12));
       for (let c = 0; c < nCh; c++) {
         const srcData = audioBuf.getChannelData(c);
         const dstData = trimmed.getChannelData(c);
         for (let i = 0; i < newLen; i++) {
           dstData[i] = srcData[cutStart + i];
         }
-        for (let f = 0; f < fadeSamples; f++) {
-          const w = 0.5 - 0.5 * Math.cos((Math.PI * f) / fadeSamples);
-          dstData[f] *= w;
-          dstData[newLen - 1 - f] *= w;
-        }
       }
+      applyBoundaryMicroFades(trimmed, newLen, sr);
       return this.normalizeAudioBufferLoudness(trimmed);
     } catch (e) {
       return this.normalizeAudioBufferLoudness(audioBuf);
@@ -1894,7 +1934,7 @@ const voice = {
     this._syncCloudTtsStores();
     if (!audioBuf) return;
     if (this.cloudTtsAudioCache.has(cacheKey)) this.cloudTtsAudioCache.delete(cacheKey);
-    while (this.cloudTtsAudioCache.size >= 48) {
+    while (this.cloudTtsAudioCache.size >= 128) {
       const oldest = this.cloudTtsAudioCache.keys().next().value;
       if (!oldest) break;
       this.cloudTtsAudioCache.delete(oldest);
@@ -1932,7 +1972,7 @@ const voice = {
     }
     this._cloudTtsFailStreak = this._cloudTtsHardFailSpeakers.length;
     if (this._cloudTtsHardFailSpeakers.length >= 3) {
-      this.cloudGeminiTtsCooldownUntil = Date.now() + 5000;
+      this.cloudGeminiTtsCooldownUntil = Date.now() + 3500;
       this._cloudTtsHardFailSpeakers = [];
       this._cloudTtsFailStreak = 0;
     }
@@ -1981,14 +2021,43 @@ const voice = {
     const self = this;
     const p = (async function () {
       const isMobileNet = self.isMobileTtsNetworkEnv();
-      const personalKeyTimeoutMs = isMobileNet ? 6200 : 8200;
+      const personalKeyTimeoutMs = isMobileNet ? 12500 : 16000;
       const timer = (hasPersonalKey && liveCtrl) ? setTimeout(function () { liveCtrl.abort(); }, personalKeyTimeoutMs) : null;
+      const extractDirectAudioB64 = function (data) {
+        if (!data || typeof data !== "object") return null;
+        const outAudio = data.output_audio || data.outputAudio;
+        if (outAudio && typeof outAudio.data === "string" && outAudio.data.length >= 1600) {
+          return outAudio.data;
+        }
+        if (Array.isArray(data.steps)) {
+          for (let si = data.steps.length - 1; si >= 0; si--) {
+            const stp = data.steps[si];
+            const cArr = stp && Array.isArray(stp.content) ? stp.content : [];
+            for (let ci = cArr.length - 1; ci >= 0; ci--) {
+              const it = cArr[ci];
+              if (it && typeof it.data === "string" && it.data.length >= 1600) return it.data;
+              const inl = it && (it.inlineData || it.inline_data);
+              if (inl && typeof inl.data === "string" && inl.data.length >= 1600) return inl.data;
+            }
+          }
+        }
+        if (Array.isArray(data.candidates) && data.candidates[0] && data.candidates[0].content && Array.isArray(data.candidates[0].content.parts)) {
+          const audioPart = data.candidates[0].content.parts.find(function (pt) {
+            const inl = pt && (pt.inlineData || pt.inline_data);
+            return inl && typeof inl.data === "string" && inl.data.length >= 1600;
+          });
+          if (audioPart) {
+            return (audioPart.inlineData || audioPart.inline_data).data;
+          }
+        }
+        return null;
+      };
       const callCloudTtsTrackA = async function () {
         const hdrs = { "Content-Type": "application/json" };
         if (typeof getOrCreateProxySessionId === "function") {
           hdrs["X-Tea-Session"] = getOrCreateProxySessionId();
         }
-        const singleTimeoutMs = 10500;
+        const singleTimeoutMs = 18500;
         const reqCtrl = typeof AbortController === "function" ? new AbortController() : null;
         const reqTimer = reqCtrl ? setTimeout(function () { reqCtrl.abort(); }, singleTimeoutMs) : null;
         const onLiveAbort = function () {
@@ -2074,67 +2143,84 @@ const voice = {
             if (arrBuf && arrBuf.byteLength >= 128) audioBytes = new Uint8Array(arrBuf);
           }
         }
-        // Track C: Direct browser Gemini TTS (3.8 Flash-Lite -> 3.8 Flash -> 2.5 Flash Preview; NO temperature)
+        // Track C: Direct browser Gemini TTS (3.8 Interactions API -> 3.8 GenerateContent -> 2.5 Flash Preview; NO temperature)
         if (!audioBytes && hasPersonalKey) {
           const fallbackVoiceMap = { Orus: "Puck", Enceladus: "Puck", Achird: "Charon", Iapetus: "Puck", Fenrir: "Puck", Leda: "Kore", Aoede: "Kore", Callirrhoe: "Kore", Autonoe: "Kore", Laomedeia: "Kore", Vindemiatrix: "Kore", Sulafat: "Kore" };
           const fbVoice = fallbackVoiceMap[payload.voiceName] || "";
           const directModels = ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"];
+          const prefProto = self._preferredDirect38Proto || "interactions";
+          const v38Protos = [prefProto].concat(["interactions", "generate_v38", "generate_prebuilt"].filter(function (x) { return x !== prefProto; }));
           for (let mi = 0; mi < directModels.length && !audioBytes; mi++) {
             const directModelId = directModels[mi];
             const isLegacy25 = directModelId.indexOf("gemini-2.5-") === 0;
             const spokenDirectText = isLegacy25 ? ("Say: " + payload.canonicalText) : payload.canonicalText;
+            const modelProtos = isLegacy25 ? ["generate_prebuilt"] : v38Protos;
             const attempts = fbVoice
               ? [{ voice: payload.voiceName }, { voice: fbVoice }]
               : [{ voice: payload.voiceName }];
-            for (let vi = 0; vi < attempts.length && !audioBytes; vi++) {
-              const att = attempts[vi];
-              let res = null;
-              try {
-                res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(directModelId) + ":generateContent", {
-                  method: "POST",
-                  headers: {
-                    "Content-Type": "application/json",
-                    "x-goog-api-key": state.geminiApiKey
-                  },
-                  signal: liveCtrl ? liveCtrl.signal : undefined,
-                  body: JSON.stringify({
-                    contents: [{
-                      role: "user",
-                      parts: [{ text: spokenDirectText }]
-                    }],
+            let skipModel = false;
+            for (let pi = 0; pi < modelProtos.length && !audioBytes && !skipModel; pi++) {
+              const proto = modelProtos[pi];
+              for (let vi = 0; vi < attempts.length && !audioBytes; vi++) {
+                const att = attempts[vi];
+                const url = proto === "interactions"
+                  ? "https://generativelanguage.googleapis.com/v1beta/interactions"
+                  : ("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(directModelId) + ":generateContent");
+                const reqBody = proto === "interactions"
+                  ? {
+                    model: directModelId,
+                    input: [{ type: "user_input", content: [{ type: "text", text: payload.canonicalText }] }],
+                    response_format: { type: "audio" },
+                    generation_config: { speech_config: [{ voice: att.voice }] }
+                  }
+                  : {
+                    contents: [{ role: "user", parts: [{ text: spokenDirectText }] }],
                     generationConfig: {
                       responseModalities: ["AUDIO"],
                       speechConfig: {
-                        voiceConfig: {
-                          prebuiltVoiceConfig: { voiceName: att.voice }
-                        }
+                        voiceConfig: (proto === "generate_v38" && !isLegacy25)
+                          ? { voice: att.voice }
+                          : { prebuiltVoiceConfig: { voiceName: att.voice } }
                       }
                     }
-                  })
-                });
-              } catch (fe) {
-                if (fe && fe.name === "AbortError") throw fe;
-                break;
-              }
-              if (res && res.ok) {
-                const data = await res.json();
-                let b64 = null;
-                if (data && data.candidates && data.candidates[0] && data.candidates[0].content && Array.isArray(data.candidates[0].content.parts)) {
-                  const audioPart = data.candidates[0].content.parts.find(function (pt) {
-                    return pt && pt.inlineData && typeof pt.inlineData.data === "string" && pt.inlineData.data.length >= 1600;
+                  };
+                let res = null;
+                try {
+                  res = await fetch(url, {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                      "x-goog-api-key": state.geminiApiKey
+                    },
+                    signal: liveCtrl ? liveCtrl.signal : undefined,
+                    body: JSON.stringify(reqBody)
                   });
-                  if (audioPart) b64 = audioPart.inlineData.data;
+                } catch (fe) {
+                  if (fe && fe.name === "AbortError") throw fe;
+                  skipModel = true;
+                  break;
                 }
-                if (b64) {
-                  const rawBin = atob(b64);
-                  audioBytes = new Uint8Array(rawBin.length);
-                  for (let i = 0; i < rawBin.length; i++) audioBytes[i] = rawBin.charCodeAt(i);
+                if (res && res.ok) {
+                  const data = await res.json().catch(function () { return null; });
+                  const b64 = extractDirectAudioB64(data);
+                  if (b64) {
+                    if (!isLegacy25) self._preferredDirect38Proto = proto;
+                    const rawBin = atob(b64);
+                    audioBytes = new Uint8Array(rawBin.length);
+                    for (let i = 0; i < rawBin.length; i++) audioBytes[i] = rawBin.charCodeAt(i);
+                  }
+                } else if (res && (res.status === 401 || res.status === 403)) {
+                  mi = directModels.length;
+                  skipModel = true;
+                  break;
+                } else if (res && res.status === 404) {
+                  break;
+                } else if (res && (res.status === 429 || res.status >= 500)) {
+                  skipModel = true;
+                  break;
+                } else if (!res || res.status !== 400) {
+                  break;
                 }
-              } else if (res && (res.status === 401 || res.status === 403)) {
-                mi = directModels.length;
-                break;
-              } else if (!res || res.status !== 400) {
-                break;
               }
             }
           }
@@ -2296,12 +2382,22 @@ const voice = {
     const hasWarmFull = Boolean(this._getCachedCloudAudio(fullKey) || this._getInflightCloudAudio(fullKey));
     let chunks = [canonicalText];
     if (!hasWarmFull && canonicalText.length > 94) {
-      const fastPair = this._splitFirstSentenceForFastStart(canonicalText, 95);
-      if (fastPair && fastPair.length === 2) {
-        const tailParts = this._splitTextForCloudTts(fastPair[1], 130);
-        chunks = [fastPair[0]].concat(tailParts.length ? tailParts : [fastPair[1]]);
+      const chunks130 = canonicalText.length > 130 ? this._splitTextForCloudTts(canonicalText, 130) : null;
+      const chunk0Key = (chunks130 && chunks130.length > 1)
+        ? this._buildGeminiTtsPayload(profile, effKey, chunks130[0], moodNow).cacheKey
+        : "";
+      const hasWarmChunk0 = Boolean(chunk0Key && (this._getCachedCloudAudio(chunk0Key) || this._getInflightCloudAudio(chunk0Key)));
+      if (hasWarmChunk0) {
+        // 100% cache-key alignment with prefetchCloudGeminiTts(130) on >130-char prefetched lines!
+        chunks = chunks130;
       } else {
-        chunks = this._splitTextForCloudTts(canonicalText, 130);
+        const fastPair = this._splitFirstSentenceForFastStart(canonicalText, 95);
+        if (fastPair && fastPair.length === 2) {
+          const tailParts = this._splitTextForCloudTts(fastPair[1], 130);
+          chunks = [fastPair[0]].concat(tailParts.length ? tailParts : [fastPair[1]]);
+        } else {
+          chunks = this._splitTextForCloudTts(canonicalText, 130);
+        }
       }
     }
     if (chunks.length > 1) {
@@ -2323,7 +2419,17 @@ const voice = {
       // Cold-start parallel dispatch at t=0: head chunk starts fast while rest chunk prepares in parallel!
       const headP = ensureChunkFetch(0);
       ensureChunkFetch(1);
-      const headBuf = await headP;
+      let headBuf = await headP;
+      if (!headBuf && seq === this.utteranceSeq && !this.paused) {
+        const headCd = (this.cloudGeminiTtsCooldownUntil || 0) - Date.now();
+        if (headCd < 60000) {
+          this.cloudGeminiTtsCooldownUntil = 0;
+          await new Promise(function (resolve) { setTimeout(resolve, 260); });
+          if (seq === this.utteranceSeq && !this.paused) {
+            headBuf = await this._fetchGeminiStudioAudio(profile, effKey, chunks[0], moodNow, { isPrefetch: false, speakerKey: effKey });
+          }
+        }
+      }
       if (!headBuf || seq !== this.utteranceSeq || (this.activePersonaName !== startedActivePersona && this.activePersonaName !== effKey)) return false;
 
       const finishRemainingFallback = function (fromIdx) {
@@ -2387,7 +2493,7 @@ const voice = {
             let nextBuf = await ensureChunkFetch(nextIdx);
             if (!nextBuf && seq === self.utteranceSeq && !self.paused) {
               const cdRemain = (self.cloudGeminiTtsCooldownUntil || 0) - Date.now();
-              if (!self._cloudTtsCooldownIs429 && cdRemain < 25000) {
+              if (cdRemain < 60000) {
                 self.cloudGeminiTtsCooldownUntil = 0;
                 await new Promise(function (resolve) { setTimeout(resolve, 260); });
                 if (seq === self.utteranceSeq && !self.paused) {
@@ -2435,7 +2541,17 @@ const voice = {
       };
       return playChunkAt(0, headBuf);
     }
-    const audioBuf = await this._fetchGeminiStudioAudio(profile, effKey, canonicalText, moodNow, { isPrefetch: false, speakerKey: effKey });
+    let audioBuf = await this._fetchGeminiStudioAudio(profile, effKey, canonicalText, moodNow, { isPrefetch: false, speakerKey: effKey });
+    if (!audioBuf && seq === this.utteranceSeq && !this.paused) {
+      const cdRemainSingle = (this.cloudGeminiTtsCooldownUntil || 0) - Date.now();
+      if (cdRemainSingle < 60000) {
+        this.cloudGeminiTtsCooldownUntil = 0;
+        await new Promise(function (resolve) { setTimeout(resolve, 260); });
+        if (seq === this.utteranceSeq && !this.paused) {
+          audioBuf = await this._fetchGeminiStudioAudio(profile, effKey, canonicalText, moodNow, { isPrefetch: false, speakerKey: effKey });
+        }
+      }
+    }
     if (!audioBuf || seq !== this.utteranceSeq) return false;
     // Keep Studio vocal timbre clean while honoring user's Wooden Pavilion Room + subtle pre-speech breath toggle!
     return this.playBufferedStudioAudio(seq, audioBuf, onDone, Object.assign({}, opts, {
@@ -2601,6 +2717,36 @@ const voice = {
         if (self.localNeuralAvailable && sound.ctx) {
           self.playFreeLocalNeuralTts(seq, effKey, clean, mood || "normal", effectiveOnDone, forwardOpts).then(function (ok2) {
             if (ok2 || seq !== self.utteranceSeq) return;
+            fallbackToBrowser();
+          }).catch(fallbackToBrowser);
+          return;
+        }
+        fallbackToBrowser();
+      }).catch(fallbackToBrowser);
+      return;
+    }
+
+    // If Vercel cold-start probe is still in-flight (or transiently timed out earlier), give it a quick chance before falling back to browser TTS!
+    const needAwaitCloudProbe = Boolean(
+      !state.geminiApiKey &&
+      !this.cloudGeminiTtsAvailable &&
+      !this.localNeuralAvailable &&
+      !(typeof state !== "undefined" && state.serverGeminiOptOut) &&
+      this.enginePref !== "local" &&
+      (this._cloudProbePromise || (!this.cloudGeminiTtsChecked && this._cloudProbeLastFailAt))
+    );
+    if (needAwaitCloudProbe) {
+      this.setVisualSpeaking(true);
+      const waitProbeP = this._cloudProbePromise || this.probeCloudGeminiTts();
+      Promise.race([
+        waitProbeP,
+        new Promise(function (resolve) { setTimeout(function () { resolve(false); }, 2800); })
+      ]).then(function () {
+        if (seq !== self.utteranceSeq) return;
+        if (!sound.ctx && typeof sound.unlock === "function") sound.unlock();
+        if (self.isCloudGeminiTtsActive() && sound.ctx && self.enginePref !== "local") {
+          self.playGeminiStudioTts(seq, profile, clean, mood || "normal", effectiveOnDone, forwardOpts).then(function (okG) {
+            if (okG || seq !== self.utteranceSeq) return;
             fallbackToBrowser();
           }).catch(fallbackToBrowser);
           return;

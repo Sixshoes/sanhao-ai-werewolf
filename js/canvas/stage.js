@@ -741,8 +741,19 @@ function startAnimationLoop() {
 
 if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
   document.addEventListener("visibilitychange", function () {
-    if (!document.hidden && !state.animFrame) {
-      startAnimationLoop();
+    if (!document.hidden) {
+      if (!state.animFrame) startAnimationLoop();
+      if (typeof sound !== "undefined" && sound && sound.ctx && !sound.muted && !sound.bgmPaused) {
+        if ((sound.ctx.state === "suspended" || sound.ctx.state === "interrupted") && typeof sound.ctx.resume === "function") {
+          try {
+            sound.ctx.resume().then(function () {
+              if (sound.bgmEngineMode === "file" && typeof sound.syncGeneratedBgmPlayback === "function") {
+                sound.syncGeneratedBgmPlayback();
+              }
+            }).catch(function () {});
+          } catch (e) {}
+        }
+      }
     }
   });
 }

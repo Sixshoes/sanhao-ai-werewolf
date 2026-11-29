@@ -736,7 +736,7 @@ const sound = {
       const baseTrim = this._bgmAudioBuffers[this._activeBgmFileUrl].gainTrim || 0.72;
       const fileSpeechDuck = this._briefDuckActive ? 0.45 : (this.voiceDucking ? 0.68 : 1.0);
       this._activeBgmFileGain.gain.setTargetAtTime(
-        (this.muted || this.bgmPaused) ? 0.0001 : Math.max(0.0001, baseTrim * fileSpeechDuck),
+        (this.muted || this.bgmPaused || this.bgmVol <= 0.01) ? 0.0001 : Math.max(0.0001, baseTrim * fileSpeechDuck),
         now,
         this.voiceDucking ? 0.14 : 0.48
       );

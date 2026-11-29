@@ -951,13 +951,25 @@ function _prefetchSecondAiSpeech(firstSeat, firstMeta, opts) {
     const finalSpeech2 = _finalizePrefetchedSpeechText(meta2);
     entry2.finalSpeechText = finalSpeech2;
     if (finalSpeech2 && typeof voice !== "undefined" && voice.canSpeak()) {
+      // Preserve Cloud Gemini TTS RPM headroom for active turn + immediate +1 speaker; only prefetch +2 audio when local $0 neural or bundled clip is available
+      const isCloudOnlyQuota = Boolean(
+        !voice.localNeuralAvailable &&
+        ((typeof voice.isCloudGeminiTtsActive === "function" && voice.isCloudGeminiTtsActive()) || (typeof state !== "undefined" && state.geminiApiKey))
+      );
+      if (isCloudOnlyQuota) {
+        const effK2 = typeof voice.resolvePersonaKey === "function" ? voice.resolvePersonaKey(secondSeat.name) : secondSeat.name;
+        const clean2 = typeof voice.formatMandarinText === "function" ? voice.formatMandarinText(finalSpeech2) : finalSpeech2;
+        const bundled2 = typeof voice.lookupBundledVoicePackUrl === "function" ? voice.lookupBundledVoicePackUrl(effK2, clean2) : null;
+        if (bundled2 && typeof voice.prefetchBundledVoicePackUrl === "function") {
+          voice.prefetchBundledVoicePackUrl(bundled2);
+        }
+        return null;
+      }
       const mood2 = _computeSpeechVoiceMood(secondSeat, meta2);
       if (typeof voice.prefetchBestTts === "function") {
         return voice.prefetchBestTts(secondSeat.name, finalSpeech2, mood2);
       } else if (voice.localNeuralAvailable && typeof voice.prefetchFreeLocalNeural === "function") {
         return voice.prefetchFreeLocalNeural(secondSeat.name, finalSpeech2, mood2);
-      } else if (typeof voice.prefetchCloudGeminiTts === "function") {
-        return voice.prefetchCloudGeminiTts(secondSeat.name, finalSpeech2, mood2);
       }
     }
     return null;

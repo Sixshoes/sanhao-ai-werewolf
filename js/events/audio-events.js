@@ -205,7 +205,17 @@ function bindAudioVoiceEvents() {
       } else {
         sound.bgmEngineMode = "file";
         if (sound.hasGeneratedBgmAvailable()) {
+          if (sound.muted) sound.muted = false;
+          sound.bgmPaused = false;
+          if (sound.bgmVol <= 0.02) {
+            sound.bgmVol = 0.60;
+            if (el("sliderBgmVol")) el("sliderBgmVol").value = "60";
+            if (el("bgmVolLabel")) el("bgmVolLabel").textContent = "60%";
+          }
+          sound.applyVolumes({ fastStart: true });
+          sound.startSequencer();
           sound.syncGeneratedBgmPlayback();
+          syncMuteButtonsUi();
         } else if (typeof showToast === "function") {
           showToast("尚未放入 MP3 至 assets/bgm/，可先點「選取 MP3 試聽」載入音檔", "amber");
         }

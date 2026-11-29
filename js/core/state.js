@@ -255,7 +255,13 @@ function loadUserPrefs() {
     if (p.voiceMode === "hybrid" || p.voiceMode === "tts" || p.voiceMode === "cozy") voice.mode = p.voiceMode;
     if (p.voiceAccent === "tw") voice.accentMode = "tw";
     else if (p.voiceAccent === "anime" || p.voiceAccent === "multi") voice.accentMode = "anime";
-    if (p.voiceEnginePref === "local" || p.voiceEnginePref === "gemini" || p.voiceEnginePref === "auto") voice.enginePref = p.voiceEnginePref;
+    if (p.voiceEnginePref === "local" || p.voiceEnginePref === "gemini" || p.voiceEnginePref === "auto") {
+      if (p.voiceEnginePref === "local" && typeof voice !== "undefined" && typeof voice.isStaticCloudHost === "function" && voice.isStaticCloudHost()) {
+        voice.enginePref = "auto";
+      } else {
+        voice.enginePref = p.voiceEnginePref;
+      }
+    }
     if ((p.voicePrefVersion >= 2) && typeof p.voiceLiveBackchannel === "boolean") voice.liveBackchannel = p.voiceLiveBackchannel;
     if (typeof p.voiceHumanBreath === "boolean") voice.humanBreath = p.voiceHumanBreath;
     if (typeof p.voiceRate === "number" && p.voiceRate >= 0.7 && p.voiceRate <= 1.8) voice.rate = p.voiceRate;

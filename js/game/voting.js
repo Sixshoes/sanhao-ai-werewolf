@@ -237,8 +237,11 @@ function chooseAiVoteTarget(voter, opts) {
       return d;
     };
 
+    const exposedFakeMapVote = (slotViewVote && slotViewVote.exposedFakeMap) || {};
+    const aliveExposedFake = candidatePool.find(function (t) { return Boolean(exposedFakeMapVote[t.id]); }) || null;
     const validPlayerTgt = Boolean(playerTargetId && candidatePool.some(function (t) { return t.id === playerTargetId; }));
     const ironSafe = Boolean(self.ironFollowPlayer && validPlayerTgt && playerTargetId !== self.id
+      && (!aliveExposedFake || Boolean(exposedFakeMapVote[playerTargetId]))
       && (self.role !== "seer" || verifiedGoodIds.indexOf(playerTargetId) === -1)
       && (self.role !== "witch" || silverWaterUnlockedVote || self.savedSeatId !== playerTargetId));
     let myLastIdxVote = -1;
@@ -274,7 +277,9 @@ function chooseAiVoteTarget(voter, opts) {
     } else if (self.role === "seer") {
       const aliveCheckedWolf = candidatePool.find(function (t) { return verifiedWolfIds.indexOf(t.id) !== -1; });
       const aliveFakeSeer = candidatePool.find(function (t) { return t.claimedRole === "seer" && t.id !== self.id; });
-      if (aliveCheckedWolf) {
+      if (aliveExposedFake) {
+        chosen = aliveExposedFake.id;
+      } else if (aliveCheckedWolf) {
         chosen = aliveCheckedWolf.id;
       } else if (aliveFakeSeer) {
         chosen = aliveFakeSeer.id;
@@ -330,7 +335,7 @@ function chooseAiVoteTarget(voter, opts) {
           wd += diff === "pro" ? 20 : (diff === "easy" ? 6 : 14);
         }
         if ((survivingBoostMapVote[t.id] || 0) > 0) {
-          wd += diff === "easy"
+          wd += (diff === "easy" && !exposedFakeMapVote[t.id])
             ? Math.round(survivingBoostMapVote[t.id] * 0.4)
             : survivingBoostMapVote[t.id];
         }
@@ -2678,7 +2683,7 @@ function triggerInstantWolfCheckReaction(accuserSeat, targetId, phaseTag) {
       return;
     }
     const personaRebutMap = {
-      "阿松": "胡扯！老松最好是狼，等輪到我拆穿你！",
+      "阿松": "胡扯！敢亂發老松查殺，等輪到我拆穿你！",
       "阿朗": "等一下！亂發我查殺？等我開口電爆你！",
       "星兒": "蛤？！你假觀察員亂指我查殺喔！",
       "暖暖": "欸等等！怎麼亂發我查殺啦，你才是假的吧！",

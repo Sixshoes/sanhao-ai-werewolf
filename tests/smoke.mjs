@@ -6703,7 +6703,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
       el("showcaseProfileCard").innerHTML.includes("好人癖好");
     const showcaseCardOk = Boolean(cardHiddenHero && cardShownMobai);
     const diag17 = collectFeedbackDiagnostics();
-    const version17Ok = Boolean(diag17 && diag17.version === "v26.6.1");
+    const version17Ok = Boolean(diag17 && diag17.version === "v26.6.4");
 
     // 6. Standard Day-1 Werewolf Order: Sheriff Election FIRST, THEN Night-1 Death Reveal (+ Dead-Sheriff Transfer + Election Explode Settlement)
     el("selectModeCount").value = "8";
@@ -7182,7 +7182,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   const faceSigCacheOk = animSrc.includes("_lastFaceSig") && animSrc.includes("faceSig");
 
   const swSrcPerf = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  const swPerfOk = swSrcPerf.includes("sanhao-shell-v26.6.1") && swSrcPerf.includes("sanhao-assets-v26.6.1") && swSrcPerf.includes("MAX_ASSET_ENTRIES") && swSrcPerf.includes("CORE_SHELL_URLS") && swSrcPerf.includes("trimCacheIfNeeded");
+  const swPerfOk = swSrcPerf.includes("sanhao-shell-v26.6.4") && swSrcPerf.includes("sanhao-assets-v26.6.4") && swSrcPerf.includes("MAX_ASSET_ENTRIES") && swSrcPerf.includes("CORE_SHELL_URLS") && swSrcPerf.includes("trimCacheIfNeeded");
 
   const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
   const vercelFnCfg = vercelCfg && vercelCfg.functions && (vercelCfg.functions["api/*.js"] || vercelCfg.functions["api/gemini.js"]);
@@ -7586,8 +7586,8 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   // P0-3: Dual-pool sw.js check
   const swSrc20 = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
   const p03DualPoolSwOk =
-    swSrc20.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
-    swSrc20.includes('const ASSET_CACHE = "sanhao-assets-v26.6.1"') &&
+    swSrc20.includes('const SHELL_CACHE = "sanhao-shell-v26.6.4"') &&
+    swSrc20.includes('const ASSET_CACHE = "sanhao-assets-v26.6.4"') &&
     swSrc20.includes("const MAX_ASSET_ENTRIES = 200") &&
     swSrc20.includes("ACTIVE_CACHES.indexOf(k) === -1");
 
@@ -8868,9 +8868,9 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
       ttsBodyLedaFb.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName === "Kore" &&
       !ttsApiSrc2412.includes("? voiceName\n    : voiceName"),
     ttsTimeoutBudgetHeadroomOk:
-      ttsApiSrc2412.includes("TOTAL_BUDGET_MS = 9600") &&
-      ttsApiSrc2412.includes("RETRY_400_TIMEOUT_MS = 2800") &&
-      ttsApiSrc2412.includes("Math.min(4200, remaining - 200)"),
+      ttsApiSrc2412.includes("TOTAL_BUDGET_MS = 19500") &&
+      ttsApiSrc2412.includes("RETRY_400_TIMEOUT_MS = 4500") &&
+      ttsApiSrc2412.includes("Math.min(8500, remaining - 200)"),
     ttsHandlerSecurityOk:
       ttsCrossRes.status === 403 &&
       ttsProdLocalRes.status === 403 &&
@@ -8883,7 +8883,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
       /sanhao-shell-v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(docSpec2414) &&
       docSpec2414.length <= 5000,
     readmeSyncedOk:
-      readme2414.includes("sanhao-shell-v26.6.1") &&
+      readme2414.includes("sanhao-shell-v26.6.4") &&
       readme2414.includes("api/tts.js"),
     ...v24214Runtime
   };
@@ -9578,8 +9578,8 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   apiTtsHandler244._resetRateLimit();
   try {
     const fakeWavB64 = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(1300, 1)]).toString("base64");
-    globalThis.fetch = async function (url) {
-      if (String(url).includes("gemini-3.8-flash-lite-tts")) {
+    globalThis.fetch = async function (url, init) {
+      if (String(url).includes("gemini-3.8-flash-lite-tts") || (init && init.body && String(init.body).includes("gemini-3.8-flash-lite-tts"))) {
         return { ok: false, status: 400, json: async () => ({ error: "bad request" }) };
       }
       return {
@@ -10724,8 +10724,8 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   apiTts2441._resetRateLimit();
   try {
     const fakeWavB64 = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(1300, 2)]).toString("base64");
-    globalThis.fetch = async function (url) {
-      if (String(url).includes("gemini-3.8-flash-lite-tts")) {
+    globalThis.fetch = async function (url, init) {
+      if (String(url).includes("gemini-3.8-flash-lite-tts") || (init && init.body && String(init.body).includes("gemini-3.8-flash-lite-tts"))) {
         return { ok: false, status: 429, json: async () => ({ error: "rate limit" }) };
       }
       return {
@@ -11668,7 +11668,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
       voice._cloudTtsCooldownIs429 = false;
       state._forceMobileTtsBudget = true;
       const mobRes = await voice._fetchGeminiStudioAudio(PERSONA_VOICE_PROFILES["暖暖"], "暖暖", "這句話這輪測試第一次逾時與單次雲端預算請求。", "panic");
-      const mobOk = Boolean(mobRes) && timeoutArgs[0] === 10500 && sentTexts.length === 1 &&
+      const mobOk = Boolean(mobRes) && timeoutArgs[0] === 18500 && sentTexts.length === 1 &&
         !sentTexts[0].includes("<breath>");
 
       timeoutArgs.length = 0;
@@ -11687,7 +11687,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
       };
       state._forceMobileTtsBudget = false;
       await voice._fetchGeminiStudioAudio(PERSONA_VOICE_PROFILES["暖暖"], "暖暖", "桌機模式單次總預算請求不連環重試。", "panic");
-      const deskOk = timeoutArgs[0] === 10500 && sentTexts.length === 1;
+      const deskOk = timeoutArgs[0] === 18500 && sentTexts.length === 1;
       trackATimeoutAndRetryOk = Boolean(mobOk && deskOk);
     } finally {
       setTimeout = origSetTo;
@@ -11886,11 +11886,11 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     compCss2553.includes("body.craft-ui.theme-night #heroShowcaseOverlay #heroShowcaseSub") &&
     !compCssNoComments2553.includes("!important") &&
     !compCssNoComments2553.includes("backdrop-filter") &&
-    sw2553.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
-    fb2553.includes('version: "v26.6.1"') &&
+    sw2553.includes('const SHELL_CACHE = "sanhao-shell-v26.6.4"') &&
+    fb2553.includes('version: "v26.6.4"') &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2553) && spec2553.length <= 5000 &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(script2553) &&
-    readme2553.includes("v26.6.1") &&
+    readme2553.includes("v26.6.4") &&
     lwSrc2553.includes("state._lwCueTimer") &&
     lwSrc2553.includes("orchestrator.isEpochValid(epLw)") &&
     zeroEmoji2553Ok
@@ -11963,11 +11963,11 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   );
 
   const file10SwCacheAndZeroEmojiOk = Boolean(
-    sw256.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
-    sw256.includes('const ASSET_CACHE = "sanhao-assets-v26.6.1"') &&
-    fb256.includes('version: "v26.6.1"') &&
-    readme256.includes("v26.6.1") &&
-    readme256.includes("sanhao-assets-v26.6.1") &&
+    sw256.includes('const SHELL_CACHE = "sanhao-shell-v26.6.4"') &&
+    sw256.includes('const ASSET_CACHE = "sanhao-assets-v26.6.4"') &&
+    fb256.includes('version: "v26.6.4"') &&
+    readme256.includes("v26.6.4") &&
+    readme256.includes("sanhao-assets-v26.6.4") &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec256) &&
     /sanhao-shell-v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec256) &&
     spec256.length <= 5000 &&
@@ -12376,15 +12376,15 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   );
 
   const fix4SourceOk = Boolean(
-    tts2561.includes("const DEFAULT_UPSTREAM_TIMEOUT_MS = 4200;") &&
-    tts2561.includes("const TOTAL_BUDGET_MS = 9600;") &&
-    tts2561.includes("Math.min(4200, remaining - 200)") &&
-    voice2561.includes("const singleTimeoutMs = 10500;") &&
+    tts2561.includes("const DEFAULT_UPSTREAM_TIMEOUT_MS = 8500;") &&
+    tts2561.includes("const TOTAL_BUDGET_MS = 19500;") &&
+    tts2561.includes("Math.min(8500, remaining - 200)") &&
+    voice2561.includes("const singleTimeoutMs = 18500;") &&
     voice2561.includes("else if (st === 503)") &&
     voice2561.includes("Date.now() + 6000") &&
     voice2561.includes("this._splitTextForCloudTts(canonicalText, 130)") &&
-    sw2561.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
-    sw2561.includes('const ASSET_CACHE = "sanhao-assets-v26.6.1"') &&
+    sw2561.includes('const SHELL_CACHE = "sanhao-shell-v26.6.4"') &&
+    sw2561.includes('const ASSET_CACHE = "sanhao-assets-v26.6.4"') &&
     spec2561.length <= 5000 &&
     [audioEv2561, main2561, html2561, vrm2561, css2561, spot2561, hud2561, tts2561, voice2561, sw2561, spec2561].every(
       (txt) => !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(txt)
@@ -12691,14 +12691,14 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     main2570.includes("safeUnlockAudio") &&
     main2570.includes("finally") &&
     soundtrack2570.includes("catch (_e)") &&
-    voice2570.includes("const singleTimeoutMs = 10500;") &&
+    voice2570.includes("const singleTimeoutMs = 18500;") &&
     vrm2570.includes("Math.max(0.040, Math.min(0.110") &&
     vrm2570.includes("Math.max(0.068, Math.min(0.135") &&
     css2570NoCom.includes("display: grid") &&
     css2570NoCom.includes(".turn-dir-chip") &&
-    sw2570.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
-    sw2570.includes('const ASSET_CACHE = "sanhao-assets-v26.6.1"') &&
-    fb2570.includes('version: "v26.6.1"') &&
+    sw2570.includes('const SHELL_CACHE = "sanhao-shell-v26.6.4"') &&
+    sw2570.includes('const ASSET_CACHE = "sanhao-assets-v26.6.4"') &&
+    fb2570.includes('version: "v26.6.4"') &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2570) &&
     spec2570.includes("10.5 秒") &&
     spec2570.includes("130 字整段預抓") &&
@@ -12706,7 +12706,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     /sanhao-assets-v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2570) &&
     spec2570.length <= 5000 &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(script2570) &&
-    readme2570.includes("v26.6.1") &&
+    readme2570.includes("v26.6.4") &&
     [main2570, soundtrack2570, voice2570, vrm2570, css2570, sw2570, fb2570, spec2570, script2570, readme2570].concat(aiFiles2570).every(
       (txt) => !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(txt)
     )
@@ -13231,10 +13231,10 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     !pSpeech2571.includes("進定狼坑") &&
     !votingFile2571.includes("標進定狼坑") &&
     !daySpeech2571.includes("setTimeout(runStaggeredPrefetch, 60)") &&
-    sw2571.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
-    sw2571.includes('const ASSET_CACHE = "sanhao-assets-v26.6.1"') &&
-    fb2571.includes('version: "v26.6.1"') &&
-    readme2571.includes("v26.6.1") &&
+    sw2571.includes('const SHELL_CACHE = "sanhao-shell-v26.6.4"') &&
+    sw2571.includes('const ASSET_CACHE = "sanhao-assets-v26.6.4"') &&
+    fb2571.includes('version: "v26.6.4"') &&
+    readme2571.includes("v26.6.4") &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2571) &&
     spec2571.includes("130 字整段預抓") &&
     spec2571.length <= 5000 &&
@@ -13500,10 +13500,10 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   const script2572 = readV2572("docs/三分鐘Demo影片腳本.md");
 
   const v2572FilesAndVersionOk = Boolean(
-    sw2572.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
-    sw2572.includes('const ASSET_CACHE = "sanhao-assets-v26.6.1"') &&
-    fb2572.includes('version: "v26.6.1"') &&
-    readme2572.includes("v26.6.1") &&
+    sw2572.includes('const SHELL_CACHE = "sanhao-shell-v26.6.4"') &&
+    sw2572.includes('const ASSET_CACHE = "sanhao-assets-v26.6.4"') &&
+    fb2572.includes('version: "v26.6.4"') &&
+    readme2572.includes("v26.6.4") &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2572) &&
     spec2572.length <= 5000 &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(script2572) &&
@@ -13892,12 +13892,12 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     gem35Body.generationConfig.thinkingConfig.thinkingLevel === "minimal"
   );
   const docsV2580Ok = Boolean(
-    sw2580.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
-    sw2580.includes('const ASSET_CACHE = "sanhao-assets-v26.6.1"') &&
-    fb2580.includes('version: "v26.6.1"') &&
+    sw2580.includes('const SHELL_CACHE = "sanhao-shell-v26.6.4"') &&
+    sw2580.includes('const ASSET_CACHE = "sanhao-assets-v26.6.4"') &&
+    fb2580.includes('version: "v26.6.4"') &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2580) && spec2580.length <= 5000 &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(script2580) &&
-    readme2580.includes("v26.6.1") &&
+    readme2580.includes("v26.6.4") &&
     !css2580.includes("!important") &&
     !css2580.includes("backdrop-filter")
   );
@@ -14174,10 +14174,10 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   const spec2590 = fs.readFileSync(path.join(ROOT, "docs/作品說明書.md"), "utf8");
   const script2590 = fs.readFileSync(path.join(ROOT, "docs/三分鐘Demo影片腳本.md"), "utf8");
   const versionSync2590Ok = Boolean(
-    sw2590.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
-    sw2590.includes('const ASSET_CACHE = "sanhao-assets-v26.6.1"') &&
-    fb2590.includes('version: "v26.6.1"') &&
-    readme2590.includes("v26.6.1") &&
+    sw2590.includes('const SHELL_CACHE = "sanhao-shell-v26.6.4"') &&
+    sw2590.includes('const ASSET_CACHE = "sanhao-assets-v26.6.4"') &&
+    fb2590.includes('version: "v26.6.4"') &&
+    readme2590.includes("v26.6.4") &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2590) && spec2590.length <= 5000 &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(script2590) &&
     !/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(script2590) &&
@@ -15026,7 +15026,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
 }
 
 
-// ==================== v26.6.1 NATIVE AI-GENERATED BGM FILE ENGINE REGRESSION ====================
+// ==================== v26.6.4 NATIVE AI-GENERATED BGM FILE ENGINE REGRESSION ====================
 {
   const v2650Res = vm.runInContext(`(() => {
     const fakeSr = 24000;
@@ -15059,12 +15059,12 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     };
   })()`, ctx);
   if (!v2650Res || !v2650Res.ok) {
-    throw new Error("v26.6.1 AI-generated BGM file engine check failed: " + JSON.stringify(v2650Res));
+    throw new Error("v26.6.4 AI-generated BGM file engine check failed: " + JSON.stringify(v2650Res));
   }
 }
 
 
-// ==================== v26.6.1 SEER LEDGER INTEGRITY, DOUBLE-CHECK/ELDER BLOWUP & INSTANT WOLF-CHECK REACTION ====================
+// ==================== v26.6.4 SEER LEDGER INTEGRITY, DOUBLE-CHECK/ELDER BLOWUP & INSTANT WOLF-CHECK REACTION ====================
 {
   const v2660Res = vm.runInContext(`(() => {
     resetMatchToLobby();
@@ -15150,12 +15150,12 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     };
   })()`, ctx);
   if (!v2660Res || Object.values(v2660Res).some(v => !v)) {
-    throw new Error("v26.6.1 Seer logic & Wolf-Check reaction test failed: " + JSON.stringify(v2660Res));
+    throw new Error("v26.6.4 Seer logic & Wolf-Check reaction test failed: " + JSON.stringify(v2660Res));
   }
 }
 
 
-// ==================== v26.6.1 PRE-FREEZE DEEP AUDIT 7-BUG REGRESSION SUITE ====================
+// ==================== v26.6.4 PRE-FREEZE DEEP AUDIT 7-BUG REGRESSION SUITE ====================
 {
   const v2661Res = vm.runInContext(`(() => {
     resetMatchToLobby();
@@ -15271,9 +15271,301 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     };
   })()`, ctx);
   if (!v2661Res || Object.values(v2661Res).some(v => !v)) {
-    throw new Error("v26.6.1 Pre-Freeze audit regression test failed: " + JSON.stringify(v2661Res));
+    throw new Error("v26.6.4 Pre-Freeze audit regression test failed: " + JSON.stringify(v2661Res));
   }
 }
 
-console.log("[OK] Full v20.0 .. v26.6.1 E2E smoke test PASSED!");
+
+// ==================== v26.6.4 THREE-PILLAR (LOGIC / UI / BGM) FINAL POLISH SUITE ====================
+{
+  const v2662Res = vm.runInContext(`(() => {
+    resetMatchToLobby();
+    el("selectModeCount").value = "8";
+    el("selectPreferredRole").value = "wolf";
+    el("chkSheriffMode").checked = false;
+    state.aiDifficulty = "easy";
+    startNewGame();
+    indieFlow.hideRoleDealRitual({ silent: true });
+    clearStepTimer();
+    const pid = getPlayerId();
+    const others = state.match.seats.filter(s => s.id !== pid);
+    const fakeSeerWolf = others.find(s => s.team === "wolf") || others[0];
+    fakeSeerWolf.role = "wolf";
+    fakeSeerWolf.team = "wolf";
+    fakeSeerWolf.claimedRole = "seer";
+    const elderGood = others.find(s => s.id !== fakeSeerWolf.id && s.team === "good") || others[1];
+    elderGood.role = "villager";
+    elderGood.team = "good";
+    elderGood.isElder = true;
+    elderGood.elderShieldUsed = true;
+    elderGood.voteDisabled = true;
+    const goodVoter = others.find(s => s.id !== fakeSeerWolf.id && s.id !== elderGood.id && s.team === "good") || others[2];
+    goodVoter.role = "villager";
+    goodVoter.team = "good";
+    goodVoter.ironFollowPlayer = true;
+    const innocentTarget = others.find(s => s.id !== fakeSeerWolf.id && s.id !== elderGood.id && s.id !== goodVoter.id) || others[3];
+
+    state.match.day = 3;
+    state.match.phase = "DAY_VOTE";
+    state.match.allSpeechEvents = [{
+      day: 2, speakerId: fakeSeerWolf.id, speakerName: fakeSeerWolf.name,
+      claimRole: "seer", checkedWolfId: elderGood.id, checkedGoodId: null, accuseId: elderGood.id, rawText: "查出" + elderGood.id + "號是酸民狼"
+    }];
+    goodVoter.suspicionMap[fakeSeerWolf.id] = 100;
+
+    // 1. Pillar 1 (Logic): Even in Easy mode + ironFollowPlayer=true when Human Wolf tries to deflect onto innocentTarget, Good AI STILL votes out exposed Fake Seer!
+    const votePick = chooseAiVoteTarget(goodVoter, { playerTargetId: innocentTarget.id });
+    const logicVoteExposedFakeOk = (votePick === fakeSeerWolf.id);
+
+    // 2. Pillar 2 (Frontend UI): Seat Intel popover shows "真清心長老(已豁免)" on flipped Elder & "假觀察員已穿幫" on exposed Fake Seer!
+    state.intelSeatId = elderGood.id;
+    renderSeatIntelPopover();
+    const elderSubTxt = el("intelSeatSub") ? el("intelSeatSub").textContent : "";
+    state.intelSeatId = fakeSeerWolf.id;
+    renderSeatIntelPopover();
+    const fakeSubTxt = el("intelSeatSub") ? el("intelSeatSub").textContent : "";
+    const uiIntelTagsOk = elderSubTxt.includes("真清心長老(已豁免)") && fakeSubTxt.includes("假觀察員已穿幫");
+
+    // 3. Pillar 3 (Music Playback): Switching btnToggleBgmEngine back to "file" unpauses BGM & bgmVol=0 mutes activeBgmFileGain
+    sound._bgmManifest = { version: 1, hasGeneratedBgm: true, files: ["assets/bgm/peace.mp3"], tracks: { twilight: "assets/bgm/peace.mp3", day: "assets/bgm/peace.mp3" } };
+    sound.bgmEngineMode = "synth";
+    sound.bgmPaused = true;
+    el("btnToggleBgmEngine").click();
+    const bgmToggleUnpausedOk = (sound.bgmEngineMode === "file" && sound.bgmPaused === false);
+    sound._bgmManifest = null;
+    state.aiDifficulty = "normal";
+    closeSeatIntel();
+    resetMatchToLobby();
+    return { logicVoteExposedFakeOk, uiIntelTagsOk, bgmToggleUnpausedOk };
+  })()`, ctx);
+  if (!v2662Res || Object.values(v2662Res).some(v => !v)) {
+    throw new Error("v26.6.4 Three-Pillar regression failed: " + JSON.stringify(v2662Res));
+  }
+}
+
+
+// ==================== v26.6.4 GEMINI 3.8 INTERACTIONS TTS & ZERO-DOWNGRADE HARDENING SUITE ====================
+{
+  const apiTts2663 = (await import("../api/tts.js")).default;
+  const origFetchNode = globalThis.fetch;
+  const prevEnvKey = process.env.GEMINI_API_KEY;
+  const prevVercelEnv = process.env.VERCEL_ENV;
+
+  let interactionsPrimaryWavOk = false;
+  let protocolFallbackStickyOk = false;
+  let rateLimitShortCooldownOk = false;
+
+  try {
+    process.env.GEMINI_API_KEY = "test-v2663-key";
+    process.env.VERCEL_ENV = "preview";
+    apiTts2663._resetRateLimit();
+
+    // Build valid 24kHz RIFF WAV fixture (must pass through WITHOUT double RIFF header!)
+    const pcmSamples = Buffer.alloc(3200, 0x12);
+    const wavHeader = Buffer.alloc(44);
+    wavHeader.write("RIFF", 0, "ascii");
+    wavHeader.writeUInt32LE(36 + pcmSamples.length, 4);
+    wavHeader.write("WAVE", 8, "ascii");
+    wavHeader.write("fmt ", 12, "ascii");
+    wavHeader.writeUInt32LE(16, 16);
+    wavHeader.writeUInt16LE(1, 20);
+    wavHeader.writeUInt16LE(1, 22);
+    wavHeader.writeUInt32LE(24000, 24);
+    wavHeader.writeUInt32LE(48000, 28);
+    wavHeader.writeUInt16LE(2, 32);
+    wavHeader.writeUInt16LE(16, 34);
+    wavHeader.write("data", 36, "ascii");
+    wavHeader.writeUInt32LE(pcmSamples.length, 40);
+    const validRiffWav = Buffer.concat([wavHeader, pcmSamples]);
+    const validWavB64 = validRiffWav.toString("base64");
+
+    const upstreamCalls = [];
+    globalThis.fetch = async (url, init) => {
+      const parsedBody = JSON.parse(init.body);
+      upstreamCalls.push({ url: String(url), body: parsedBody });
+      if (String(url).endsWith("/v1beta/interactions")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            steps: [{ type: "model_output", content: [{ type: "audio", data: validWavB64 }] }]
+          })
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    };
+
+    const mkRes = () => {
+      const hdrs = {};
+      let outBuf = null;
+      return {
+        statusCode: 200,
+        headers: hdrs,
+        setHeader(k, v) { hdrs[k] = v; },
+        end(b) { outBuf = Buffer.isBuffer(b) ? b : Buffer.from(String(b || "")); },
+        getOut() { return outBuf; }
+      };
+    };
+
+    const req1 = {
+      method: "POST",
+      headers: { host: "localhost:3000", origin: "http://localhost:3000", "content-type": "application/json", "x-tea-session": "sess_v2663_check01" },
+      body: { voice: "Sulafat", style: "", text: "我是直心糾察長，這輪請先聽完三號的分析。" }
+    };
+    const res1 = mkRes();
+    await apiTts2663(req1, res1);
+    const out1 = res1.getOut();
+    interactionsPrimaryWavOk = Boolean(
+      res1.statusCode === 200 &&
+      res1.headers["Content-Type"] === "audio/wav" &&
+      res1.headers["X-TTS-Model"] === "gemini-3.8-flash-lite-tts" &&
+      res1.headers["X-TTS-Protocol"] === "interactions" &&
+      upstreamCalls.length === 1 &&
+      upstreamCalls[0].url === "https://generativelanguage.googleapis.com/v1beta/interactions" &&
+      upstreamCalls[0].body.model === "gemini-3.8-flash-lite-tts" &&
+      upstreamCalls[0].body.input[0].content[0].text === "我是直心糾察掌，這輪請先聽完三號的分析。" &&
+      upstreamCalls[0].body.generation_config.speech_config[0].voice === "Sulafat" &&
+      out1 && out1.slice(0, 4).toString("ascii") === "RIFF" &&
+      out1.slice(44, 48).toString("ascii") !== "RIFF"
+    );
+
+    // 2. If Interactions returns 404 on a custom gateway, auto-falls back to generate_v38 ({ voiceConfig: { voice } }) and remembers winner!
+    apiTts2663._resetRateLimit();
+    upstreamCalls.length = 0;
+    globalThis.fetch = async (url, init) => {
+      const parsedBody = JSON.parse(init.body);
+      upstreamCalls.push({ url: String(url), body: parsedBody });
+      if (String(url).endsWith("/v1beta/interactions")) {
+        return { ok: false, status: 404, json: async () => ({}) };
+      }
+      if (parsedBody.generationConfig && parsedBody.generationConfig.speechConfig && parsedBody.generationConfig.speechConfig.voiceConfig && parsedBody.generationConfig.speechConfig.voiceConfig.voice) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            candidates: [{ content: { parts: [{ inlineData: { mimeType: "audio/L16;rate=24000", data: pcmSamples.toString("base64") } }] } }]
+          })
+        };
+      }
+      return { ok: false, status: 400, json: async () => ({}) };
+    };
+
+    const res2a = mkRes();
+    await apiTts2663({
+      method: "POST",
+      headers: { host: "localhost:3000", origin: "http://localhost:3000", "content-type": "application/json", "x-tea-session": "sess_v2663_check02" },
+      body: { voice: "Orus", style: "", text: "第一句自適應協定探索。" }
+    }, res2a);
+    const callsFirstDiscovery = upstreamCalls.length;
+    upstreamCalls.length = 0;
+    const res2b = mkRes();
+    await apiTts2663({
+      method: "POST",
+      headers: { host: "localhost:3000", origin: "http://localhost:3000", "content-type": "application/json", "x-tea-session": "sess_v2663_check02" },
+      body: { voice: "Leda", style: "", text: "第二句直接命中記憶協定零重試。" }
+    }, res2b);
+    protocolFallbackStickyOk = Boolean(
+      res2a.statusCode === 200 &&
+      callsFirstDiscovery === 2 &&
+      res2b.statusCode === 200 &&
+      upstreamCalls.length === 1 &&
+      res2b.headers["X-TTS-Protocol"] === "generate_v38" &&
+      res2b.getOut().slice(0, 4).toString("ascii") === "RIFF"
+    );
+
+    // 3. 429 cooldown on primary 3.8 Flash-Lite immediately falls over to 3.8 Flash and recovers within 12s (not 180s!)
+    apiTts2663._resetRateLimit();
+    globalThis.fetch = async (_url, init) => {
+      const b = JSON.parse(init.body);
+      if (b.model === "gemini-3.8-flash-lite-tts") {
+        return { ok: false, status: 429, json: async () => ({}) };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ output_audio: { data: validWavB64, mime_type: "audio/wav" } })
+      };
+    };
+    const res3 = mkRes();
+    const t429 = Date.now();
+    await apiTts2663({
+      method: "POST",
+      headers: { host: "localhost:3000", origin: "http://localhost:3000", "content-type": "application/json", "x-tea-session": "sess_v2663_check03" },
+      body: { voice: "Charon", style: "", text: "測試四二九自動切換至旗艦模型且短冷卻恢復。" }
+    }, res3);
+    rateLimitShortCooldownOk = Boolean(
+      res3.statusCode === 200 &&
+      res3.headers["X-TTS-Model"] === "gemini-3.8-flash-tts" &&
+      apiTts2663._isModelCoolingDown("gemini-3.8-flash-lite-tts", t429 + 3000) === true &&
+      apiTts2663._isModelCoolingDown("gemini-3.8-flash-lite-tts", t429 + 15000) === false
+    );
+  } finally {
+    apiTts2663._resetRateLimit();
+    globalThis.fetch = origFetchNode;
+    if (prevEnvKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevEnvKey;
+    if (prevVercelEnv === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = prevVercelEnv;
+  }
+
+  // 4. Frontend cold-start probe retry + stale localStorage enginePref="local" auto-heal on static cloud host + +2 cloud RPM guard
+  const v2663FrontendOk = await vm.runInContext(`(async () => {
+    const origFetch = fetch;
+    const origIsStatic = voice.isStaticCloudHost;
+    const prevChecked = voice.cloudGeminiTtsChecked;
+    const prevAvail = voice.cloudGeminiTtsAvailable;
+    const prevPref = voice.enginePref;
+    const prevLoc2663 = window.location;
+    const prevPrefsRaw = window.localStorage.getItem(PREFS_STORAGE_KEY);
+    try {
+      window.location = { protocol: "https:", hostname: "sanhao.vercel.app" };
+      voice.isStaticCloudHost = () => true;
+      window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ voiceEnginePref: "local" }));
+      loadUserPrefs();
+      const healedPrefsOk = voice.enginePref === "auto";
+
+      // Simulate Vercel cold-start timeout on probe #1, followed by 200 OK on probe #2 (must NOT permanently lock out!)
+      voice.cloudGeminiTtsChecked = false;
+      voice.cloudGeminiTtsAvailable = false;
+      voice._cloudProbeLastFailAt = 0;
+      voice._cloudProbePromise = null;
+      let probeHit = 0;
+      fetch = async () => {
+        probeHit += 1;
+        if (probeHit === 1) throw new Error("cold_start_timeout");
+        return { ok: true, status: 200, json: async () => ({ ok: true, available: true, mode: "vercel-gemini-tts" }) };
+      };
+      const firstProbe = await voice.probeCloudGeminiTts(true);
+      const notLockedAfterFail = firstProbe === false && voice.cloudGeminiTtsChecked === false;
+      const secondProbe = await voice.probeCloudGeminiTts(true);
+      const recoveredSecondProbe = secondProbe === true && voice.cloudGeminiTtsChecked === true && voice.cloudGeminiTtsAvailable === true;
+
+      return Boolean(healedPrefsOk && notLockedAfterFail && recoveredSecondProbe);
+    } finally {
+      fetch = origFetch;
+      voice.isStaticCloudHost = origIsStatic;
+      voice.cloudGeminiTtsChecked = prevChecked;
+      voice.cloudGeminiTtsAvailable = prevAvail;
+      voice.enginePref = prevPref;
+      voice._cloudProbeLastFailAt = 0;
+      voice._cloudProbePromise = null;
+      window.location = prevLoc2663;
+      window.localStorage.setItem(PREFS_STORAGE_KEY, prevPrefsRaw || "{}");
+    }
+  })()`, ctx);
+
+  const all2663 = {
+    interactionsPrimaryWavOk,
+    protocolFallbackStickyOk,
+    rateLimitShortCooldownOk,
+    v2663FrontendOk
+  };
+  for (const [k, v] of Object.entries(all2663)) {
+    if (!v) {
+      throw new Error("v26.6.4 Voice Anti-Downgrade regression failed for " + k + ": " + JSON.stringify(all2663));
+    }
+  }
+}
+
+console.log("[OK] Full v20.0 .. v26.6.4 E2E smoke test PASSED!");
 

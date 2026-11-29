@@ -14,8 +14,10 @@
 "use strict";
 
 const ALLOWED_VOICES = new Set([
-  "Leda", "Kore", "Puck", "Orus", "Aoede", "Charon", "Zephyr", "Callirrhoe", "Fenrir",
-  "Enceladus", "Achird", "Iapetus", "Autonoe", "Laomedeia", "Vindemiatrix", "Sulafat"
+  "Zephyr", "Puck", "Charon", "Kore", "Fenrir", "Leda", "Orus", "Aoede", "Callirrhoe",
+  "Autonoe", "Enceladus", "Iapetus", "Umbriel", "Algieba", "Despina", "Erinome", "Algenib",
+  "Rasalgethi", "Laomedeia", "Achernar", "Alnilam", "Schedar", "Gacrux", "Pulcherrima",
+  "Achird", "Zubenelgenubi", "Vindemiatrix", "Sadachbia", "Sadaltager", "Sulafat"
 ]);
 const CORE_FALLBACK_VOICE_MAP = {
   Leda: "Kore",
@@ -49,16 +51,20 @@ const MAX_TEXT_CHARS = 280;
 const RATE_WINDOW_MS = 60 * 1000;
 const DAY_WINDOW_MS = 24 * 60 * 60 * 1000;
 const BAD_MODEL_COOLDOWN_MS = 10 * 60 * 1000;
-const RATE_LIMIT_COOLDOWN_MS = 3 * 60 * 1000;
+const DEAD_LEGACY_COOLDOWN_MS = 30 * 60 * 1000;
+const RATE_LIMIT_COOLDOWN_MS = 12 * 1000;
 const SESSION_ID_RE = /^[a-zA-Z0-9_-]{8,48}$/;
-const MAX_TTS_CACHE = 48;
-const TOTAL_BUDGET_MS = 9600;
+const MAX_TTS_CACHE = 128;
+const TOTAL_BUDGET_MS = 19500;
 const MIN_INLINE_AUDIO_B64_LEN = 1600;
-const DEFAULT_UPSTREAM_TIMEOUT_MS = 4200;
+const DEFAULT_UPSTREAM_TIMEOUT_MS = 8500;
+const V38_PROTOCOLS = ["interactions", "generate_v38", "generate_prebuilt"];
 
 const _rateStore = new Map();
 const _badModelCooldown = new Map();
+const _badProtocolCooldown = new Map();
 const _ttsCache = new Map();
+let _preferred38Protocol = "interactions";
 let _lastPruneAt = 0;
 
 function isTtsEnabledByEnv() {
@@ -82,6 +88,17 @@ function isModelCoolingDown(modelId, now) {
   if (!until) return false;
   if (now >= until) {
     _badModelCooldown.delete(modelId);
+    return false;
+  }
+  return true;
+}
+
+function isProtocolCoolingDown(modelId, proto, now) {
+  const key = modelId + ":" + proto;
+  const until = _badProtocolCooldown.get(key) || 0;
+  if (!until) return false;
+  if (now >= until) {
+    _badProtocolCooldown.delete(key);
     return false;
   }
   return true;
@@ -185,7 +202,6 @@ function checkRateLimit(ip, nowMs, sessionId) {
         _rateStore.delete(k);
       }
     }
-    // Same-day burst LRU cap: evict oldest 200 keys if store still exceeds 800
     if (_rateStore.size > 800) {
       let evicted = 0;
       for (const oldKey of _rateStore.keys()) {
@@ -200,7 +216,6 @@ function checkRateLimit(ip, nowMs, sessionId) {
     const sessRpd = Math.max(20, parseInt(process.env.GEMINI_TTS_SESSION_MAX_RPD || "4000", 10) || 4000);
     const natRpm = Math.max(sessRpm, parseInt(process.env.GEMINI_TTS_NAT_IP_MAX_RPM || "360", 10) || 360);
     const natRpd = Math.max(sessRpd, parseInt(process.env.GEMINI_TTS_NAT_IP_MAX_RPD || "8000", 10) || 8000);
-    // Check IP bucket BEFORE allocating/checking session bucket to block random-sessionId floods
     const ipRes = _checkSingleBucket("tts_nat:" + (ip || "unknown"), natRpm, natRpd, now, "ip");
     if (!ipRes.allowed) return { allowed: false, retryAfterSec: ipRes.retryAfterSec, reason: ipRes.reason };
     const sessRes = _checkSingleBucket("tts_sid:" + sessionId, sessRpm, sessRpd, now, "session");
@@ -291,15 +306,51 @@ function sanitizeTranscriptForTts(rawText) {
   return s.replace(/\s+/g, " ").trim();
 }
 
-function buildTtsRequestBody(modelName, cleanTranscript, voiceName, useFallbackVoice) {
+function resolveSafeVoice(voiceName, useFallbackVoice) {
   const rawVoice = String(voiceName || "").trim();
   const mappedVoice = (useFallbackVoice && CORE_FALLBACK_VOICE_MAP[rawVoice])
     ? CORE_FALLBACK_VOICE_MAP[rawVoice]
     : rawVoice;
-  const safeVoice = ALLOWED_VOICES.has(mappedVoice) ? mappedVoice : "Kore";
+  return ALLOWED_VOICES.has(mappedVoice) ? mappedVoice : "Kore";
+}
+
+function buildInteractionsTtsRequestBody(modelName, cleanTranscript, voiceName, useFallbackVoice) {
+  const safeVoice = resolveSafeVoice(voiceName, useFallbackVoice);
+  const cleaned = sanitizeTranscriptForTts(cleanTranscript) || String(cleanTranscript || "").trim();
+  return {
+    model: String(modelName || DEFAULT_TTS_MODEL),
+    input: [
+      {
+        type: "user_input",
+        content: [
+          {
+            type: "text",
+            text: cleaned
+          }
+        ]
+      }
+    ],
+    response_format: {
+      type: "audio"
+    },
+    generation_config: {
+      speech_config: [
+        {
+          voice: safeVoice
+        }
+      ]
+    }
+  };
+}
+
+function buildTtsRequestBody(modelName, cleanTranscript, voiceName, useFallbackVoice, useV38DirectVoice) {
+  const safeVoice = resolveSafeVoice(voiceName, useFallbackVoice);
   const cleaned = sanitizeTranscriptForTts(cleanTranscript) || String(cleanTranscript || "").trim();
   const isLegacy25 = String(modelName || "").startsWith("gemini-2.5-");
   const spokenText = isLegacy25 ? ("Say: " + cleaned) : cleaned;
+  const voiceCfg = (useV38DirectVoice && !isLegacy25)
+    ? { voice: safeVoice }
+    : { prebuiltVoiceConfig: { voiceName: safeVoice } };
   return {
     contents: [
       {
@@ -310,18 +361,115 @@ function buildTtsRequestBody(modelName, cleanTranscript, voiceName, useFallbackV
     generationConfig: {
       responseModalities: ["AUDIO"],
       speechConfig: {
-        voiceConfig: {
-          prebuiltVoiceConfig: {
-            voiceName: safeVoice
-          }
-        }
+        voiceConfig: voiceCfg
       }
     }
   };
 }
 
-async function callUpstreamGeminiTts(apiKey, modelId, cleanTranscript, voiceName, timeoutMs, useFallbackVoice) {
-  const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(modelId) + ":generateContent";
+function wrapPcmToWavBuffer(pcmBuf, sampleRate) {
+  const sr = Math.max(8000, parseInt(sampleRate || 24000, 10) || 24000);
+  const dataSize = pcmBuf.length;
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0, "ascii");
+  header.writeUInt32LE(36 + dataSize, 4);
+  header.write("WAVE", 8, "ascii");
+  header.write("fmt ", 12, "ascii");
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(sr, 24);
+  header.writeUInt32LE(sr * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write("data", 36, "ascii");
+  header.writeUInt32LE(dataSize, 40);
+  return Buffer.concat([header, pcmBuf], 44 + dataSize);
+}
+
+function extractAudioPayloadFromResponse(data) {
+  if (!data || typeof data !== "object") return null;
+  // 1. Official Gemini 3.8 Interactions API convenience block (`output_audio` / `outputAudio`)
+  const outAudio = data.output_audio || data.outputAudio;
+  if (outAudio && typeof outAudio.data === "string" && outAudio.data.length >= MIN_INLINE_AUDIO_B64_LEN) {
+    return {
+      b64: outAudio.data,
+      mimeType: String(outAudio.mime_type || outAudio.mimeType || "audio/wav")
+    };
+  }
+  // 2. Official Gemini 3.8 Interactions API raw REST steps (`steps[].content[].data`)
+  if (Array.isArray(data.steps)) {
+    for (let si = data.steps.length - 1; si >= 0; si--) {
+      const step = data.steps[si];
+      const contentArr = step && Array.isArray(step.content) ? step.content : [];
+      for (let ci = contentArr.length - 1; ci >= 0; ci--) {
+        const item = contentArr[ci];
+        if (!item || typeof item !== "object") continue;
+        if (typeof item.data === "string" && item.data.length >= MIN_INLINE_AUDIO_B64_LEN) {
+          return {
+            b64: item.data,
+            mimeType: String(item.mime_type || item.mimeType || "audio/wav")
+          };
+        }
+        const inl = item.inlineData || item.inline_data;
+        if (inl && typeof inl.data === "string" && inl.data.length >= MIN_INLINE_AUDIO_B64_LEN) {
+          return {
+            b64: inl.data,
+            mimeType: String(inl.mimeType || inl.mime_type || "audio/wav")
+          };
+        }
+      }
+    }
+  }
+  // 3. GenerateContent API candidates (`candidates[0].content.parts[].inlineData.data`)
+  const cands = Array.isArray(data.candidates) ? data.candidates : [];
+  for (let i = 0; i < cands.length; i++) {
+    const parts = cands[i] && cands[i].content && Array.isArray(cands[i].content.parts) ? cands[i].content.parts : [];
+    for (let pi = 0; pi < parts.length; pi++) {
+      const pt = parts[pi];
+      const inl = pt && (pt.inlineData || pt.inline_data);
+      if (inl && typeof inl.data === "string" && inl.data.length >= MIN_INLINE_AUDIO_B64_LEN) {
+        return {
+          b64: inl.data,
+          mimeType: String(inl.mimeType || inl.mime_type || "audio/l16;rate=24000")
+        };
+      }
+    }
+  }
+  return null;
+}
+
+function finalizeDecodedAudioBytes(extracted) {
+  if (!extracted || !extracted.b64) return null;
+  const rawBytes = Buffer.from(extracted.b64, "base64");
+  if (!rawBytes || rawBytes.length < 1024) return null;
+  const isWav = rawBytes.length > 44 &&
+    rawBytes[0] === 0x52 && rawBytes[1] === 0x49 && rawBytes[2] === 0x46 && rawBytes[3] === 0x46 &&
+    rawBytes[8] === 0x57 && rawBytes[9] === 0x41 && rawBytes[10] === 0x56 && rawBytes[11] === 0x45;
+  if (isWav) {
+    return { bytes: rawBytes, mimeType: "audio/wav" };
+  }
+  const mimeLower = String(extracted.mimeType || "").toLowerCase();
+  if (mimeLower.indexOf("mpeg") !== -1 || mimeLower.indexOf("mp3") !== -1) {
+    return { bytes: rawBytes, mimeType: "audio/mpeg" };
+  }
+  const rateMatch = /rate=(\d+)/i.exec(mimeLower);
+  const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+  return {
+    bytes: wrapPcmToWavBuffer(rawBytes, sampleRate),
+    mimeType: "audio/wav"
+  };
+}
+
+async function callSingleProtocolAttempt(apiKey, modelId, protocol, cleanTranscript, voiceName, timeoutMs, useFallbackVoice) {
+  const isInteractions = protocol === "interactions";
+  const endpoint = isInteractions
+    ? "https://generativelanguage.googleapis.com/v1beta/interactions"
+    : ("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(modelId) + ":generateContent");
+  const reqBody = isInteractions
+    ? buildInteractionsTtsRequestBody(modelId, cleanTranscript, voiceName, useFallbackVoice)
+    : buildTtsRequestBody(modelId, cleanTranscript, voiceName, useFallbackVoice, protocol === "generate_v38");
+
   const controller = typeof AbortController === "function" ? new AbortController() : null;
   const timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs || DEFAULT_UPSTREAM_TIMEOUT_MS) : null;
   try {
@@ -332,33 +480,63 @@ async function callUpstreamGeminiTts(apiKey, modelId, cleanTranscript, voiceName
         "x-goog-api-key": apiKey,
         "User-Agent": "aistudio-build"
       },
-      body: JSON.stringify(buildTtsRequestBody(modelId, cleanTranscript, voiceName, useFallbackVoice))
+      body: JSON.stringify(reqBody)
     };
     if (controller) fetchOpts.signal = controller.signal;
     const resp = await fetch(endpoint, fetchOpts);
     if (!resp.ok) {
-      return { ok: false, status: resp.status, bytes: null, mimeType: "" };
+      return { ok: false, status: resp.status, bytes: null, mimeType: "", protocol: protocol };
     }
     const data = await resp.json().catch(function () { return null; });
-    const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
-    const audioPart = Array.isArray(parts)
-      ? parts.find(function (pt) { return pt && pt.inlineData && typeof pt.inlineData.data === "string" && pt.inlineData.data.length >= MIN_INLINE_AUDIO_B64_LEN; })
-      : null;
-    if (!audioPart) {
-      return { ok: false, status: 502, bytes: null, mimeType: "" };
+    const extracted = extractAudioPayloadFromResponse(data);
+    const finalized = finalizeDecodedAudioBytes(extracted);
+    if (!finalized) {
+      return { ok: false, status: 502, bytes: null, mimeType: "", protocol: protocol };
     }
-    const bytes = Buffer.from(audioPart.inlineData.data, "base64");
-    if (!bytes || bytes.length < 1024) {
-      return { ok: false, status: 502, bytes: null, mimeType: "" };
-    }
-    const isWav = bytes.length > 44 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46;
-    const mimeType = isWav ? "audio/wav" : (audioPart.inlineData.mimeType || "audio/l16;rate=24000");
-    return { ok: true, status: 200, bytes: bytes, mimeType: mimeType };
+    return { ok: true, status: 200, bytes: finalized.bytes, mimeType: finalized.mimeType, protocol: protocol };
   } catch (e) {
-    return { ok: false, status: 504, bytes: null, mimeType: "" };
+    return { ok: false, status: 504, bytes: null, mimeType: "", protocol: protocol };
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+async function callUpstreamGeminiTts(apiKey, modelId, cleanTranscript, voiceName, budgetRemainingMs, useFallbackVoice) {
+  const isV38 = String(modelId || "").indexOf("gemini-3.8-") === 0;
+  if (!isV38) {
+    const legacyTimeout = Math.min(DEFAULT_UPSTREAM_TIMEOUT_MS, Math.max(1800, (budgetRemainingMs || DEFAULT_UPSTREAM_TIMEOUT_MS) - 150));
+    return await callSingleProtocolAttempt(apiKey, modelId, "generate_prebuilt", cleanTranscript, voiceName, legacyTimeout, useFallbackVoice);
+  }
+
+  const now = Date.now();
+  const orderedProtos = [_preferred38Protocol].concat(V38_PROTOCOLS.filter(function (p) { return p !== _preferred38Protocol; }));
+  let candidateProtos = orderedProtos.filter(function (p) { return !isProtocolCoolingDown(modelId, p, now); });
+  if (!candidateProtos.length) {
+    candidateProtos = [_preferred38Protocol || "interactions"];
+  }
+
+  const callStart = Date.now();
+  let lastOut = { ok: false, status: 502, bytes: null, mimeType: "", protocol: candidateProtos[0] };
+  for (let pi = 0; pi < candidateProtos.length; pi++) {
+    const proto = candidateProtos[pi];
+    const leftMs = (budgetRemainingMs || DEFAULT_UPSTREAM_TIMEOUT_MS) - (Date.now() - callStart);
+    if (leftMs < 1400) break;
+    const perAttemptMs = Math.min(DEFAULT_UPSTREAM_TIMEOUT_MS, leftMs - 120);
+    const out = await callSingleProtocolAttempt(apiKey, modelId, proto, cleanTranscript, voiceName, perAttemptMs, useFallbackVoice);
+    if (out.ok && out.bytes) {
+      _preferred38Protocol = proto;
+      return out;
+    }
+    lastOut = out;
+    if (out.status === 404 || out.status === 400) {
+      // Schema/endpoint mismatch on this protocol: cool down protocol and immediately try next 3.8 protocol
+      _badProtocolCooldown.set(modelId + ":" + proto, Date.now() + BAD_MODEL_COOLDOWN_MS);
+      continue;
+    }
+    // 401/403/429/504/5xx apply to the model/project as a whole; do not duplicate across protocols
+    break;
+  }
+  return lastOut;
 }
 
 async function handler(req, res) {
@@ -372,6 +550,7 @@ async function handler(req, res) {
       ok: true,
       available: Boolean(apiKey && enabled),
       model: defaultPrimaryModel,
+      protocol: _preferred38Protocol,
       mode: "vercel-gemini-tts"
     });
   }
@@ -424,6 +603,7 @@ async function handler(req, res) {
     res.setHeader("Content-Type", cached.mimeType);
     res.setHeader("Cache-Control", "private, max-age=3600");
     res.setHeader("X-TTS-Model", cached.model);
+    res.setHeader("X-TTS-Protocol", cached.protocol || "cache");
     res.setHeader("X-TTS-Cache", "HIT");
     res.end(cached.bytes);
     return;
@@ -441,7 +621,6 @@ async function handler(req, res) {
   const fullOrder = [primaryModel].concat(TTS_MODEL_CHAIN.filter(function (m) { return m !== primaryModel; }));
   const queue = fullOrder.filter(function (m) { return !isModelCoolingDown(m, now); });
   if (!queue.length) {
-    // All models cooling down: probe the model whose cooldown expires earliest
     const earliest = fullOrder.slice().sort(function (a, b) {
       return (_badModelCooldown.get(a) || 0) - (_badModelCooldown.get(b) || 0);
     })[0];
@@ -450,26 +629,27 @@ async function handler(req, res) {
 
   let lastStatus = 502;
   const startedAt = Date.now();
-  const RETRY_400_TIMEOUT_MS = 2800;
+  const RETRY_400_TIMEOUT_MS = 4500;
   for (let i = 0; i < queue.length; i++) {
     const modelId = queue[i];
     const remaining = TOTAL_BUDGET_MS - (Date.now() - startedAt);
-    let timeoutMs = 4200;
+    let timeoutMs = DEFAULT_UPSTREAM_TIMEOUT_MS;
     if (modelId === "gemini-3.8-flash-lite-tts") {
-      if (remaining < 1200) break;
-      timeoutMs = Math.min(4200, remaining - 200);
+      if (remaining < 1600) break;
+      timeoutMs = Math.min(8500, remaining - 200);
     } else if (modelId === "gemini-3.8-flash-tts") {
-      if (remaining < 1200) break;
-      timeoutMs = Math.min(4500, remaining - 200);
+      if (remaining < 1600) break;
+      timeoutMs = Math.min(8500, remaining - 200);
     } else {
-      if (remaining < 2800) continue;
-      timeoutMs = Math.min(5000, remaining - 200);
+      if (remaining < 2400) continue;
+      timeoutMs = Math.min(6500, remaining - 200);
     }
     let out = await callUpstreamGeminiTts(apiKey, modelId, cleanTranscript, voiceName, timeoutMs, false);
     const voiceChangesOnRetry = Boolean(CORE_FALLBACK_VOICE_MAP[voiceName] && CORE_FALLBACK_VOICE_MAP[voiceName] !== voiceName);
     if (!out.ok && out.status === 400 && voiceChangesOnRetry) {
       const retryRemaining = TOTAL_BUDGET_MS - (Date.now() - startedAt);
       if (retryRemaining >= 2200) {
+        _badProtocolCooldown.clear();
         const retryTimeoutMs = Math.min(RETRY_400_TIMEOUT_MS, retryRemaining - 200);
         out = await callUpstreamGeminiTts(apiKey, modelId, cleanTranscript, voiceName, retryTimeoutMs, true);
       }
@@ -479,18 +659,22 @@ async function handler(req, res) {
         const firstKey = _ttsCache.keys().next().value;
         if (firstKey) _ttsCache.delete(firstKey);
       }
-      _ttsCache.set(cacheKey, { bytes: out.bytes, mimeType: out.mimeType, model: modelId });
+      _ttsCache.set(cacheKey, { bytes: out.bytes, mimeType: out.mimeType, model: modelId, protocol: out.protocol || "interactions" });
       res.statusCode = 200;
       res.setHeader("Content-Type", out.mimeType);
       res.setHeader("Cache-Control", "private, max-age=3600");
       res.setHeader("X-TTS-Model", modelId);
+      res.setHeader("X-TTS-Protocol", out.protocol || "interactions");
       res.setHeader("X-TTS-Cache", "MISS");
       res.end(out.bytes);
       return;
     }
     lastStatus = out.status || 502;
     if (out.status === 404) {
-      _badModelCooldown.set(modelId, Date.now() + BAD_MODEL_COOLDOWN_MS);
+      const isLegacyDead = String(modelId).indexOf("gemini-2.5-") === 0;
+      _badModelCooldown.set(modelId, Date.now() + (isLegacyDead ? DEAD_LEGACY_COOLDOWN_MS : BAD_MODEL_COOLDOWN_MS));
+    } else if (out.status === 400 && String(modelId).indexOf("gemini-2.5-") === 0) {
+      _badModelCooldown.set(modelId, Date.now() + DEAD_LEGACY_COOLDOWN_MS);
     } else if (out.status === 429) {
       _badModelCooldown.set(modelId, Date.now() + RATE_LIMIT_COOLDOWN_MS);
     }
@@ -509,6 +693,8 @@ handler._getHostname = getHostname;
 handler._checkRateLimit = checkRateLimit;
 handler._buildTtsRequestBody = buildTtsRequestBody;
 handler.buildTtsRequestBody = buildTtsRequestBody;
+handler._buildInteractionsTtsRequestBody = buildInteractionsTtsRequestBody;
+handler._extractAudioPayloadFromResponse = extractAudioPayloadFromResponse;
 handler.resolvePrimaryTtsModel = resolvePrimaryTtsModel;
 handler.sanitizeTranscriptForTts = sanitizeTranscriptForTts;
 handler.normalizeTtsPolyphones = normalizeTtsPolyphones;
@@ -517,6 +703,12 @@ handler._ALLOWED_VOICES = ALLOWED_VOICES;
 handler._TTS_MODEL_CHAIN = TTS_MODEL_CHAIN;
 handler._TTS_FALLBACK_ORDER = TTS_FALLBACK_ORDER;
 handler._isModelCoolingDown = isModelCoolingDown;
-handler._resetRateLimit = function () { _rateStore.clear(); _badModelCooldown.clear(); _ttsCache.clear(); };
+handler._resetRateLimit = function () {
+  _rateStore.clear();
+  _badModelCooldown.clear();
+  _badProtocolCooldown.clear();
+  _ttsCache.clear();
+  _preferred38Protocol = "interactions";
+};
 
 module.exports = handler;

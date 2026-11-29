@@ -440,7 +440,8 @@ class ServerTestCase(unittest.TestCase):
         def fake_urlopen(req, timeout=None):
             body = json.loads(req.data.decode("utf-8"))
             calls.append((req.full_url, body))
-            if "gemini-3.8-flash-lite-tts" in req.full_url:
+            is_lite = ("gemini-3.8-flash-lite-tts" in req.full_url) or (body.get("model") == "gemini-3.8-flash-lite-tts")
+            if is_lite:
                 raise urllib.error.HTTPError(
                     req.full_url,
                     400,
@@ -448,8 +449,21 @@ class ServerTestCase(unittest.TestCase):
                     hdrs=None,
                     fp=io.BytesIO(b'{"error":"bad voice"}'),
                 )
-            raw_pcm = b"\x10\x00" * 1600
-            b64 = base64.b64encode(raw_pcm).decode("ascii")
+            raw_wav = server.wrap_pcm_to_wav(b"\x10\x00" * 1600, sample_rate=24000)
+            b64 = base64.b64encode(raw_wav).decode("ascii")
+            if "/v1beta/interactions" in req.full_url:
+                return _FakeResp(
+                    json.dumps(
+                        {
+                            "steps": [
+                                {
+                                    "type": "model_output",
+                                    "content": [{"type": "audio", "data": b64}],
+                                }
+                            ]
+                        }
+                    ).encode("utf-8")
+                )
             return _FakeResp(
                 json.dumps(
                     {
@@ -466,6 +480,7 @@ class ServerTestCase(unittest.TestCase):
                 ).encode("utf-8")
             )
 
+        server._PREFERRED_38_TTS_PROTO = "interactions"
         with patch("urllib.request.urlopen", side_effect=fake_urlopen):
             wav_bytes, mime_type = server.call_gemini_tts_wav(
                 api_key="test-key",
@@ -477,20 +492,24 @@ class ServerTestCase(unittest.TestCase):
 
         self.assertEqual(mime_type, "audio/wav")
         self.assertTrue(wav_bytes.startswith(b"RIFF"))
+        # Verify unary WAV from Interactions API is NOT double-wrapped with a second RIFF header
+        self.assertNotEqual(wav_bytes[44:48], b"RIFF")
         self.assertGreaterEqual(len(calls), 2)
-        part_38_lite = calls[0][1]["contents"][0]["parts"][0]
-        part_38_flash = calls[-1][1]["contents"][0]["parts"][0]
-        self.assertIn("gemini-3.8-flash-lite-tts", calls[0][0])
-        self.assertNotIn("speechMetadata", part_38_lite)
-        self.assertNotIn("<breath>", part_38_lite["text"])
-        self.assertNotIn("<short pause>", part_38_lite["text"])
-        self.assertNotIn("請用以下口吻", part_38_lite["text"])
-        self.assertNotIn("冷靜沉穩", part_38_lite["text"])
-        self.assertFalse(part_38_lite["text"].startswith("Say:"))
-        self.assertIn("gemini-3.8-flash-tts", calls[-1][0])
-        self.assertNotIn("speechMetadata", part_38_flash)
-        self.assertNotIn("<breath>", part_38_flash["text"])
-        self.assertIn("警長", part_38_flash["text"])
+        first_url, first_body = calls[0]
+        last_url, last_body = calls[-1]
+        self.assertIn("/v1beta/interactions", first_url)
+        self.assertEqual(first_body.get("model"), "gemini-3.8-flash-lite-tts")
+        first_txt = first_body["input"][0]["content"][0]["text"]
+        self.assertNotIn("<breath>", first_txt)
+        self.assertNotIn("<short pause>", first_txt)
+        self.assertNotIn("請用以下口吻", first_txt)
+        self.assertNotIn("冷靜沉穩", first_txt)
+        self.assertFalse(first_txt.startswith("Say:"))
+        self.assertIn("/v1beta/interactions", last_url)
+        self.assertEqual(last_body.get("model"), "gemini-3.8-flash-tts")
+        last_txt = last_body["input"][0]["content"][0]["text"]
+        self.assertNotIn("<breath>", last_txt)
+        self.assertIn("警長", last_txt)
         body_25_compat = server.build_tts_request_body("gemini-2.5-flash-preview-tts", "警長好，我是直心糾察長", "Kore", False)
         self.assertTrue(body_25_compat["contents"][0]["parts"][0]["text"].startswith("Say: "))
         self.assertIn("直心糾察掌", body_25_compat["contents"][0]["parts"][0]["text"])
@@ -548,7 +567,9 @@ class ServerTestCase(unittest.TestCase):
 
         def fake_urlopen_mid(req, timeout=None):
             calls_mid.append(req.full_url)
-            if "gemini-3.8-flash-lite-tts" in req.full_url or "gemini-3.8-flash-tts" in req.full_url:
+            req_obj = json.loads(req.data.decode("utf-8"))
+            is_38 = ("gemini-3.8-" in req.full_url) or str(req_obj.get("model", "")).startswith("gemini-3.8-")
+            if is_38:
                 raise urllib.error.HTTPError(req.full_url, 503, "Busy", hdrs=None, fp=io.BytesIO(b"{}"))
             raw_pcm = b"\x10\x00" * 1600
             b64 = base64.b64encode(raw_pcm).decode("ascii")

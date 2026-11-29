@@ -252,7 +252,15 @@ function renderSeatIntelPopover() {
     ? ("・" + getWolfGodMarkDef(state.match.wolfGodMarks[s.id]).label)
     : "";
   const mateTag = isWolfMateSeat ? "・狼同伴" : "";
-  const roleTag = (s.claimedRole && ROLE_DEFS[s.claimedRole]) ? ("・亮" + ROLE_DEFS[s.claimedRole].name) : "";
+  const pubExpIntel = (state.match.started && typeof computePublicExposedFakeSeers === "function" && typeof createBlindMatchSnapshot === "function")
+    ? computePublicExposedFakeSeers(createBlindMatchSnapshot(null, { module: "intel_public_check" }))
+    : null;
+  const isPublicExposedFake = Boolean(pubExpIntel && pubExpIntel.byId && pubExpIntel.byId[s.id]);
+  const roleTag = s.voteDisabled
+    ? "・真清心長老(已豁免)"
+    : (isPublicExposedFake
+      ? "・假觀察員已穿幫"
+      : ((s.claimedRole && ROLE_DEFS[s.claimedRole]) ? ("・亮" + ROLE_DEFS[s.claimedRole].name) : ""));
   const sweatTag = (state.match.started && s.alive && (state.match.microPulseRevealed || s.sweatExposed))
     ? ("・心虛 " + s.microPulse + "%")
     : "";
