@@ -306,6 +306,9 @@ function tryDefendOrCounterClaim(speaker, ctx) {
       if (speaker.isElder) {
         speaker.claimedRole = "elder";
         speaker.elderAnnounced = true;
+        const elderFlipText = speaker.elderShieldUsed
+          ? (rebutLead + accName + " 竟然敢自稱觀察員發我查殺？全場昨天都親眼見證我翻出【清心長老】底牌免於離席了，查殺真長老百分百坐實 " + accName + " 就是悍跳假觀察員鐵狼！好人別再分票，這輪全場直接把鐵狼 " + accName + " 投出去！" + signoff)
+          : (rebutLead + accName + " 居然假跳觀察員硬把我查進狼坑？我直接亮出清心長老底牌自證好人，他敢亂發我查殺直接鐵證 " + accName + " 是冒牌酸民狼，這輪一起反投 " + accName + "！" + signoff);
         return {
           targetId: seerWolfOnMe.speakerId,
           relationType: "suspect",
@@ -315,7 +318,7 @@ function tryDefendOrCounterClaim(speaker, ctx) {
           wolfPits: wPits0A,
           goodPits: mergePits(null, baseGoodIds, 2, seerWolfOnMe.speakerId),
           hasToxicSlip: false,
-          text: rebutLead + "前置位 " + accName + " 居然假跳觀察員硬把我查進狼坑？我直接亮出清心長老底牌自證好人，他敢亂潑髒水直接鐵證 " + accName + " 是冒牌狼，這輪一起反投 " + accName + "！" + signoff
+          text: elderFlipText
         };
       }
       return {
@@ -331,7 +334,13 @@ function tryDefendOrCounterClaim(speaker, ctx) {
     } else {
       if (speaker.fakeSeer || speaker.claimedRole === "seer") {
         speaker.claimedRole = "seer";
-        if (speaker.role === "wolf") speaker.fakeSeer = true;
+        if (speaker.role === "wolf") {
+          speaker.fakeSeer = true;
+          if (!Array.isArray(speaker.fakeSeerLedger)) speaker.fakeSeerLedger = [];
+          if (!speaker.fakeSeerLedger.some(function (x) { return x && x.day === day; })) {
+            speaker.fakeSeerLedger.push({ day: day, targetId: seerWolfOnMe.speakerId, isWolf: true });
+          }
+        }
         const accomplicePool = aliveOthers.filter(function (s) {
           return s.id !== seerWolfOnMe.speakerId && (speaker.role !== "wolf" || !s.isWolfMate);
         });
@@ -363,6 +372,42 @@ function tryDefendOrCounterClaim(speaker, ctx) {
         text: rebutLead + "別亂栽贓好不好！剛剛前置位 " + accName + " 自稱觀察員就硬把我打進狼坑，根本想搶話語權把好人推出去吧？我明明是清白好人，請大家別信 " + accName + " 一面之詞，這輪我堅持反投 " + accName + "！"
       };
     }
+  }
+
+  // 0A-2. IRONCLAD PUBLIC EXPOSED FAKE-SEER CALLOUT (查殺翻牌長老 / 同日警上警下雙驗聊爆 -> 全場好人必抓鐵狼!)
+  const exposedFakeList = (slotPlan && Array.isArray(slotPlan.exposedFakeSeers)) ? slotPlan.exposedFakeSeers : [];
+  const primaryExposedFake = exposedFakeList.find(function (ef) {
+    return ef && ef.id !== speaker.id && ef.seat && ef.seat.alive;
+  }) || null;
+  if (primaryExposedFake && speaker.team === "good" && speaker.role !== "seer") {
+    const efId = primaryExposedFake.id;
+    const efName = seatLabel(readSeat(efId));
+    speaker.suspicionMap[efId] = 100;
+    const wPitsExp = mergePits(efId, baseWolfIds, 2, null);
+    let roleTag = null;
+    let rolePrefix = "";
+    if (speaker.isElder && speaker.elderShieldUsed) {
+      speaker.claimedRole = "elder";
+      roleTag = "elder";
+      rolePrefix = "我是已亮牌自證的清心長老，先把場上最鐵的邏輯釘死：";
+    } else if (speaker.role === "witch" && speaker.witchAnnouncedSave) {
+      roleTag = "witch";
+    } else if (speaker.role === "hunter" && speaker.hunterAnnounced) {
+      roleTag = "hunter";
+    } else if (speaker.role === "guard" && speaker.guardAnnounced) {
+      roleTag = "guard";
+    }
+    return {
+      targetId: efId,
+      relationType: "suspect",
+      claimRole: roleTag,
+      accuseId: efId,
+      vouchId: baseGoodIds[0] || null,
+      wolfPits: wPitsExp,
+      goodPits: mergePits(baseGoodIds[0] || null, baseGoodIds, 2, efId),
+      hasToxicSlip: false,
+      text: stdLead + rolePrefix + primaryExposedFake.reason + "！這種鐵狼破綻完全不用猶豫，請全場好夥伴這輪集中選票，先把冒牌觀察員 " + efName + " 請離茶席！" + signoff
+    };
   }
 
   // 0B. DIRECT REACTION WHEN PUT IN SOMEONE'S WOLF PIT TODAY (accuseId OR wolfPits)!
@@ -561,6 +606,10 @@ function tryDefendOrCounterClaim(speaker, ctx) {
         speaker.claimedRole = claimedR;
         if (claimedR === "seer") {
           speaker.fakeSeer = true;
+          if (!Array.isArray(speaker.fakeSeerLedger)) speaker.fakeSeerLedger = [];
+          if (!speaker.fakeSeerLedger.some(function (x) { return x && x.day === day; })) {
+            speaker.fakeSeerLedger.push({ day: day, targetId: godSeat.id, isWolf: true });
+          }
           return {
             targetId: godSeat.id,
             relationType: "suspect",
@@ -794,7 +843,64 @@ function tryRoleSpecificSpeech(speaker, ctx) {
   if (speaker.role === "wolf" && wantFakeSeer) {
     speaker.claimedRole = "seer";
     if (!speaker.fakeCheckedIds) speaker.fakeCheckedIds = [];
+    if (!Array.isArray(speaker.fakeSeerLedger)) speaker.fakeSeerLedger = [];
     const nonWolves = aliveOthers.filter(function (s) { return !s.isWolfMate; });
+
+    // Strict 1-Check-Per-Night Rule: If this Wolf ALREADY reported a check for `day` (e.g. earlier on Day-1 Sheriff Stand!),
+    // stand by that exact check instead of impossibly inventing a second check on the same day!
+    const existingTodayEntry = speaker.fakeSeerLedger.find(function (x) { return x && x.day === day; })
+      || ((snap && Array.isArray(snap.allSpeechEvents))
+        ? (function () {
+            const standEv = snap.allSpeechEvents.find(function (ev) {
+              return ev && ev.speakerId === speaker.id && ev.day === day && (ev.checkedWolfId || ev.checkedGoodId);
+            });
+            if (!standEv) return null;
+            return {
+              day: day,
+              targetId: standEv.checkedWolfId || standEv.checkedGoodId,
+              isWolf: Boolean(standEv.checkedWolfId)
+            };
+          })()
+        : null);
+
+    if (existingTodayEntry && existingTodayEntry.targetId) {
+      const exSeat = readSeat(existingTodayEntry.targetId);
+      const exLbl = exSeat ? seatLabel(exSeat) : (fmtSeatNum(existingTodayEntry.targetId) + "號");
+      const rivalOnBoard = spokenOthers.find(function (s) { return !s.isWolfMate && s.claimedRole === "seer"; })
+        || aliveOthers.find(function (s) { return !s.isWolfMate && s.claimedRole === "seer"; })
+        || null;
+      const pushPoolExisting = nonWolves.filter(function (s) {
+        return !s.voteDisabled && (existingTodayEntry.isWolf || s.id !== existingTodayEntry.targetId);
+      });
+      const pushTarget = existingTodayEntry.isWolf
+        ? (exSeat && exSeat.alive ? exSeat : (rivalOnBoard || pushPoolExisting[0] || nonWolves[0]))
+        : (rivalOnBoard || pushPoolExisting[0] || nonWolves[0]);
+      const pushId = pushTarget ? pushTarget.id : null;
+      const wPitsReaffirm = [];
+      if (pushId) wPitsReaffirm.push(pushId);
+      if (rivalOnBoard && wPitsReaffirm.indexOf(rivalOnBoard.id) === -1 && wPitsReaffirm.length < 2) {
+        wPitsReaffirm.push(rivalOnBoard.id);
+      }
+      return {
+        targetId: pushId || existingTodayEntry.targetId,
+        relationType: existingTodayEntry.isWolf ? "suspect" : (pushId ? "suspect" : "trust"),
+        claimSeer: true,
+        claimRole: "seer",
+        accuseId: pushId,
+        vouchId: (!existingTodayEntry.isWolf && exSeat && exSeat.alive) ? existingTodayEntry.targetId : null,
+        standWithSeerId: speaker.id,
+        wolfPits: wPitsReaffirm,
+        goodPits: (!existingTodayEntry.isWolf && exSeat && exSeat.alive) ? [existingTodayEntry.targetId] : [],
+        checkedWolfId: existingTodayEntry.isWolf ? existingTodayEntry.targetId : null,
+        checkedGoodId: existingTodayEntry.isWolf ? null : existingTodayEntry.targetId,
+        hasToxicSlip: shouldWolfEmitToxicSlip(speaker, day, 2),
+        text: "延續我剛才在警上報過的昨晚唯一查驗：" + exLbl + (existingTodayEntry.isWolf ? " 是我親手查出的酸民狼！" : " 是我親手摸到的金水好人，請大家放心保他！") +
+          (rivalOnBoard && (!existingTodayEntry.isWolf || rivalOnBoard.id !== existingTodayEntry.targetId)
+            ? ("至於對跳冒充觀察員的 " + seatLabel(rivalOnBoard) + " 必是悍跳狼，")
+            : "") +
+          (pushTarget ? ("這輪回警下聽完發言，請好人集中把票投給 " + seatLabel(pushTarget) + "！") : "")
+      };
+    }
     const pidWolfNow = snap ? snap.playerSeatId : (typeof getPlayerId === "function" ? getPlayerId() : 1);
     const playerWolfMate = isMateGoldScript
       ? aliveOthers.find(function (s) { return s.id === pidWolfNow && s.isWolfMate; })
@@ -806,6 +912,7 @@ function tryRoleSpecificSpeech(speaker, ctx) {
       if (speaker.fakeCheckedIds.indexOf(playerWolfMate.id) === -1) {
         speaker.fakeCheckedIds.push(playerWolfMate.id);
       }
+      speaker.fakeSeerLedger.push({ day: day, targetId: playerWolfMate.id, isWolf: false });
       return {
         targetId: playerWolfMate.id,
         relationType: "trust",
@@ -861,6 +968,7 @@ function tryRoleSpecificSpeech(speaker, ctx) {
           if (goldGood && speaker.fakeCheckedIds.indexOf(goldGood.id) === -1) {
             speaker.fakeCheckedIds.push(goldGood.id);
           }
+          if (goldGood) speaker.fakeSeerLedger.push({ day: day, targetId: goldGood.id, isWolf: false });
           const flowCandidate = aliveOthers.find(function (s) { return s.id !== goldGood.id && (!pushGood || s.id !== pushGood.id); }) || pushGood;
           const isFakeWolfSheriffG = Boolean(snap && snap.sheriffSeatId === speaker.id);
           let fakeFlowGold = "";
@@ -902,6 +1010,7 @@ function tryRoleSpecificSpeech(speaker, ctx) {
       if (speaker.fakeCheckedIds.indexOf(frameTarget.id) === -1) {
         speaker.fakeCheckedIds.push(frameTarget.id);
       }
+      speaker.fakeSeerLedger.push({ day: day, targetId: frameTarget.id, isWolf: true });
       const secondFrame = safeFramePool.find(function (s) { return s.id !== frameTarget.id; }) || nonWolves.find(function (s) { return s.id !== frameTarget.id; });
       const isFakeWolfSheriff = Boolean(snap && snap.sheriffSeatId === speaker.id);
       let fakeFlowTail = "";

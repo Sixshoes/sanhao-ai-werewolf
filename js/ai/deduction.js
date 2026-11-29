@@ -210,11 +210,35 @@ function detectSpeechContradictions(speaker, speechEv) {
   if (!speaker || !speechEv || typeof state === "undefined" || !state.match || !state.match.started) return null;
   const m = state.match;
   const pid = typeof getPlayerId === "function" ? getPlayerId() : 1;
+  // 0. Ironclad Public Seer Logic Blowup (Same-Day Double Check / Flip-Flop / Checked Proven Flipped Elder)
+  const spTag = fmtSeatNum(speaker.id) + "號" + speaker.name;
+  if (typeof computePublicExposedFakeSeers === "function" && typeof createBlindMatchSnapshot === "function") {
+    const pubSnap = createBlindMatchSnapshot(null, { module: "deduction_public_seer_check" });
+    const expInfo = computePublicExposedFakeSeers(pubSnap);
+    const hitExp = expInfo && expInfo.byId ? expInfo.byId[speaker.id] : null;
+    if (hitExp) {
+      // Immediately alert all alive Good AIs to 100 suspicion on this publicly blown-up Fake Seer!
+      (m.seats || []).forEach(function (ai) {
+        if (ai && ai.alive && ai.id !== speaker.id && ai.team === "good" && ai.suspicionMap) {
+          ai.suspicionMap[speaker.id] = 100;
+        }
+      });
+      if (speaker.id === pid) return null;
+      return {
+        code: hitExp.code,
+        severity: 5,
+        isPublic: true,
+        targetId: speaker.id,
+        label: hitExp.code === "checked_proven_elder" ? "查殺真長老穿幫" : "同日雙驗聊爆",
+        detail: hitExp.reason,
+        rebuttalText: "全場抓到鐵狼破綻！" + hitExp.reason + "！請好人這輪直接集中公投把 " + spTag + " 請離茶席！"
+      };
+    }
+  }
   if (speaker.id === pid) return null;
 
   const day = m.day || 1;
   const player = typeof getPlayerSeat === "function" ? getPlayerSeat() : null;
-  const spTag = fmtSeatNum(speaker.id) + "號" + speaker.name;
   const labelSeat = function (id) {
     const s = typeof getSeat === "function" ? getSeat(id) : null;
     return s ? (fmtSeatNum(s.id) + "號" + (s.id === pid ? "你" : s.name)) : (fmtSeatNum(id) + "號");

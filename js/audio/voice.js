@@ -1223,7 +1223,7 @@ const voice = {
     const pbRate = this.computeBufferedPlaybackRate(opts);
     this._liveTargetPbRate = pbRate;
 
-    const effGain = clamp(this.volume * 0.82 * (sitCfg.tailVolMul || 1.0), 0, 0.86);
+    const effGain = clamp(this.volume * 0.96 * (sitCfg.tailVolMul || 1.0), 0, 1.0);
     vGain.gain.value = effGain;
     if (sound.voiceBus) {
       vGain.connect(sound.voiceBus);

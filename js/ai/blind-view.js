@@ -27,6 +27,7 @@ const BLIND_FORBIDDEN_OTHER_FIELDS = Object.freeze({
   isWolfKing: true,
   fakeSeer: true,
   fakeCheckedIds: true,
+  fakeSeerLedger: true,
   checkedHistory: true,
   wolfKnifeHistory: true,
   guardHistory: true,
@@ -216,6 +217,9 @@ function createBlindSeatView(viewerSeat, rawSeat, opts) {
     view.elderShieldUsed = Boolean(rawSeat.elderShieldUsed);
     view.fakeSeer = Boolean(rawSeat.fakeSeer);
     view.fakeCheckedIds = Array.isArray(rawSeat.fakeCheckedIds) ? rawSeat.fakeCheckedIds.slice() : [];
+    view.fakeSeerLedger = Array.isArray(rawSeat.fakeSeerLedger)
+      ? rawSeat.fakeSeerLedger.map(function (x) { return { day: x.day || 1, targetId: x.targetId || null, isWolf: Boolean(x.isWolf) }; })
+      : [];
     view.checkedHistory = _cloneCheckedHistory(rawSeat.checkedHistory);
     view.wolfKnifeHistory = Array.isArray(rawSeat.wolfKnifeHistory)
       ? rawSeat.wolfKnifeHistory.map(function (x) { return Object.freeze({ day: x.day || 1, targetId: x.targetId || null }); })
@@ -324,6 +328,7 @@ function _sanitizeSpeechEventForViewer(ev, viewerIsPlayer) {
     checkedGoodId: ev.checkedGoodId || null,
     hasToxicSlip: Boolean(ev.hasToxicSlip),
     isLastWord: Boolean(ev.isLastWord),
+    isSheriffStand: Boolean(ev.isSheriffStand),
     contradiction: keepContra ? Object.assign({}, ev.contradiction) : null,
     verbatimAnchor: ev.verbatimAnchor || "",
     verbatimAnchorsByTarget: (ev.verbatimAnchorsByTarget && typeof ev.verbatimAnchorsByTarget === "object")
@@ -441,6 +446,7 @@ function createBlindMatchSnapshot(viewerSeat, opts) {
     ? Object.freeze({
         day: m.sheriffVoteRecord.day || 1,
         kind: "sheriff",
+        liveElection: Boolean(m.sheriffVoteRecord.liveElection),
         candidateIds: Array.isArray(m.sheriffVoteRecord.candidateIds) ? m.sheriffVoteRecord.candidateIds.slice() : [],
         withdrawnIds: Array.isArray(m.sheriffVoteRecord.withdrawnIds) ? m.sheriffVoteRecord.withdrawnIds.slice() : [],
         seerClaimIds: Array.isArray(m.sheriffVoteRecord.seerClaimIds) ? m.sheriffVoteRecord.seerClaimIds.slice() : [],

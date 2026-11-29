@@ -182,9 +182,9 @@ const sound = {
 
         // Dedicated isolated vocal output limiter so BGM/SFX never modulate or clip speech on mobile!
         const voiceFinalLimiter = this.ctx.createDynamicsCompressor();
-        voiceFinalLimiter.threshold.value = -6;
-        voiceFinalLimiter.knee.value = 8;
-        voiceFinalLimiter.ratio.value = 6.0;
+        voiceFinalLimiter.threshold.value = -3.5;
+        voiceFinalLimiter.knee.value = 6;
+        voiceFinalLimiter.ratio.value = 8.0;
         if (voiceFinalLimiter.attack) voiceFinalLimiter.attack.value = 0.002;
         if (voiceFinalLimiter.release) voiceFinalLimiter.release.value = 0.10;
         this._voiceFinalLimiter = voiceFinalLimiter;
@@ -199,13 +199,13 @@ const sound = {
           ? this.ctx.createStereoPanner()
           : null;
         this.voiceOutGain = this.ctx.createGain();
-        this.voiceOutGain.gain.value = 0.76;
+        this.voiceOutGain.gain.value = 0.92;
 
         this.voiceRevSend = this.ctx.createGain();
         this.voiceRevSend.gain.value = 0.08;
         this.voiceRoomConv = this.buildWoodenPavilionImpulse(0.32);
         const voiceRoomReturn = this.ctx.createGain();
-        voiceRoomReturn.gain.value = 0.14;
+        voiceRoomReturn.gain.value = 0.03;
 
         this.voiceBus.connect(this.voiceHighPass);
         this.voiceHighPass.connect(this.voiceLowShelf);
@@ -349,76 +349,19 @@ const sound = {
     return conv;
   },
 
-  playPreSpeechBreath: function (personaKey, mood, seatId, sitState) {
-    if (this.muted || !this.ctx || typeof voice === "undefined" || voice.volume < 0.06) return;
-    if (typeof isSpectatorFastForward === "function" && isSpectatorFastForward()) return;
-    try {
-      const eq = PERSONA_AUDIO_EQ[personaKey] || PERSONA_AUDIO_EQ["暖暖"];
-      const rate = this.ctx.sampleRate;
-      const isUrgent = sitState === "under_fire" || mood === "panic" || mood === "rebut" || mood === "claim_seer";
-      const isSlow = sitState === "last_words" || mood === "last_words" || mood === "host_night";
-      const isNervous = sitState === "wolf_nervous";
-      const dur = isUrgent ? 0.14 : (isSlow ? 0.18 : (isNervous ? 0.16 : clamp(eq.breathDur || 0.11, 0.08, 0.15)));
-      const frames = Math.max(64, Math.floor(rate * dur));
-      const bBuf = this.ctx.createBuffer(1, frames, rate);
-      const data = bBuf.getChannelData(0);
-      let prev = 0;
-      for (let i = 0; i < frames; i++) {
-        const u = i / frames;
-        // Situational breath envelope: urgent sharp inhale vs gentle sigh vs soft nervous throat-catch
-        const env = isNervous
-          ? Math.sin(Math.PI * u) * (0.55 + 0.45 * Math.sin(u * Math.PI * 6))
-          : (isSlow ? Math.pow(1 - u, 1.35) * Math.sin(Math.PI * Math.min(1, u * 1.6)) : Math.sin(Math.PI * Math.pow(u, isUrgent ? 0.62 : 0.78)));
-        const white = (Math.random() * 2 - 1);
-        prev = prev * (isNervous ? 0.78 : 0.62) + white * (isNervous ? 0.22 : 0.38);
-        data[i] = prev * env;
-      }
-      const src = this.ctx.createBufferSource();
-      src.buffer = bBuf;
-      const bp = this.ctx.createBiquadFilter();
-      bp.type = "bandpass";
-      bp.frequency.value = isNervous ? 680 : ((eq.breathFreq || 1250) * (isUrgent ? 1.18 : (isSlow ? 0.84 : 1.0)));
-      bp.Q.value = isNervous ? 2.4 : 1.65;
-      const g = this.ctx.createGain();
-      const baseAmp = isUrgent ? 0.011 : (isSlow ? 0.010 : (isNervous ? 0.0095 : 0.0068));
-      g.gain.value = clamp(baseAmp * voice.volume, 0.001, 0.016);
-      src.connect(bp);
-      if (typeof this.ctx.createStereoPanner === "function" && seatId && typeof stage3d !== "undefined" && stage3d.isActive && stage3d.isActive() && typeof stage3d.computeSeatPan === "function") {
-        const panNode = this.ctx.createStereoPanner();
-        panNode.pan.value = clamp(stage3d.computeSeatPan(seatId) * 0.64, -0.75, 0.75);
-        bp.connect(panNode);
-        panNode.connect(g);
-      } else {
-        bp.connect(g);
-      }
-      g.connect(this.comp || this.ctx.destination);
-      if (this.voiceRoomConv) {
-        const rSend = this.ctx.createGain();
-        rSend.gain.value = 0.18;
-        g.connect(rSend);
-        rSend.connect(this.voiceRoomConv);
-      }
-      if (this._activeBreathNode) {
-        try { this._activeBreathNode.stop(); this._activeBreathNode.disconnect(); } catch (e) {}
-      }
-      this._activeBreathNode = src;
-      const selfSndBreath = this;
-      src.onended = function () {
-        if (selfSndBreath._activeBreathNode === src) selfSndBreath._activeBreathNode = null;
-        try { src.disconnect(); g.disconnect(); } catch (e) {}
-      };
-      src.start();
-    } catch (e) {}
+  playPreSpeechBreath: function () {
+    // Neural TTS already contains natural breath; avoid synthetic white-noise wind puffs before speech.
+    return;
   },
 
   playSeatFoley: function (kind, seatId) {
-    // v18.0 Subtle spatialized tabletop micro-foley (teacup lift/setdown & cloth rustle) panned to seat direction!
+    if (kind !== "cup_set") return;
     if (this.muted || !this.ctx || this.sfxVol < 0.05) return;
     if (typeof isSpectatorFastForward === "function" && isSpectatorFastForward()) return;
     try {
       const now = this.ctx.currentTime;
       const outG = this.ctx.createGain();
-      outG.gain.value = clamp(this.sfxVol * 0.22, 0.02, 0.20);
+      outG.gain.value = clamp(this.sfxVol * 0.08, 0.01, 0.08);
       let destNode = outG;
       if (typeof this.ctx.createStereoPanner === "function" && seatId && typeof stage3d !== "undefined" && stage3d.isActive && stage3d.isActive() && typeof stage3d.computeSeatPan === "function") {
         const pNode = this.ctx.createStereoPanner();
@@ -427,52 +370,16 @@ const sound = {
         destNode = pNode;
       }
       outG.connect(this.comp || this.ctx.destination);
-
-      if (kind === "cup_set") {
-        // Gentle celadon teacup resting onto walnut wood (for dramatic post-bombshell pause!)
-        const oscWood = this.ctx.createOscillator();
-        const gWood = this.ctx.createGain();
-        oscWood.type = "triangle";
-        oscWood.frequency.setValueAtTime(192, now);
-        oscWood.frequency.exponentialRampToValueAtTime(118, now + 0.065);
-        gWood.gain.setValueAtTime(0.0001, now);
-        gWood.gain.linearRampToValueAtTime(0.28, now + 0.005);
-        gWood.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
-        oscWood.connect(gWood); gWood.connect(destNode);
-        oscWood.start(now); oscWood.stop(now + 0.095);
-
-        const oscCup = this.ctx.createOscillator();
-        const gCup = this.ctx.createGain();
-        oscCup.type = "sine";
-        oscCup.frequency.setValueAtTime(1640, now + 0.008);
-        gCup.gain.setValueAtTime(0.0001, now + 0.008);
-        gCup.gain.linearRampToValueAtTime(0.09, now + 0.015);
-        gCup.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
-        oscCup.connect(gCup); gCup.connect(destNode);
-        oscCup.start(now + 0.008); oscCup.stop(now + 0.12);
-      } else {
-        // Soft sleeve/linen rustle + faint cup-lift tap during 220ms pre-speech prep beat
-        const frames = Math.max(64, Math.floor(this.ctx.sampleRate * 0.095));
-        const nBuf = this.ctx.createBuffer(1, frames, this.ctx.sampleRate);
-        const ch = nBuf.getChannelData(0);
-        let lp = 0;
-        for (let i = 0; i < frames; i++) {
-          const u = i / frames;
-          const env = Math.sin(Math.PI * u);
-          lp = lp * 0.72 + (Math.random() * 2 - 1) * 0.28;
-          ch[i] = lp * env * 0.45;
-        }
-        const nSrc = this.ctx.createBufferSource();
-        nSrc.buffer = nBuf;
-        const bp = this.ctx.createBiquadFilter();
-        bp.type = "bandpass";
-        bp.frequency.value = kind === "cup_lift" ? 1150 : 880;
-        bp.Q.value = 1.2;
-        const nG = this.ctx.createGain();
-        nG.gain.value = 0.16;
-        nSrc.connect(bp); bp.connect(nG); nG.connect(destNode);
-        nSrc.start(now);
-      }
+      const oscWood = this.ctx.createOscillator();
+      const gWood = this.ctx.createGain();
+      oscWood.type = "triangle";
+      oscWood.frequency.setValueAtTime(192, now);
+      oscWood.frequency.exponentialRampToValueAtTime(118, now + 0.065);
+      gWood.gain.setValueAtTime(0.0001, now);
+      gWood.gain.linearRampToValueAtTime(0.22, now + 0.005);
+      gWood.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+      oscWood.connect(gWood); gWood.connect(destNode);
+      oscWood.start(now); oscWood.stop(now + 0.09);
     } catch (e) {}
   },
 
@@ -649,7 +556,7 @@ const sound = {
         this.voiceRevSend.gain.setTargetAtTime(rev, now, 0.04);
       }
       if (this.voiceOutGain) {
-        this.voiceOutGain.gain.setTargetAtTime(clamp(0.76 * clamp(eq.gainTrim || 1.0, 0.86, 1.04), 0.64, 0.82), now, 0.04);
+        this.voiceOutGain.gain.setTargetAtTime(clamp(0.92 * clamp(eq.gainTrim || 1.0, 0.90, 1.05), 0.82, 0.98), now, 0.04);
       }
       if (personaKey === "主持" || personaKey === "你" || personaKey === "你_男") {
         this.setVoicePan(0);
@@ -821,18 +728,26 @@ const sound = {
       const consDb = this.voiceDucking ? -4.5 : 0.0;
       this.bgmConsonantCarve.gain.setTargetAtTime(consDb, now, this.voiceDucking ? 0.10 : 0.36);
     }
+    if (this._bgmRevSend && this._bgmRevSend.gain) {
+      const useDryMasteredFile = this._isPlayingGeneratedBgmFile();
+      this._bgmRevSend.gain.setTargetAtTime(useDryMasteredFile ? 0.0001 : 0.16, now, 0.12);
+    }
+    if (this._activeBgmFileGain && this._activeBgmFileUrl && this._bgmAudioBuffers && this._bgmAudioBuffers[this._activeBgmFileUrl]) {
+      const baseTrim = this._bgmAudioBuffers[this._activeBgmFileUrl].gainTrim || 0.72;
+      const fileSpeechDuck = this._briefDuckActive ? 0.45 : (this.voiceDucking ? 0.68 : 1.0);
+      this._activeBgmFileGain.gain.setTargetAtTime(
+        (this.muted || this.bgmPaused) ? 0.0001 : Math.max(0.0001, baseTrim * fileSpeechDuck),
+        now,
+        this.voiceDucking ? 0.14 : 0.48
+      );
+    }
     if (this.ambientGain) {
-      const ambDuck = this.voiceDucking ? 0.55 : 1.0;
-      const ambBase = Math.max(0.32, this.bgmVol);
-      const ambLevel = (this.muted || !this.ambientEnabled)
-        ? 0.0001
-        : clamp(ambBase * 0.52 * ambDuck, 0.0001, 0.48);
-      this.ambientGain.gain.setTargetAtTime(ambLevel, now, 0.22);
+      this.ambientGain.gain.setTargetAtTime(0.0001, now, 0.10);
     }
     if (typeof this.syncAmbientBed === "function" && this._bgmInitialRampDone) {
       this.syncAmbientBed(false);
     }
-    this.sfxGain.gain.setTargetAtTime(this.muted ? 0.0001 : Math.max(0.0001, this.sfxVol * 0.82), now, 0.06);
+    this.sfxGain.gain.setTargetAtTime(this.muted ? 0.0001 : Math.max(0.0001, this.sfxVol * 0.32), now, 0.06);
     this.updateEqIndicator();
   },
 
@@ -908,16 +823,21 @@ const sound = {
     const dur = audioBuf.duration || (len / sr);
     const ch0 = audioBuf.getChannelData(0);
     let sumSq = 0;
+    let maxPeak = 0.01;
     const stride = Math.max(1, Math.floor(len / 48000));
     let count = 0;
     for (let i = 0; i < len; i += stride) {
       const s = ch0[i] || 0;
+      const a = Math.abs(s);
+      if (a > maxPeak) maxPeak = a;
       sumSq += s * s;
       count += 1;
     }
-    const rms = count > 0 ? Math.sqrt(sumSq / count) : 0.08;
-    // Auto-level hot -8 LUFS AI music exports down to warm -20.5 dBFS tea-house bed so voices stay crystal clear
-    const gainTrim = clamp(0.092 / Math.max(0.016, rms), 0.20, 1.30);
+    const rms = count > 0 ? Math.sqrt(sumSq / count) : 0.12;
+    // Target warm -23 dBFS idle bed (after bgmGain 0.312) and -31 dBFS ducked bed under -16.5 dBFS speech
+    const rawTrim = clamp(0.22 / Math.max(0.022, rms), 0.35, 1.75);
+    const peakCeilingTrim = 0.88 / Math.max(0.15, maxPeak * 0.52);
+    const gainTrim = clamp(Math.min(rawTrim, peakCeilingTrim), 0.32, 1.75);
 
     // Trim MP3 encoder leading/trailing silence for gapless looping
     const maxLeadScan = Math.min(len - 1, Math.floor(sr * 1.5));
@@ -1118,7 +1038,9 @@ const sound = {
         self._bgmFileStartedAt = now - (startOffset - entry.loopStart);
 
         src.start(now + 0.01, startOffset);
-        trkGain.gain.setTargetAtTime(entry.gainTrim, now + 0.01, isCrossfade ? 0.42 : 0.16);
+        if (self._bgmRevSend && self._bgmRevSend.gain) self._bgmRevSend.gain.setTargetAtTime(0.0001, now, 0.08);
+        const initDuck = self._briefDuckActive ? 0.45 : (self.voiceDucking ? 0.68 : 1.0);
+        trkGain.gain.setTargetAtTime(entry.gainTrim * initDuck, now + 0.01, isCrossfade ? 0.42 : 0.16);
         self.refreshMusicModalLabels();
       })
       .catch(function () {
@@ -2242,61 +2164,23 @@ const sound = {
   },
 
   syncAmbientBed: function (playImmediateAccent) {
-    if (!this.ctx || !this.ambientGain || typeof this.ctx.createBufferSource !== "function") return;
-    const shouldRun = Boolean(this.ambientEnabled && !this.muted);
-    if (!shouldRun) {
-      if (this._ambientBedSrc) {
-        try { this._ambientBedSrc.stop(); this._ambientBedSrc.disconnect(); } catch (e) {}
-        this._ambientBedSrc = null;
-      }
-      if (this._ambientKettleSrc) {
-        try { this._ambientKettleSrc.stop(); this._ambientKettleSrc.disconnect(); } catch (e) {}
-        this._ambientKettleSrc = null;
-      }
-      return;
+    if (this._ambientBedSrc) {
+      try { this._ambientBedSrc.stop(); this._ambientBedSrc.disconnect(); } catch (e) {}
+      this._ambientBedSrc = null;
     }
-    try {
-      const sr = this.ctx.sampleRate || 44100;
-      if (!this._ambientLoopBuf) {
-        const len = Math.max(1024, Math.floor(sr * 3.6));
-        const buf = this.ctx.createBuffer(1, len, sr);
-        const ch = buf.getChannelData(0);
-        let lp1 = 0, lp2 = 0;
-        for (let i = 0; i < len; i++) {
-          const u = i / len;
-          // Seamless crossfaded pink/brown breeze + soft simmering tea-kettle warmth
-          const w = Math.random() * 2 - 1;
-          lp1 = lp1 * 0.968 + w * 0.032;
-          lp2 = lp2 * 0.84 + w * 0.16;
-          const breezeMod = 0.68 + 0.32 * Math.sin(2 * Math.PI * u);
-          ch[i] = (lp1 * 0.85 * breezeMod + lp2 * 0.09);
-        }
-        this._ambientLoopBuf = buf;
-      }
-      if (!this._ambientBedSrc) {
-        const src = this.ctx.createBufferSource();
-        const lp = this.ctx.createBiquadFilter();
-        const g = this.ctx.createGain();
-        src.buffer = this._ambientLoopBuf;
-        src.loop = true;
-        lp.type = "lowpass";
-        lp.frequency.value = 620;
-        g.gain.value = 0.34;
-        src.connect(lp);
-        lp.connect(g);
-        g.connect(this.ambientGain);
-        src.start(this.ctx.currentTime);
-        this._ambientBedSrc = src;
-      }
-      if (playImmediateAccent) {
+    if (this._ambientKettleSrc) {
+      try { this._ambientKettleSrc.stop(); this._ambientKettleSrc.disconnect(); } catch (e) {}
+      this._ambientKettleSrc = null;
+    }
+    if (!this.ctx || this.muted || !this.ambientEnabled) return;
+    if (playImmediateAccent) {
+      try {
         const now = this.ctx.currentTime + 0.02;
-        const out = this.sfxGain || this.ambientGain;
-        // Audible mountain wind-chime (D6 - A5 - E6) + bamboo water drop confirmation
-        this.voiceBell(midiToFreq(86), now, 1.45, 0.055, out);
-        this.voiceBell(midiToFreq(81), now + 0.14, 1.35, 0.045, out);
-        this.voiceBell(midiToFreq(88), now + 0.30, 1.60, 0.040, out);
-      }
-    } catch (e) {}
+        const out = this.sfxGain || this.bgmGain;
+        this.voiceBell(midiToFreq(86), now, 1.25, 0.045, out);
+        this.voiceBell(midiToFreq(81), now + 0.14, 1.15, 0.038, out);
+      } catch (e) {}
+    }
   },
 
   previewTimbreChord: function (timbreKey) {
@@ -2603,25 +2487,18 @@ const sound = {
     if (this.muted || !this.ctx || !this.sfxGain) return;
     try {
       const now = this.ctx.currentTime;
-      const len = Math.floor(this.ctx.sampleRate * 0.055);
-      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8) * 0.18;
-      }
-      const src = this.ctx.createBufferSource();
-      src.buffer = buf;
-      const filt = this.ctx.createBiquadFilter();
-      filt.type = "bandpass";
-      filt.frequency.value = 1850;
-      filt.Q.value = 1.4;
+      const osc = this.ctx.createOscillator();
       const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.24, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-      src.connect(filt);
-      filt.connect(g);
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(165, now + 0.035);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.055, now + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+      osc.connect(g);
       g.connect(this.sfxGain);
-      src.start(now);
+      osc.start(now);
+      osc.stop(now + 0.045);
     } catch (e) {}
   },
   playRoleRevealFanfare: function (isWolf) {

@@ -630,6 +630,53 @@ def call_gemini_text_rest(api_key, model_id, prompt_text, json_mode=False, timeo
     return text, safe_model
 
 
+def build_bgm_manifest_payload():
+    bgm_dir = ROOT_DIR / "assets" / "bgm"
+    audio_exts = {".mp3", ".m4a", ".ogg", ".wav"}
+    files = []
+    if bgm_dir.is_dir():
+        for p in sorted(bgm_dir.iterdir()):
+            if p.is_file() and not p.name.startswith(".") and ".tmp" not in p.name and p.suffix.lower() in audio_exts:
+                files.append(f"assets/bgm/{p.name}")
+    if not files:
+        return {"version": 1, "hasGeneratedBgm": False, "files": [], "tracks": {}}
+
+    def pick(pattern):
+        rx = re.compile(pattern, re.I)
+        for rel in files:
+            stem = Path(rel).stem
+            if rx.search(stem):
+                return rel
+        return None
+
+    peace = pick(r"twilight|lobby|peace|tea|calm|qingming|茶|清茗|書院|晨|暮|靜") or pick(r"day|白|日|晝") or files[0]
+    day_t = pick(r"day|discussion|talk|品茗|白|日|晝") or peace
+    sheriff_t = pick(r"sheriff|elect|主茗|推舉") or day_t
+    night_t = pick(r"night|dark|moon|mist|夜|暗|霧|月") or pick(r"tension|suspense|vote|緊|懸|疑") or (files[1] if len(files) > 1 else peace)
+    vote_t = pick(r"vote|judge|trial|tension|投|決|審|緊") or night_t
+    mp_t = pick(r"matchpoint|climax|final_battle|賽點|決戰|高潮") or vote_t
+    fin_t = pick(r"finale|end|win|outro|clear|終|勝|圓滿|歸") or peace
+    payload = {
+        "version": 1,
+        "hasGeneratedBgm": True,
+        "files": files,
+        "tracks": {
+            "twilight": peace,
+            "day": day_t,
+            "sheriff": sheriff_t,
+            "night": night_t,
+            "vote": vote_t,
+            "matchpoint": mp_t,
+            "finale": fin_t,
+        },
+    }
+    try:
+        (bgm_dir / "manifest.json").write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    except OSError:
+        pass
+    return payload
+
+
 class SanhaoHandler(SimpleHTTPRequestHandler):
     _STREAM_CHUNK_BYTES = 16384
 
@@ -726,9 +773,14 @@ class SanhaoHandler(SimpleHTTPRequestHandler):
             return
         super().do_HEAD()
 
+
+
     def do_GET(self):
         clean_path = self.path.split("#", 1)[0]
         route = clean_path.split("?", 1)[0]
+        if route == "/assets/bgm/manifest.json":
+            self.send_json(200, build_bgm_manifest_payload())
+            return
         if route == "/api/tts/status":
             self.send_json(200, {
                 "ok": True,
@@ -830,7 +882,7 @@ class SanhaoHandler(SimpleHTTPRequestHandler):
 
         cache_ctl = (
             "no-cache"
-            if route == "/assets/models/manifest.json"
+            if route in ("/assets/models/manifest.json", "/assets/bgm/manifest.json")
             else (
                 "public, max-age=3600"
                 if route.startswith("/assets/")

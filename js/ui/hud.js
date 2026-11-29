@@ -1077,6 +1077,7 @@ function renderFourGBlessings() {
         qAtm.title = atmNow.desc;
         qAtm.className = "vq-atm-btn is-" + atmNow.id;
       }
+      syncDirectorEventBarClearance();
     }
   }
 }
@@ -1143,12 +1144,39 @@ function renderPkDuelBanner(liveCounts) {
   banner.setAttribute("aria-hidden", "false");
 }
 
+
+function syncDirectorEventBarClearance() {
+  const bar = el("directorEventChoiceBar");
+  const qDeck = el("virtueQuickDeck");
+  const deckOpen = Boolean(qDeck && !qDeck.classList.contains("hidden") && !qDeck.classList.contains("is-folded"));
+  if (typeof document !== "undefined" && document.body && document.body.classList) {
+    document.body.classList.toggle("virtue-deck-open", deckOpen);
+  }
+  if (!bar) return;
+  const viewW = (typeof window !== "undefined" && window.innerWidth) ? window.innerWidth : 1440;
+  const viewH = (typeof window !== "undefined" && window.innerHeight) ? window.innerHeight : 900;
+  if (bar.classList.contains("hidden") || viewW < 1024 || !qDeck || qDeck.classList.contains("hidden")) {
+    if (bar.style) bar.style.bottom = "";
+    return;
+  }
+  if (typeof qDeck.getBoundingClientRect === "function") {
+    const qRect = qDeck.getBoundingClientRect();
+    if (qRect && qRect.height > 0 && qRect.top > 0 && qRect.top <= viewH) {
+      const neededBottom = Math.max(58, Math.ceil(viewH - qRect.top) + 10);
+      if (bar.style) bar.style.bottom = neededBottom + "px";
+      return;
+    }
+  }
+  if (bar.style) bar.style.bottom = deckOpen ? "108px" : "58px";
+}
+
 function renderDirectorEventChoiceBar() {
   const bar = el("directorEventChoiceBar");
   if (!bar) return;
   if (typeof orchestrator === "undefined" || typeof orchestrator.canUseDirectorEventAction !== "function" || !orchestrator.canUseDirectorEventAction()) {
     bar.classList.add("hidden");
     bar.innerHTML = "";
+    syncDirectorEventBarClearance();
     return;
   }
   const ev = state.match.activeDirectorEvent;
@@ -1188,4 +1216,5 @@ function renderDirectorEventChoiceBar() {
     btnGroup.appendChild(btn);
   });
   bar.appendChild(btnGroup);
+  syncDirectorEventBarClearance();
 }

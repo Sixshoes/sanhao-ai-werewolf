@@ -603,10 +603,39 @@ function finalizeVoteRound(playerTargetId) {
       outSeat.elderShieldUsed = true;
       outSeat.voteDisabled = true;
       outSeat.claimedRole = "elder";
-      // Publicly proven Good Elder: immediately clear alive Good AIs' suspicion so they don't re-vote the Elder tomorrow!
+      // Publicly proven Good Elder: clear Good AIs' suspicion on Elder AND immediately expose any Fake Seer who gave this Elder a Wolf-Check (查殺)!
+      const exposedByElderIds = [];
+      (state.match.allSpeechEvents || []).forEach(function (ev) {
+        if (ev && !ev.isLastWord && ev.checkedWolfId === outSeat.id && ev.speakerId !== outSeat.id && exposedByElderIds.indexOf(ev.speakerId) === -1) {
+          exposedByElderIds.push(ev.speakerId);
+        }
+      });
       getAliveSeats().forEach(function (ai) {
         if (ai.id !== outSeat.id && ai.team === "good" && ai.suspicionMap) {
           ai.suspicionMap[outSeat.id] = 5;
+          exposedByElderIds.forEach(function (fid) {
+            if (fid !== ai.id) ai.suspicionMap[fid] = 100;
+          });
+        }
+      });
+      exposedByElderIds.forEach(function (fid) {
+        const fsObj = getSeat(fid);
+        if (!fsObj) return;
+        if (!state.match.detectedContradictions) state.match.detectedContradictions = [];
+        const reasonStr = fmtSeatNum(fid) + "號 自稱觀察員查殺 " + fmtSeatNum(outSeat.id) + "號，但 " + fmtSeatNum(outSeat.id) + "號 當眾亮牌證實為真清心長老，鐵證 " + fmtSeatNum(fid) + "號 是悍跳酸民狼！";
+        state.match.detectedContradictions.push({
+          day: state.match.day,
+          speakerId: fid,
+          code: "checked_proven_elder",
+          severity: 5,
+          isPublic: true,
+          label: "查殺真長老穿幫",
+          detail: reasonStr,
+          rebuttalText: "全場鐵邏輯抓爆！" + reasonStr
+        });
+        if (fsObj.alive) {
+          if (typeof spawnFx === "function") spawnFx(fid, "假查殺穿幫!", "#f43f5e", { scale: 1.25, durationMs: 2200 });
+          if (typeof setSeatEmotion === "function") setSeatEmotion(fid, "panic", 4400);
         }
       });
       if (outSeat.id === getPlayerId() && state.match.stats) {
@@ -2584,6 +2613,83 @@ function buildSheriffElectionCandidates() {
   return cands.sort(function (a, b) { return a.id - b.id; });
 }
 
+
+function parsePublicSeerCheckFromSpeechText(rawText, speakerId) {
+  const txt = String(rawText || "");
+  if (!txt || !/觀察員|明心|預言家/.test(txt)) return null;
+  const wolfMatch = txt.match(/(?:查出|查驗了?|查了|驗出|驗了|摸到|發給?)\s*0?(\d{1,2})\s*號[^。！？!?,，]{0,10}?(?:酸民狼|查殺|偏狼坑|是狼)/)
+    || txt.match(/0?(\d{1,2})\s*號\s*(?:是|為)?\s*(?:查殺|鐵狼|酸民狼)/);
+  if (wolfMatch) {
+    const tid = parseInt(wolfMatch[1], 10);
+    if (tid && tid !== speakerId) return { targetId: tid, isWolf: true };
+  }
+  const goodMatch = txt.match(/(?:查出|查驗了?|查了|驗過|驗了|摸到|發給?)\s*0?(\d{1,2})\s*號[^。！？!?,，]{0,10}?(?:金水|偏金水|是好人|清白好人)/)
+    || txt.match(/0?(\d{1,2})\s*號\s*(?:是|為)?\s*(?:金水|鐵金水)/);
+  if (goodMatch) {
+    const gid = parseInt(goodMatch[1], 10);
+    if (gid && gid !== speakerId) return { targetId: gid, isWolf: false };
+  }
+  return null;
+}
+
+function triggerInstantWolfCheckReaction(accuserSeat, targetId, phaseTag) {
+  if (!accuserSeat || !targetId || accuserSeat.id === targetId) return;
+  if (typeof state === "undefined" || !state.match || !state.match.started) return;
+  const targetSeat = typeof getSeat === "function" ? getSeat(targetId) : null;
+  if (!targetSeat || !targetSeat.alive) return;
+  const pidNow = typeof getPlayerId === "function" ? getPlayerId() : 1;
+
+  if (typeof spawnBeam === "function") {
+    spawnBeam(accuserSeat.id, targetId, "#f43f5e", "clash", 1100);
+  }
+  if (typeof spawnFx === "function") {
+    spawnFx(targetId, "遭發查殺!", "#f43f5e", { scale: 1.2, durationMs: 1850 });
+  }
+
+  if (targetId === pidNow) {
+    if (!state.match.todayEvents) state.match.todayEvents = { accusedYouId: null, fakeSeerId: null, toxicSlipId: null };
+    state.match.todayEvents.seerFramedYouId = accuserSeat.id;
+    state.match.todayEvents.accusedYouId = accuserSeat.id;
+    state.activeClash = { speakerId: accuserSeat.id, kind: "seer_wolf_on_you", inWolfPit: true, resolved: false };
+    if (typeof triggerShake === "function") triggerShake(260);
+    if (typeof triggerCutIn === "function") {
+      const accLbl = fmtSeatNum(accuserSeat.id) + "號 " + (accuserSeat.id === pidNow ? "你" : accuserSeat.name);
+      triggerCutIn(
+        "遭發查殺警報！",
+        accLbl + " 跳明心觀察員發你查殺！輪到你時務必正面反擊或亮出底牌拆穿！",
+        "rose",
+        2200
+      );
+    }
+    return;
+  }
+
+  // Alive AI target: immediate angry/shocked physical reaction + persona-voiced indignation bubble (100% role-agnostic = Zero Leak!)
+  if (typeof setSeatEmotion === "function") setSeatEmotion(targetId, "angry", 4500);
+  if (typeof nudgeSeat === "function") nudgeSeat(targetId, { scale: 1.15, vy: -5 });
+  if (typeof setSeatBubble === "function") {
+    if (targetSeat.voteDisabled) {
+      setSeatBubble(targetId, "我已亮清心長老牌！你查殺我直接聊爆鐵狼！", "accuse", 4600);
+      return;
+    }
+    const personaRebutMap = {
+      "阿松": "胡扯！老松最好是狼，等輪到我拆穿你！",
+      "阿朗": "等一下！亂發我查殺？等我開口電爆你！",
+      "星兒": "蛤？！你假觀察員亂指我查殺喔！",
+      "暖暖": "欸等等！怎麼亂發我查殺啦，你才是假的吧！",
+      "小澄": "這查殺時間線完全瞎編吧！等我發言反證！",
+      "小雲": "記下來了，敢亂發我查殺等著對帳！",
+      "阿竹": "荒唐！憑空捏造查殺，待小生輪次必破之！",
+      "晨晨": "欸不是吧！假跳亂查殺我？等下正面對決！",
+      "墨白": "荒謬絕倫！竟敢偽造查殺誣我清白！",
+      "晴嵐": "胡言亂語，敢發晴嵐假查殺，待會見真章！",
+      "柚子": "蛤？！你也太敢編了吧，亂發柚子查殺！"
+    };
+    const bubbleTxt = personaRebutMap[targetSeat.name] || "亂發我查殺？！等輪到我一定拆穿你！";
+    setSeatBubble(targetId, bubbleTxt, "accuse", 4500);
+  }
+}
+
 function buildSheriffCandidateLine(cand, priorSpeechesArg) {
   const snap = typeof createBlindMatchSnapshot === "function"
     ? createBlindMatchSnapshot(cand, { module: "sheriff_speech" })
@@ -2636,9 +2742,21 @@ function buildSheriffCandidateLine(cand, priorSpeechesArg) {
     ? self.checkedHistory[self.checkedHistory.length - 1]
     : null;
   const readSeat = snap ? snap.getSeat : getSeat;
-  const seerCheckTarget = lastChk ? readSeat(lastChk.targetId) : focusSeat;
+  const nonWolfStandPool = self.role === "wolf"
+    ? others.filter(function (s) { return s && !s.isWolfMate && (!priorSeerSpeech || s.id !== priorSeerSpeech.id); })
+    : others;
+  const wolfStandTarget = (self.role === "wolf" && nonWolfStandPool.length > 0)
+    ? nonWolfStandPool[Math.floor(_hashSheriffRoll(seed, self.id, 79) * nonWolfStandPool.length) % nonWolfStandPool.length]
+    : focusSeat;
+  const wolfStandIsWolfCheck = Boolean(
+    self.role === "wolf" &&
+    wolfStandTarget &&
+    _hashSheriffRoll(seed, self.id, 83) < (priorSeerSpeech ? 0.46 : 0.30)
+  );
+  const seerCheckTarget = lastChk ? readSeat(lastChk.targetId) : (self.role === "wolf" ? wolfStandTarget : focusSeat);
+  const checkIsWolf = lastChk ? Boolean(lastChk.isWolf) : wolfStandIsWolfCheck;
   const checkLbl = seerCheckTarget ? (seerCheckTarget.id + "號" + seerCheckTarget.name) : focus;
-  const checkVerdict = lastChk ? (lastChk.isWolf ? "偏狼坑" : "偏金水") : "偏金水";
+  const checkVerdict = checkIsWolf ? "偏狼坑" : "偏金水";
 
   // Select two distinct unchecked alive seats for authentic Dual Badge Flow (第一警徽流 → 第二警徽流)!
   const checkedIdSet = {};
@@ -2684,6 +2802,7 @@ function buildSheriffCandidateLine(cand, priorSpeechesArg) {
         tone: "clash",
         rivalId: priorSeerSpeech.id,
         checkTargetId: seerCheckTarget ? seerCheckTarget.id : null,
+        checkIsWolf: checkIsWolf,
         badgeFlow: badgeFlowObj,
         text: polishSheriffSpeechText("「等等！" + rLbl + " 你居然敢跟我對跳明心？！全場聽好，我才是真明心！昨晚查了 " + checkLbl + " 是" + checkVerdict + "，" + flowPhrase + "，敢跟我拍到底我就直接出你！」")
       };
@@ -2994,6 +3113,7 @@ function startSheriffElection(onDone) {
       m.sheriffVoteRecord = {
         day: m.day || 1,
         kind: "sheriff",
+        liveElection: true,
         candidateIds: [],
         withdrawnIds: [],
         seerClaimIds: [],
@@ -3080,6 +3200,7 @@ function startSheriffElection(onDone) {
       m.sheriffVoteRecord = {
         day: m.day || 1,
         kind: "sheriff",
+        liveElection: true,
         candidateIds: candIds,
         withdrawnIds: [],
         seerClaimIds: seerIdsAuto,
@@ -3688,7 +3809,34 @@ function advanceSheriffSpeechTurn() {
     } else {
       if (built.tone === "seer" || built.tone === "clash") {
         cand.claimedRole = "seer";
-        if (cand.role === "wolf") cand.fakeSeer = true;
+        const parsedStandChk = parsePublicSeerCheckFromSpeechText(finalText, cand.id);
+        const effTargetId = (parsedStandChk && parsedStandChk.targetId) || built.checkTargetId || null;
+        const effIsWolf = parsedStandChk ? Boolean(parsedStandChk.isWolf) : Boolean(built.checkIsWolf);
+        if (cand.role === "wolf") {
+          cand.fakeSeer = true;
+          if (!Array.isArray(cand.fakeCheckedIds)) cand.fakeCheckedIds = [];
+          if (effTargetId && cand.fakeCheckedIds.indexOf(effTargetId) === -1) cand.fakeCheckedIds.push(effTargetId);
+          if (!Array.isArray(cand.fakeSeerLedger)) cand.fakeSeerLedger = [];
+          if (effTargetId && !cand.fakeSeerLedger.some(function (x) { return x && x.day === (m.day || 1); })) {
+            cand.fakeSeerLedger.push({ day: m.day || 1, targetId: effTargetId, isWolf: effIsWolf });
+          }
+        }
+        if (!Array.isArray(m.allSpeechEvents)) m.allSpeechEvents = [];
+        m.allSpeechEvents.push({
+          day: m.day || 1,
+          isSheriffStand: true,
+          speakerId: cand.id,
+          speakerName: cand.name,
+          claimRole: "seer",
+          accuseId: null,
+          vouchId: null,
+          checkedWolfId: effIsWolf ? effTargetId : null,
+          checkedGoodId: (!effIsWolf && effTargetId) ? effTargetId : null,
+          rawText: finalText.replace(/^「|」$/g, "")
+        });
+        if (effIsWolf && effTargetId) {
+          triggerInstantWolfCheckReaction(cand, effTargetId, "sheriff");
+        }
         if (built.badgeFlow && built.badgeFlow.firstTargetId) {
           setSheriffBadgeFlow(cand.id, built.badgeFlow.firstTargetId, built.badgeFlow.secondTargetId, "election");
         }
@@ -3932,6 +4080,27 @@ function submitPlayerSheriffSpeech(rawText, explicitFlowArg, optsArg) {
   };
   ctx.spokenSpeeches.push(spObj);
   ctx.speeches.push(spObj);
+  if (!wantsWithdrawAfter && (tone === "seer" || tone === "clash")) {
+    const pSeatNow = getSeat(pid);
+    if (pSeatNow) pSeatNow.claimedRole = "seer";
+    const plChk = parsePublicSeerCheckFromSpeechText(cleanText, pid);
+    if (!Array.isArray(m.allSpeechEvents)) m.allSpeechEvents = [];
+    m.allSpeechEvents.push({
+      day: m.day || 1,
+      isSheriffStand: true,
+      speakerId: pid,
+      speakerName: "你",
+      claimRole: "seer",
+      accuseId: null,
+      vouchId: null,
+      checkedWolfId: (plChk && plChk.isWolf) ? plChk.targetId : null,
+      checkedGoodId: (plChk && !plChk.isWolf) ? plChk.targetId : null,
+      rawText: cleanText.replace(/^「|」$/g, "")
+    });
+    if (plChk && plChk.isWolf && plChk.targetId) {
+      triggerInstantWolfCheckReaction(pSeatNow || { id: pid, name: "你" }, plChk.targetId, "sheriff");
+    }
+  }
   if (tone === "clash" && priorSeer) {
     triggerSheriffDoubleSeerClashDrama(priorSeer, spObj, ctx);
   }
@@ -4050,6 +4219,28 @@ function finalizeSheriffElectionWinner(chosenCandId, opts) {
         ctx.speeches.push(spObj);
         if (built.tone === "seer" || built.tone === "clash") {
           c.claimedRole = "seer";
+          if (c.role === "wolf") {
+            c.fakeSeer = true;
+            if (!Array.isArray(c.fakeCheckedIds)) c.fakeCheckedIds = [];
+            if (built.checkTargetId && c.fakeCheckedIds.indexOf(built.checkTargetId) === -1) c.fakeCheckedIds.push(built.checkTargetId);
+            if (!Array.isArray(c.fakeSeerLedger)) c.fakeSeerLedger = [];
+            if (built.checkTargetId && !c.fakeSeerLedger.some(function (x) { return x && x.day === (m.day || 1); })) {
+              c.fakeSeerLedger.push({ day: m.day || 1, targetId: built.checkTargetId, isWolf: Boolean(built.checkIsWolf) });
+            }
+          }
+          if (!Array.isArray(m.allSpeechEvents)) m.allSpeechEvents = [];
+          m.allSpeechEvents.push({
+            day: m.day || 1,
+            isSheriffStand: true,
+            speakerId: c.id,
+            speakerName: c.name,
+            claimRole: "seer",
+            accuseId: null,
+            vouchId: null,
+            checkedWolfId: built.checkIsWolf ? built.checkTargetId : null,
+            checkedGoodId: (!built.checkIsWolf && built.checkTargetId) ? built.checkTargetId : null,
+            rawText: String(built.text || "").replace(/^「|」$/g, "")
+          });
           if (built.badgeFlow && built.badgeFlow.firstTargetId) {
             setSheriffBadgeFlow(c.id, built.badgeFlow.firstTargetId, built.badgeFlow.secondTargetId, "election");
           }
@@ -4191,6 +4382,7 @@ function finalizeSheriffElectionWinner(chosenCandId, opts) {
   m.sheriffVoteRecord = {
     day: m.day || 1,
     kind: "sheriff",
+    liveElection: true,
     candidateIds: cands.map(function (c) { return c.id; }),
     withdrawnIds: Array.isArray(ctx.withdrawnIds) ? ctx.withdrawnIds.slice() : [],
     seerClaimIds: seerClaimIds,
@@ -4408,6 +4600,9 @@ function resolveSheriffElectionAction(actionOrVoteId) {
     ctx.speeches = (ctx.speeches || []).filter(function (sp) { return sp.id !== pid; });
     ctx.spokenSpeeches = (ctx.spokenSpeeches || []).filter(function (sp) { return sp.id !== pid; });
     if (m.sheriffBadgeFlowsBySeat) delete m.sheriffBadgeFlowsBySeat[pid];
+    if (Array.isArray(m.allSpeechEvents)) {
+      m.allSpeechEvents = m.allSpeechEvents.filter(function (ev) { return !(ev && ev.isSheriffStand && ev.speakerId === pid); });
+    }
     if (!Array.isArray(ctx.withdrawnIds)) ctx.withdrawnIds = [];
     if (ctx.withdrawnIds.indexOf(pid) === -1) ctx.withdrawnIds.push(pid);
     if (!Array.isArray(ctx.dramaEvents)) ctx.dramaEvents = [];

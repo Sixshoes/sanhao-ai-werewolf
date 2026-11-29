@@ -824,6 +824,7 @@ function _buildDryRunHeuristicSpeech(seat) {
     : null;
   const drySeat = Object.assign({}, seat, {
     fakeCheckedIds: Array.isArray(seat.fakeCheckedIds) ? seat.fakeCheckedIds.slice() : [],
+    fakeSeerLedger: Array.isArray(seat.fakeSeerLedger) ? seat.fakeSeerLedger.map(function (x) { return Object.assign({}, x); }) : [],
     suspicionMap: Object.assign({}, seat.suspicionMap || {})
   });
   const res = buildHeuristicAiSpeech(drySeat);
@@ -844,6 +845,9 @@ function _buildDryRunHeuristicSpeech(seat) {
     fakeCheckedIdsAdded: drySeat.fakeCheckedIds.filter(function (id) {
       return !Array.isArray(seat.fakeCheckedIds) || seat.fakeCheckedIds.indexOf(id) === -1;
     }),
+    fakeSeerLedgerAdded: (drySeat.fakeSeerLedger || []).filter(function (entry) {
+      return !Array.isArray(seat.fakeSeerLedger) || !seat.fakeSeerLedger.some(function (o) { return o && o.day === entry.day && o.targetId === entry.targetId; });
+    }),
     deferredBadgeFlow: (newBf && newBf !== oldBf) ? newBf : null
   };
   if (res) res._deferredSeatPatch = patch;
@@ -863,6 +867,14 @@ function _commitDeferredSeatPatch(speaker, generated) {
       if (!Array.isArray(speaker.fakeCheckedIds)) speaker.fakeCheckedIds = [];
       patch.fakeCheckedIdsAdded.forEach(function (id) {
         if (speaker.fakeCheckedIds.indexOf(id) === -1) speaker.fakeCheckedIds.push(id);
+      });
+    }
+    if (Array.isArray(patch.fakeSeerLedgerAdded) && patch.fakeSeerLedgerAdded.length) {
+      if (!Array.isArray(speaker.fakeSeerLedger)) speaker.fakeSeerLedger = [];
+      patch.fakeSeerLedgerAdded.forEach(function (entry) {
+        if (!speaker.fakeSeerLedger.some(function (o) { return o && o.day === entry.day; })) {
+          speaker.fakeSeerLedger.push(Object.assign({}, entry));
+        }
       });
     }
     if (patch.deferredBadgeFlow && typeof setSheriffBadgeFlow === "function") {
@@ -1323,8 +1335,18 @@ async function executeAiTurnSpeech(speaker) {
       }
     });
   }
+  if (aiEvObj.claimRole === "seer" && !aiEvObj.checkedWolfId && !aiEvObj.checkedGoodId && typeof parsePublicSeerCheckFromSpeechText === "function") {
+    const parsedAiChk = parsePublicSeerCheckFromSpeechText(aiEvObj.rawText, speaker.id);
+    if (parsedAiChk && parsedAiChk.targetId) {
+      if (parsedAiChk.isWolf) aiEvObj.checkedWolfId = parsedAiChk.targetId;
+      else aiEvObj.checkedGoodId = parsedAiChk.targetId;
+    }
+  }
   state.match.daySpeechEvents.push(aiEvObj);
   state.match.allSpeechEvents.push(aiEvObj);
+  if (aiEvObj.checkedWolfId && typeof triggerInstantWolfCheckReaction === "function") {
+    triggerInstantWolfCheckReaction(speaker, aiEvObj.checkedWolfId, "day");
+  }
 
   const contra = typeof detectSpeechContradictions === "function" ? detectSpeechContradictions(speaker, aiEvObj) : null;
   state.match.activeSpeechContra = contra ? { speakerId: speaker.id, contra: contra } : null;

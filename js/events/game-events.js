@@ -107,6 +107,7 @@ function resetMatchToLobby() {
       el("btnToggleVirtueDeck").setAttribute("aria-expanded", "false");
       el("btnToggleVirtueDeck").textContent = "四給道具 (4)";
     }
+    if (typeof syncDirectorEventBarClearance === "function") syncDirectorEventBarClearance();
   }
   state.listenPitCollapsed = true;
   state._listenPitDefaultApplied = true;
@@ -1329,6 +1330,10 @@ function bindNightVoteAndFourGEvents() {
       const usedNow = (state.match && state.match.fourGivingsUsed) || {};
       const remCnt = ["confidence", "joy", "hope", "convenience"].filter(function (k) { return !usedNow[k]; }).length;
       foldBtn.textContent = folded ? ("四給道具 (" + remCnt + ")") : "收合道具";
+      if (typeof syncDirectorEventBarClearance === "function") {
+        syncDirectorEventBarClearance();
+        if (typeof requestAnimationFrame === "function") requestAnimationFrame(syncDirectorEventBarClearance);
+      }
       if (typeof sound !== "undefined" && typeof sound.tone === "function") {
         sound.tone(folded ? 430 : 540, 0.05, "triangle", 0.035, 0);
       }
@@ -1517,4 +1522,10 @@ function bindGameEvents() {
   bindIntelAndDetectiveEvents();
   bindSpeechInputEvents();
   bindNightVoteAndFourGEvents();
+}
+
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  window.addEventListener("resize", function () {
+    if (typeof syncDirectorEventBarClearance === "function") syncDirectorEventBarClearance();
+  });
 }

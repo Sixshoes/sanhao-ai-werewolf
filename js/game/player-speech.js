@@ -2398,7 +2398,24 @@ function preparePlayerSpeechPanel() {
         text: "先把話講明，我一路替好人整理節奏、絕對不在狼坑裡！反觀 " + pushLbl + (pushClue ? ("，" + pushClue) : "") + " 一直避重就輕不敢正面表態，我今天票就掛在 " + pushSeat.id + "號，好人跟我一起把這個破綻位出掉！"
       });
     }
-  } else if (evToday.fakeSeerId && getSeat(evToday.fakeSeerId) && getSeat(evToday.fakeSeerId).alive) {
+  } else if (evToday.seerFramedYouId && getSeat(evToday.seerFramedYouId) && getSeat(evToday.seerFramedYouId).alive) {
+    const framer = getSeat(evToday.seerFramedYouId);
+    const frRoleDef = typeof getSeatRoleDef === "function" ? getSeatRoleDef(player) : ROLE_DEFS[player.role];
+    const isGodPlayer = player.team === "good" && (player.role !== "villager" || player.isElder);
+    cards.push({
+      tgKind: "deeds",
+      tgTag: "反擊假查殺",
+      exclusiveGroup: "opening_stance",
+      label: "強勢反擊 " + fmtSeatNum(framer.id) + "號" + framer.name + " 捏造假查殺",
+      draftPatch: {
+        claimRole: isGodPlayer ? (player.isElder ? "elder" : player.role) : null,
+        wolfIds: [framer.id]
+      },
+      text: isGodPlayer
+        ? ("慢著！" + fmtSeatNum(framer.id) + "號" + framer.name + " 竟然冒充明心觀察員發我查殺？！我直接亮出【" + (frRoleDef ? frRoleDef.name : "好人神職") + "】底牌自證清白，他敢憑空捏造查殺直接坐實 " + framer.id + "號 百分之百是悍跳酸民狼，這輪全場集中把 " + framer.id + "號 投出去！")
+        : ("慢著！" + fmtSeatNum(framer.id) + "號" + framer.name + " 竟然冒充明心觀察員亂發我查殺？！我自己最清楚我是純粹的好人夥伴，他連查驗都能睜眼說瞎話，直接證明 " + framer.id + "號 就是悍跳酸民狼，請好人跟我一起反投 " + framer.id + "號！")
+    });
+    } else if (evToday.fakeSeerId && getSeat(evToday.fakeSeerId) && getSeat(evToday.fakeSeerId).alive) {
     const fs = getSeat(evToday.fakeSeerId);
     cards.push({
       tgKind: "deeds",
@@ -2731,8 +2748,29 @@ function submitPlayerSpeech() {
     verbatimAnchorsByTarget: verbatimAnchorsByTarget,
     rawText: text
   };
+  if (plEvObj.claimRole === "seer" && !plEvObj.checkedWolfId && !plEvObj.checkedGoodId && typeof parsePublicSeerCheckFromSpeechText === "function") {
+    const parsedPlChk = parsePublicSeerCheckFromSpeechText(plEvObj.rawText, pid);
+    if (parsedPlChk && parsedPlChk.targetId) {
+      if (parsedPlChk.isWolf) plEvObj.checkedWolfId = parsedPlChk.targetId;
+      else plEvObj.checkedGoodId = parsedPlChk.targetId;
+    }
+  }
   state.match.daySpeechEvents.push(plEvObj);
   state.match.allSpeechEvents.push(plEvObj);
+  if (plEvObj.checkedWolfId && typeof triggerInstantWolfCheckReaction === "function") {
+    triggerInstantWolfCheckReaction(player, plEvObj.checkedWolfId, "day");
+  }
+  if (plEvObj.claimRole === "seer" && typeof computePublicExposedFakeSeers === "function" && typeof createBlindMatchSnapshot === "function") {
+    const pubSnapPl = createBlindMatchSnapshot(null, { module: "player_seer_blowup_check" });
+    const expPl = computePublicExposedFakeSeers(pubSnapPl);
+    if (expPl && expPl.byId && expPl.byId[pid]) {
+      (state.match.seats || []).forEach(function (ai) {
+        if (ai && ai.alive && ai.id !== pid && ai.team === "good" && ai.suspicionMap) {
+          ai.suspicionMap[pid] = 100;
+        }
+      });
+    }
+  }
 
   // Commit player's daytime Badge Flow declaration (explicit picker OR parsed from speech text!)
   if (typeof setSheriffBadgeFlow === "function") {

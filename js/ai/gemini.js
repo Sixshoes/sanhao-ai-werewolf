@@ -1484,7 +1484,7 @@ function buildBlindGeminiSpeechPrompt(speaker, fallbackMeta) {
     const roundBlocks = [];
     const startDay = Math.max(1, day - 2);
     for (let d = startDay; d < day; d++) {
-      const dSpeeches = publicLogs.filter(function (l) { return l.day === d && (l.kind === "speech" || (l.kind === "system" && /遺言/.test(l.title || ""))); });
+      const dSpeeches = publicLogs.filter(function (l) { return l.day === d && (l.kind === "speech" || l.kind === "blessing" || (l.kind === "system" && /遺言|警上發言/.test(l.title || ""))); });
       const dVotes = voteHist.filter(function (vh) { return vh.day === d; });
       const spText = dSpeeches.length > 0
         ? dSpeeches.map(function (l) {
@@ -1687,8 +1687,30 @@ function buildBlindGeminiSpeechPrompt(speaker, fallbackMeta) {
   const tacticalSkeletonNote = skeletonParts.length
     ? ("【本輪純邏輯立場骨架（嚴禁套版，請完全以自己的角色口吻與真實對話脈絡即興發揮）】：\n- " + skeletonParts.join("；") + "。\n")
     : "【本輪純邏輯立場骨架】：場上線索尚淺，請依自身性格自然聽牌、點評前面剛發言的人，絕不照背制式台詞。\n";
+  const allEvsGem = (snap && Array.isArray(snap.allSpeechEvents)) ? snap.allSpeechEvents : [];
+  const aliveWolfCheckOnMeGem = allEvsGem.slice().reverse().find(function (ev) {
+    if (!ev || ev.isLastWord || ev.checkedWolfId !== self.id || ev.speakerId === self.id) return false;
+    const accS = readSeat(ev.speakerId);
+    return Boolean(accS && accS.alive);
+  }) || null;
+  const exposedFakeGemList = (slotCtx && Array.isArray(slotCtx.exposedFakeSeers))
+    ? slotCtx.exposedFakeSeers.filter(function (ef) { return ef && ef.id !== self.id && ef.seat && ef.seat.alive; })
+    : [];
+  const wolfCheckRebutDirective = aliveWolfCheckOnMeGem
+    ? ("- 【生死查殺反擊鐵律】：場上在席的 " + aliveWolfCheckOnMeGem.speakerId + "號 公開自稱觀察員發你「查殺」（指認你是酸民狼）！你本輪第一句話【必須】直接點名 " + aliveWolfCheckOnMeGem.speakerId + "號 強勢反駁（" + (self.isElder && self.elderShieldUsed ? "你已是全場親眼見證翻牌免離席的真清心長老，他查殺真長老百分之百坐實他是悍跳鐵狼！" : (self.team === "good" ? "你是好人陣營，他亂發你查殺代表他百分之百是冒牌觀察員鐵狼！" : "務必強硬反咬他假跳栽贓！")) + "），嚴禁當作沒發生過，且 JSON accuseId 必須優先填 " + aliveWolfCheckOnMeGem.speakerId + "！\n")
+    : "";
+  const exposedFakeDirective = (self.team === "good" && exposedFakeGemList.length > 0)
+    ? ("- 【全場鐵邏輯抓爆警報（最優先定調）】：" + exposedFakeGemList.map(function (ef) { return ef.reason; }).join("；") + "！身為好人陣營，你本輪【必須】直接點破此鐵狼破綻並號召全場集中公投 " + exposedFakeGemList[0].id + "號，絕不可放過真鐵狼去亂推其他好人！\n")
+    : "";
+  const lockedSeerTargetDirective = (lockedClaim === "seer" && fallbackMeta && (fallbackMeta.checkedWolfId || fallbackMeta.checkedGoodId))
+    ? ("- 【觀察員報驗一致性鐵律】：你本輪報出的查驗結果固定為「" + (fallbackMeta.checkedWolfId ? (fallbackMeta.checkedWolfId + "號是查殺（酸民狼）") : (fallbackMeta.checkedGoodId + "號是金水（好人）")) + "」，台詞內必須明確講出同一位座號與同一結論，嚴禁同一天改口多報第二筆查驗！\n")
+    : "";
+
   const lockedDirective =
     "【本輪最高鎖定規則（絕對禁止違背或編造）】\n" +
+    wolfCheckRebutDirective +
+    exposedFakeDirective +
+    lockedSeerTargetDirective +
     "- 亮牌權限：" + (lockedClaimRoleDef
       ? ("你本輪【必須且僅能】以「" + lockedClaimRoleDef + "」身分發言（JSON claimRole 固定填 \"" + lockedClaim + "\"）；絕不可改跳別的職能，也不可捏造未發生的查驗／救援。")
       : ("你本輪【嚴禁】自稱或冒充任何神職（禁止說自己是觀察員／奉茶師／糾察長／守衛／長老，也禁止說昨晚驗人／救人／守人；JSON claimRole 必須填 null）！")) + "\n" +
