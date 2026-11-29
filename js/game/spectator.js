@@ -587,13 +587,13 @@ function renderSpectatorGuessPanel() {
   const titleWrap = document.createElement("div");
   titleWrap.className = "flex items-center gap-1.5 min-w-0";
   const badge = document.createElement("span");
-  badge.className = "text-[11px] font-bold tracking-wider truncate " + (mode === "god_hunt" ? "text-amber-300" : "text-emerald-300");
+  badge.className = "text-[13px] font-bold tracking-wider truncate " + (mode === "god_hunt" ? "text-amber-300" : "text-emerald-300");
   const wNeed = (state.match && state.match.seats)
     ? Math.max(1, state.match.seats.filter(function (s) { return s.role === "wolf"; }).length)
     : (typeof getInitialWolfCount === "function" ? getInitialWolfCount() : 2);
   badge.textContent = mode === "god_hunt" ? "席外獵神挑戰・揪出真神職" : ("席外猜狼挑戰・鎖定 " + wNeed + " 名酸民狼");
   const progress = document.createElement("span");
-  progress.className = "text-[10px] text-slate-400 shrink-0";
+  progress.className = "text-[13px] text-slate-400 shrink-0";
   if (mode === "wolf_hunt") {
     progress.textContent = "已選 " + g.wolfIds.length + "/" + wNeed;
   } else {
@@ -612,7 +612,7 @@ function renderSpectatorGuessPanel() {
   const ffBtn = document.createElement("button");
   ffBtn.type = "button";
   ffBtn.setAttribute("data-spec-ff", "1");
-  ffBtn.className = (ffActive ? "cta-celadon" : "cta-ink") + " text-[10px] px-2 py-0.5 shrink-0";
+  ffBtn.className = (ffActive ? "cta-celadon" : "cta-ink") + " text-[13px] px-2 py-0.5 shrink-0";
   ffBtn.textContent = ffActive ? "2×快進:開" : "2×快進";
   ffBtn.title = "觀戰時加速推進 AI 發言與開票節奏";
   ffBtn.addEventListener("click", function () { toggleSpectatorFastForward(); });
@@ -621,7 +621,7 @@ function renderSpectatorGuessPanel() {
   const gvBtn = document.createElement("button");
   gvBtn.id = "btnEnableSpectatorGodView";
   gvBtn.type = "button";
-  gvBtn.className = (g.godViewUnlocked ? "cta-celadon" : "cta-ink") + " text-[10px] px-2 py-0.5 shrink-0";
+  gvBtn.className = (g.godViewUnlocked ? "cta-celadon" : "cta-ink") + " text-[13px] px-2 py-0.5 shrink-0";
   gvBtn.textContent = g.godViewUnlocked ? "上帝視角:開" : "開上帝視角";
   gvBtn.title = "放棄押注加分，直接觀看全員底牌與即時 AI 懷疑熱度";
   gvBtn.addEventListener("click", function () { enableSpectatorGodView(); });
@@ -629,19 +629,19 @@ function renderSpectatorGuessPanel() {
 
   if (g.godViewUnlocked) {
     const gvPill = document.createElement("span");
-    gvPill.className = "text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/45 shrink-0";
+    gvPill.className = "text-[13px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/45 shrink-0";
     gvPill.textContent = "已棄押注透視中";
     actionsWrap.appendChild(gvPill);
   } else if (g.locked) {
     const lockedPill = document.createElement("span");
-    lockedPill.className = "text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 shrink-0";
+    lockedPill.className = "text-[13px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 shrink-0";
     lockedPill.textContent = "第" + (g.lockedAtDay || 1) + "輪已鎖定 (+8分)";
     actionsWrap.appendChild(lockedPill);
   } else {
     const lockBtn = document.createElement("button");
     lockBtn.id = "btnLockSpectatorGuess";
     lockBtn.type = "button";
-    lockBtn.className = "cta-brass text-[10px] px-2.5 py-0.5 shrink-0";
+    lockBtn.className = "cta-brass text-[13px] px-2.5 py-0.5 shrink-0";
     lockBtn.textContent = "鎖定押注 (+8分)";
     lockBtn.addEventListener("click", function () { lockSpectatorGuess(); });
     actionsWrap.appendChild(lockBtn);
@@ -661,7 +661,7 @@ function renderSpectatorGuessPanel() {
         const ts = getSeat(parseInt(k, 10));
         return ts && ts.alive && ts.id !== st.id;
       }).sort(function (a, b) { return (st.suspicionMap[b] || 0) - (st.suspicionMap[a] || 0); })[0];
-      pill.className = "text-[10px] px-2 py-0.5 rounded border font-bold " +
+      pill.className = "text-[13px] px-2 py-0.5 rounded border font-bold " +
         (st.role === "wolf" ? "bg-rose-500/20 border-rose-400/50 text-rose-100" : "bg-emerald-500/15 border-emerald-400/40 text-emerald-100") +
         (st.alive ? "" : " opacity-55");
       pill.textContent = fmtSeatNum(st.id) + st.name + "〔" + rName + "〕" + (st.alive && topTarget ? ("→疑" + fmtSeatNum(topTarget)) : (!st.alive ? "(離)" : ""));
@@ -762,10 +762,10 @@ function renderGameOverGuessSummary() {
     const headerGv = document.createElement("div");
     headerGv.className = "flex items-center justify-between gap-2";
     const tGv = document.createElement("span");
-    tGv.className = "font-serif-craft text-xs font-bold text-sky-300";
+    tGv.className = "font-serif-craft text-[13px] font-bold text-sky-300";
     tGv.textContent = "本局已切換上帝視角觀戰（放棄席外押注加分）";
     const sGv = document.createElement("span");
-    sGv.className = "text-[11px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300";
+    sGv.className = "text-[13px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300";
     sGv.textContent = "評級 +0 分";
     headerGv.appendChild(tGv);
     headerGv.appendChild(sGv);
@@ -777,11 +777,11 @@ function renderGameOverGuessSummary() {
   header.className = "flex items-center justify-between gap-2";
 
   const titleEl = document.createElement("span");
-  titleEl.className = "font-serif-craft text-xs font-bold " + (ev.perfect ? "text-amber-300" : (ev.hits > 0 ? "text-emerald-300" : "text-slate-300"));
+  titleEl.className = "font-serif-craft text-[13px] font-bold " + (ev.perfect ? "text-amber-300" : (ev.hits > 0 ? "text-emerald-300" : "text-slate-300"));
   titleEl.textContent = ev.title;
 
   const scoreBadge = document.createElement("span");
-  scoreBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded " + (ev.bonusPts > 0 ? "bg-amber-500/20 text-amber-200 border border-amber-400/40" : "bg-slate-800 text-slate-400");
+  scoreBadge.className = "text-[13px] font-bold px-2 py-0.5 rounded " + (ev.bonusPts > 0 ? "bg-amber-500/20 text-amber-200 border border-amber-400/40" : "bg-slate-800 text-slate-400");
   scoreBadge.textContent = "評級 +" + ev.bonusPts + " 分" + (ev.lockedEarly ? " (含早期鎖定)" : "");
 
   header.appendChild(titleEl);
@@ -792,16 +792,16 @@ function renderGameOverGuessSummary() {
   list.className = "grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-left";
   ev.details.forEach(function (d) {
     const item = document.createElement("div");
-    item.className = "rounded px-2 py-1 text-[11px] border flex items-center justify-between gap-1.5 " + (
+    item.className = "rounded px-2 py-1 text-[13px] border flex items-center justify-between gap-1.5 " + (
       d.hit
         ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-100"
-        : "bg-slate-950/85 border-slate-800 text-slate-300"
+        : "bg-slate-900/75 border-slate-700 text-slate-200"
     );
     const left = document.createElement("span");
     left.className = "truncate font-bold";
     left.textContent = (d.label ? (d.label + "：") : "") + d.seatLabel;
     const right = document.createElement("span");
-    right.className = "text-[10px] shrink-0 " + (d.hit ? "text-emerald-300 font-bold" : "text-rose-200");
+    right.className = "text-[13px] shrink-0 " + (d.hit ? "text-emerald-300 font-bold" : "text-rose-200");
     right.textContent = d.statusText;
     item.appendChild(left);
     item.appendChild(right);
@@ -811,7 +811,7 @@ function renderGameOverGuessSummary() {
 
   if (ev.summaryLine && !ev.perfect) {
     const foot = document.createElement("div");
-    foot.className = "text-[10.5px] text-amber-200 text-left";
+    foot.className = "text-[13px] text-amber-200 text-left";
     foot.textContent = ev.summaryLine;
     box.appendChild(foot);
   }

@@ -947,7 +947,7 @@ const voice = {
       if (nextBtn && (phNow === "DAY_SPEECH" || phNow === "LAST_WORDS_SPEECH") && !nextBtn.classList.contains("hidden")) {
         nextBtn.className = (!isTypingNow && !active && !this.paused)
           ? "cta-cinnabar py-1.5 px-4 text-[15px] shrink-0 inline-flex items-center"
-          : "cta-ink py-1.5 px-3 text-xs shrink-0 inline-flex items-center";
+          : "cta-ink py-1.5 px-3 text-[13px] shrink-0 inline-flex items-center";
       }
     }
   },

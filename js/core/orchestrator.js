@@ -607,15 +607,15 @@ const orchestrator = {
           if (!box) return;
           const llmLbl = typeof getActiveLlmLabel === "function" ? getActiveLlmLabel() : "Gemini";
           const cards = [
-            { tag: "清茗上帝視角・勝負轉折", body: cleanStr(obj.turnPoint), cls: "border-amber-400/40 bg-amber-950/20 text-amber-100" },
-            { tag: "三好四給・實戰評語", body: cleanStr(obj.threeGoodReview), cls: "border-emerald-400/40 bg-emerald-950/20 text-emerald-100" },
-            { tag: "下一局進階策略", body: cleanStr(obj.nextTip), cls: "border-sky-400/40 bg-sky-950/20 text-sky-100" }
+            { tag: "清茗上帝視角・勝負轉折", body: cleanStr(obj.turnPoint), cls: "gameover-coach-card is-gold border-amber-400/40 bg-amber-500/15 text-amber-100" },
+            { tag: "三好四給・實戰評語", body: cleanStr(obj.threeGoodReview), cls: "gameover-coach-card is-jade border-emerald-400/40 bg-emerald-500/15 text-emerald-100" },
+            { tag: "下一局進階策略", body: cleanStr(obj.nextTip), cls: "gameover-coach-card is-sky border-sky-400/40 bg-sky-500/20 text-sky-100" }
           ];
-          box.innerHTML = '<div class="text-[11px] font-bold text-amber-300/90 mb-1.5 flex items-center justify-between"><span>' + escapeHtml(llmLbl) + ' 即時上帝視角覆盤</span></div>' +
+          box.innerHTML = '<div class="text-[13px] font-bold text-amber-300 mb-1.5 flex items-center justify-between"><span>' + escapeHtml(llmLbl) + ' 即時上帝視角覆盤</span></div>' +
             cards.map(function (c) {
               return '<div class="rounded-lg border px-2.5 py-2 mb-1.5 ' + c.cls + '">' +
-                '<div class="text-[11px] font-black mb-0.5">' + escapeHtml(c.tag) + '</div>' +
-                '<div class="text-xs leading-relaxed opacity-95">' + escapeHtml(c.body) + '</div></div>';
+                '<div class="text-[13px] font-black mb-0.5">' + escapeHtml(c.tag) + '</div>' +
+                '<div class="text-[13px] leading-relaxed">' + escapeHtml(c.body) + '</div></div>';
             }).join("");
           selfOrch.stats.geminiHits += 1;
           selfOrch.recordTrace({

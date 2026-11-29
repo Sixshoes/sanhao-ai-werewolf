@@ -163,7 +163,29 @@ function renderTableMatrixIntoBody(opts) {
     card.innerHTML =
       '<div class="flex items-center justify-between gap-1.5">' +
       '<div class="flex items-center gap-1.5 min-w-0">' +
-      '<span class="inline-flex items-center justify-center w-5 h-5 text-[13px] font-black shrink-0" style="background:' + escapeHtml(s.color || "#64748b") + ';color:#0f172a;">' + num + '</span>' +
+      (function () {
+        const hex = String(s.color || "#64748b").replace("#", "");
+        let fg = "#ffffff";
+        let bgCss = escapeHtml(s.color || "#475569");
+        if (/^[0-9a-fA-F]{6}$/.test(hex)) {
+          const rgb = [0, 2, 4].map(function (idx) { return parseInt(hex.slice(idx, idx + 2), 16); });
+          const lin = rgb.map(function (v) {
+            const c = v / 255;
+            return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+          });
+          const lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+          if (lum >= 0.21) {
+            fg = "#120c07";
+          } else {
+            fg = "#ffffff";
+            if (lum > 0.145) {
+              const drgb = rgb.map(function (v) { return Math.max(0, Math.round(v * 0.82)); });
+              bgCss = "rgb(" + drgb.join(",") + ")";
+            }
+          }
+        }
+        return '<span class="inline-flex items-center justify-center w-5 h-5 text-[13px] font-black shrink-0" style="background:' + bgCss + ';color:' + fg + ';">' + num + '</span>';
+      })() +
       '<span class="font-black text-amber-100 truncate">' + (isSh ? "[警] " : "") + escapeHtml(s.id === pid ? "你" : s.name) + (!s.alive ? "（離席）" : "") + '</span>' +
       '</div>' +
       '<div class="flex items-center gap-1 shrink-0">' +

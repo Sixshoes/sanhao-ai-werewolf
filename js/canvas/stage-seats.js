@@ -378,13 +378,33 @@ function drawStageSeats(ctx, f, coords) {
       ctx.fillStyle = "#ffffff";
       ctx.fillText(rPillText, sx, rPillY + rPillH * 0.53);
     } else if (state.match.started && s.alive && s.id !== getPlayerId() && (state.match.microPulseRevealed || s.sweatExposed)) {
+      const mText = "心虛 " + s.microPulse + "%";
       ctx.font = "900 " + Math.round(13 * dpr) + "px 'Noto Sans TC', sans-serif";
-      ctx.fillStyle = s.microPulse >= 60 ? (daylight ? "#be123c" : "#fda4af") : (daylight ? "#047857" : "#6ee7b7");
-      ctx.fillText("心虛 " + s.microPulse + "%", sx, sy - drawR - 11 * dpr);
+      const mW = Math.max(64 * dpr, ctx.measureText(mText).width + 14 * dpr);
+      const mH = 20 * dpr;
+      const mY = sy - drawR - mH - 5 * dpr;
+      drawRoundedRect(ctx, sx - mW * 0.5, mY, mW, mH, 7 * dpr);
+      ctx.fillStyle = s.microPulse >= 60 ? (daylight ? "rgba(255, 241, 242, 0.96)" : "rgba(44, 14, 20, 0.92)") : (daylight ? "rgba(236, 253, 245, 0.96)" : "rgba(12, 36, 28, 0.92)");
+      ctx.fill();
+      ctx.lineWidth = 1.2 * dpr;
+      ctx.strokeStyle = s.microPulse >= 60 ? (daylight ? "#be123c" : "#fb7185") : (daylight ? "#047857" : "#34d399");
+      ctx.stroke();
+      ctx.fillStyle = s.microPulse >= 60 ? (daylight ? "#881337" : "#ffe4e6") : (daylight ? "#064e3b" : "#d1fae5");
+      ctx.fillText(mText, sx, mY + mH * 0.53);
     } else if (s.claimedRole && ROLE_DEFS[s.claimedRole] && s.alive) {
+      const cText = "跳" + ROLE_DEFS[s.claimedRole].name;
       ctx.font = "900 " + Math.round(13 * dpr) + "px 'Noto Sans TC', sans-serif";
-      ctx.fillStyle = daylight ? "#b45309" : "#fde68a";
-      ctx.fillText("跳" + ROLE_DEFS[s.claimedRole].name, sx, sy - drawR - 11 * dpr);
+      const cW = Math.max(66 * dpr, ctx.measureText(cText).width + 14 * dpr);
+      const cH = 20 * dpr;
+      const cY = sy - drawR - cH - 5 * dpr;
+      drawRoundedRect(ctx, sx - cW * 0.5, cY, cW, cH, 7 * dpr);
+      ctx.fillStyle = daylight ? "rgba(254, 249, 235, 0.96)" : "rgba(32, 24, 14, 0.92)";
+      ctx.fill();
+      ctx.lineWidth = 1.2 * dpr;
+      ctx.strokeStyle = daylight ? "#b45309" : "#f59e0b";
+      ctx.stroke();
+      ctx.fillStyle = daylight ? "#6b3706" : "#fef3c7";
+      ctx.fillText(cText, sx, cY + cH * 0.53);
     }
     ctx.restore();
   });

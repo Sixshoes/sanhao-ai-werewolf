@@ -14957,10 +14957,10 @@ body.craft-ui.theme-daylight #btnMicVoiceSpeech.is-listening .sh-ico {
   color: currentColor;
 }
 
-body.craft-ui.theme-daylight #controlDeck :is(.cta-cinnabar, .cta-brass, .wolf-explode-btn, .seat-pill-btn.seat-is-selected, #btnQuickFreeSend),
-body.craft-ui.theme-daylight #controlDeck :is(.cta-cinnabar, .cta-brass, .wolf-explode-btn, .seat-pill-btn.seat-is-selected, #btnQuickFreeSend) :is(.text-white, .text-amber-100, .text-amber-200, .text-slate-100, .text-slate-200),
-body.craft-ui.theme-daylight .craft-modal-box :is(.cta-cinnabar, .cta-brass, .cta-celadon, #btnTutNext, #btnLaunchGuidedDemo),
-body.craft-ui.theme-twilight .craft-modal-box :is(.cta-cinnabar, .cta-brass, .cta-celadon, #btnTutNext, #btnLaunchGuidedDemo) {
+body.craft-ui.theme-daylight #controlDeck :is(.cta-cinnabar, .wolf-explode-btn, .seat-pill-btn.seat-is-selected, #btnQuickFreeSend),
+body.craft-ui.theme-daylight #controlDeck :is(.cta-cinnabar, .wolf-explode-btn, .seat-pill-btn.seat-is-selected, #btnQuickFreeSend) :is(.text-white, .text-amber-100, .text-amber-200, .text-slate-100, .text-slate-200),
+body.craft-ui.theme-daylight .craft-modal-box :is(.cta-cinnabar, #btnTutNext, #btnLaunchGuidedDemo),
+body.craft-ui.theme-twilight .craft-modal-box :is(.cta-cinnabar, #btnTutNext, #btnLaunchGuidedDemo) {
   color: #fffcf5;
 }
 
@@ -21343,4 +21343,753 @@ body.craft-ui.theme-twilight #directorEventChoiceBar.director-choice-bar .cta-ce
   body.craft-ui.screen-ingame.virtue-deck-open:not(.screen-gameover) #directorEventChoiceBar:not(.hidden) {
     bottom: 108px;
   }
+}
+
+
+/* ==================== v26.6.5 FULL-APP WCAG AA TEXT CONTRAST & VISIBILITY HARDENING ==================== */
+/* 1. Fix CTA Specificity Collision (.cta-brass / .cta-amber / .cta-celadon / .cta-ink) across ALL modals, drawers & panels */
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, .craft-modal-box, .setup-drawer-sheet, .lobby-more-drawer, .spectator-guess-bar, #candlelitReviewCard, #interjectPopover, #heroShowcaseOverlay) .cta-brass,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .cta-brass,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, .craft-modal-box, .setup-drawer-sheet) .cta-amber,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .cta-amber {
+  background: linear-gradient(180deg, #fbf2de 0%, #f0dfc0 100%);
+  border: 1px solid rgba(146, 94, 24, 0.58);
+  color: #563205;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, .craft-modal-box, .setup-drawer-sheet, .lobby-more-drawer, .spectator-guess-bar, #candlelitReviewCard, #interjectPopover, #heroShowcaseOverlay) .cta-brass :is(.text-white, .text-amber-50, .text-amber-100, .text-amber-200, .text-slate-100, .text-slate-200, .sh-ico, .jargon-term),
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .cta-brass :is(.sh-ico, .jargon-term) {
+  color: #563205;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, .craft-modal-box, .setup-drawer-sheet, .lobby-more-drawer, .spectator-guess-bar, #candlelitReviewCard, #interjectPopover, #heroShowcaseOverlay) .cta-brass:hover:not(:disabled),
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .cta-brass:hover:not(:disabled),
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, .craft-modal-box, .setup-drawer-sheet) .cta-amber:hover:not(:disabled),
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .cta-amber:hover:not(:disabled) {
+  background: linear-gradient(180deg, #fff8ea 0%, #f5e6c8 100%);
+  border-color: rgba(132, 82, 16, 0.76);
+  color: #3d2202;
+}
+
+body.craft-ui.theme-night .cta-amber,
+body.craft-ui.theme-night .craft-modal-box .cta-amber {
+  background: linear-gradient(180deg, rgba(88, 56, 18, 0.92) 0%, rgba(58, 37, 12, 0.96) 100%);
+  border: 1px solid rgba(218, 168, 82, 0.56);
+  color: #fef3c7;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, #sheriffElectionVoteRow, .craft-modal-box, .setup-drawer-sheet, .lobby-more-drawer, .spectator-guess-bar, #interjectPopover) .cta-celadon,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .cta-celadon {
+  background: linear-gradient(180deg, #ebf6f0 0%, #d8ede2 100%);
+  border: 1px solid rgba(30, 98, 73, 0.56);
+  color: #0f4834;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, #sheriffElectionVoteRow, .craft-modal-box, .setup-drawer-sheet, .lobby-more-drawer, .spectator-guess-bar, #interjectPopover) .cta-celadon :is(.text-white, .text-emerald-100, .text-emerald-200, .sh-ico, .jargon-term),
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .cta-celadon :is(.sh-ico, .jargon-term) {
+  color: #0f4834;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, #sheriffElectionVoteRow, .craft-modal-box, .setup-drawer-sheet, .lobby-more-drawer, .spectator-guess-bar, #interjectPopover) .cta-celadon:hover:not(:disabled),
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .cta-celadon:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f4fbf7 0%, #e1f3ea 100%);
+  border-color: rgba(22, 84, 62, 0.76);
+  color: #093526;
+}
+
+/* Preserve solid dark celadon button inside Director Event Choice Bar ("奉冬瓜青") */
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #directorEventChoiceBar.director-choice-bar .cta-celadon {
+  background: #176349;
+  border: 1px solid #0f4633;
+  color: #f8fffb;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, #detectiveMarkRow, #sheriffElectionBtnRow, .craft-modal-box, .setup-drawer-sheet, #heroShowcaseOverlay, .spectator-guess-bar) .cta-ink,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .cta-ink,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .cta-ink.cta-quiet {
+  background: linear-gradient(174deg, #fcf8f0 0%, #efe6d5 100%);
+  border: 1px solid rgba(126, 96, 58, 0.44);
+  color: #2e2217;
+  opacity: 1;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, #detectiveMarkRow, #sheriffElectionBtnRow) .cta-ink :is(.jargon-term, span),
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #panelVote #btnSheriffRally {
+  color: #2e2217;
+  opacity: 1;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #detectiveMarkRow #btnTeaInterject {
+  background: linear-gradient(180deg, #fbf1dc 0%, #f1dfc0 100%);
+  border-color: rgba(146, 94, 24, 0.56);
+  color: #563205;
+  opacity: 1;
+}
+
+body.craft-ui.theme-night :is(#controlDeck, #detectiveMarkRow, #sheriffElectionBtnRow) .cta-ink.cta-quiet {
+  background: rgba(34, 27, 21, 0.92);
+  border-color: rgba(212, 166, 87, 0.34);
+  color: #e6d8c3;
+  opacity: 1;
+}
+
+/* Legible disabled buttons across both light & night themes (>= 4.5:1) */
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(.craft-modal-box, #controlDeck, .setup-drawer-sheet) :is(button:disabled, .cta-ink:disabled, .cta-cinnabar:disabled, #btnTutPrev:disabled) {
+  background: #ebe2d2;
+  border-color: rgba(126, 98, 64, 0.30);
+  color: #5e4d3b;
+  opacity: 1;
+}
+
+body.craft-ui.theme-night :is(.craft-modal-box, #controlDeck, .setup-drawer-sheet) :is(button:disabled, .cta-ink:disabled, #btnTutPrev:disabled) {
+  background: rgba(38, 31, 25, 0.94);
+  border-color: rgba(180, 148, 98, 0.24);
+  color: #a99a86;
+  opacity: 1;
+}
+
+/* 2. Complete Light Xuan-Paper Parity (theme-day + theme-daylight + theme-twilight) across #controlDeck & All Popovers */
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-ingame #controlDeck,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-ingame.phase-mode-speak #controlDeck {
+  background: linear-gradient(180deg, rgba(248, 243, 232, 0.93) 0%, rgba(247, 241, 229, 0.98) 18%, rgba(243, 236, 221, 0.995) 100%);
+  border-top: 1px solid rgba(126, 98, 64, 0.24);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, #interjectPopover, #candlelitReviewCard, #seatIntelPopover, #roleGuidePopover, .craft-modal-box, .setup-drawer-sheet, #spectatorGuessBar) :is(.text-white, .text-slate-50, .text-slate-100, .text-slate-200, .text-stone-200) {
+  color: #241b14;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, #interjectPopover, #candlelitReviewCard, #seatIntelPopover, #roleGuidePopover, .craft-modal-box, .setup-drawer-sheet, #spectatorGuessBar) :is(.text-slate-300, .text-slate-400, .text-slate-500, .text-stone-300) {
+  color: #4a3b2c;
+}
+
+body.craft-ui.theme-night :is(#controlDeck, #seatIntelPopover, #roleGuidePopover, .craft-modal-box, .setup-drawer-sheet) .text-slate-500 {
+  color: #b5a692;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, #interjectPopover, #candlelitReviewCard, #seatIntelPopover, #roleGuidePopover, .craft-modal-box, .setup-drawer-sheet, #spectatorGuessBar) :is(.text-amber-50, .text-amber-100, .text-amber-100\/95, .text-amber-200, .text-amber-200\/80, .text-amber-200\/90, .text-amber-200\/95, .text-amber-300, .text-amber-300\/80, .text-amber-300\/85, .text-amber-300\/90, .text-amber-400) {
+  color: #5c3606;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, #interjectPopover, #candlelitReviewCard, #seatIntelPopover, #roleGuidePopover, .craft-modal-box, .setup-drawer-sheet, #spectatorGuessBar) :is(.text-emerald-100, .text-emerald-200, .text-emerald-300, .text-teal-100, .text-teal-200, .text-teal-300) {
+  color: #0f4d38;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, #interjectPopover, #candlelitReviewCard, #seatIntelPopover, #roleGuidePopover, .craft-modal-box, .setup-drawer-sheet, #spectatorGuessBar) :is(.text-rose-50, .text-rose-100, .text-rose-200, .text-rose-300, .text-rose-400, .text-red-300) {
+  color: #7c1810;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, #interjectPopover, #candlelitReviewCard, #seatIntelPopover, #roleGuidePopover, .craft-modal-box, .setup-drawer-sheet, #spectatorGuessBar) :is(.text-sky-100, .text-sky-200, .text-sky-300, .text-cyan-200, .text-cyan-300, .text-indigo-100, .text-indigo-200, .text-indigo-300) {
+  color: #183f66;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, #interjectPopover, #candlelitReviewCard, #seatIntelPopover, #roleGuidePopover, .craft-modal-box, .setup-drawer-sheet) :is(.text-purple-100, .text-purple-200, .text-purple-300, .text-violet-200) {
+  color: #4f2f66;
+}
+
+/* Keep solid cinnabar / selected seat buttons white-text inside #controlDeck & modals */
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, .craft-modal-box, .setup-drawer-sheet) :is(.cta-cinnabar, .wolf-explode-btn, .seat-pill-btn.seat-is-selected, #btnQuickFreeSend, #btnTutNext, #btnLaunchGuidedDemo):not(:disabled),
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, .craft-modal-box, .setup-drawer-sheet) :is(.cta-cinnabar, .wolf-explode-btn, .seat-pill-btn.seat-is-selected, #btnQuickFreeSend, #btnTutNext, #btnLaunchGuidedDemo):not(:disabled) :is(.text-white, .text-amber-50, .text-amber-100, .text-amber-200, .text-slate-100, .text-slate-200, span) {
+  color: #fffcf5;
+}
+
+/* Convert ALL remaining dark utility backgrounds to warm Xuan-paper tints in light themes so zero dark-on-dark occurs */
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, #interjectPopover, #candlelitReviewCard, .craft-modal-box, .setup-drawer-sheet, #spectatorGuessBar) :is(.bg-slate-950, .bg-slate-950\/40, .bg-slate-950\/60, .bg-slate-950\/70, .bg-slate-950\/75, .bg-slate-950\/80, .bg-slate-950\/85, .bg-slate-950\/90, .bg-stone-950\/65, .bg-stone-900\/50) {
+  background-color: #f4ecdc;
+  border-color: rgba(126, 98, 64, 0.26);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, #interjectPopover, #candlelitReviewCard, .craft-modal-box, .setup-drawer-sheet, #spectatorGuessBar) :is(.bg-slate-900, .bg-slate-900\/60, .bg-slate-900\/75, .bg-slate-900\/80, .bg-slate-900\/90, .bg-slate-800, .bg-slate-800\/25, .bg-slate-800\/80, .bg-slate-800\/90, .bg-slate-700, .bg-slate-700\/70, .bg-stone-700\/60) {
+  background-color: #efe5d2;
+  border-color: rgba(126, 98, 64, 0.30);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, .craft-modal-box, .setup-drawer-sheet, #spectatorGuessBar) :is(.bg-amber-950\/20, .bg-amber-950\/30, .bg-amber-950\/45, .bg-amber-500\/10, .bg-amber-500\/12, .bg-amber-500\/15, .bg-amber-500\/20, .bg-amber-500\/25, .bg-amber-500\/30, .bg-amber-600\/30) {
+  background-color: rgba(180, 124, 38, 0.14);
+  border-color: rgba(146, 94, 24, 0.42);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, .craft-modal-box, .setup-drawer-sheet, #spectatorGuessBar) :is(.bg-emerald-950\/20, .bg-emerald-950\/50, .bg-emerald-500\/15, .bg-emerald-500\/20, .bg-emerald-500\/25, .bg-teal-500\/20, .bg-teal-500\/25) {
+  background-color: rgba(32, 104, 78, 0.13);
+  border-color: rgba(32, 104, 78, 0.42);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, .craft-modal-box, .setup-drawer-sheet, #spectatorGuessBar) :is(.bg-rose-950\/50, .bg-rose-950\/60, .bg-rose-500\/15, .bg-rose-500\/18, .bg-rose-500\/20, .bg-rose-500\/25, .bg-rose-600\/35, .bg-red-600\/25) {
+  background-color: rgba(168, 46, 34, 0.13);
+  border-color: rgba(168, 46, 34, 0.42);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, .craft-modal-box, .setup-drawer-sheet, #spectatorGuessBar) :is(.bg-sky-950\/20, .bg-sky-500\/18, .bg-sky-500\/20, .bg-cyan-500\/20, .bg-indigo-950\/40, .bg-purple-950\/50) {
+  background-color: rgba(38, 78, 120, 0.12);
+  border-color: rgba(38, 78, 120, 0.38);
+}
+
+/* 3. Interject Popover, Candlelit Review, Speech Counter, Composer Toolbar & Stepper Status */
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #interjectPopover {
+  background: #fbf6eb;
+  border: 1px solid rgba(126, 96, 58, 0.42);
+  color: #241b14;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #candlelitReviewCard {
+  background: #fbf6eb;
+  border: 1px solid rgba(146, 94, 24, 0.40);
+  color: #241b14;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #candlelitReviewCard .candlelit-seal,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .candlelit-seal {
+  background: rgba(168, 46, 34, 0.14);
+  border: 1px solid rgba(168, 46, 34, 0.48);
+  color: #78170f;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .speech-char-counter {
+  background: #f3ead8;
+  border: 1px solid rgba(132, 96, 48, 0.42);
+  color: #382819;
+  opacity: 1;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .speech-char-counter.is-over {
+  background: #fde8e8;
+  border-color: rgba(180, 28, 28, 0.65);
+  color: #821212;
+  opacity: 1;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .composer-pill-btn,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .composer-pill-btn.is-muted {
+  background: #f3ead8;
+  border-color: rgba(126, 96, 58, 0.36);
+  color: #3b2c1d;
+  opacity: 1;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #panelPlayerSpeech #btnMicVoiceSpeech {
+  background: #edf6f1;
+  border-color: rgba(30, 98, 73, 0.48);
+  color: #114834;
+  opacity: 1;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #stepperStatusText,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #btnCloseRephraseTray,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #panelPlayerSpeech .speech-adv-toggle {
+  color: #3b2c1d;
+  opacity: 1;
+}
+
+/* 4. Native <select><option> Popup & Form ::placeholder High-Contrast Rules */
+body.craft-ui.theme-night select,
+body.craft-ui.theme-night select option {
+  background-color: #1e1813;
+  color: #f3eadb;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) select,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) select option {
+  background-color: #fbf7ee;
+  color: #241b14;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) input::placeholder,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) textarea::placeholder,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .speech-composer-textarea::placeholder {
+  color: #5c4b39;
+  opacity: 1;
+}
+
+body.craft-ui.theme-night input::placeholder,
+body.craft-ui.theme-night textarea::placeholder,
+body.craft-ui.theme-night .speech-composer-textarea::placeholder {
+  color: #b5a48e;
+  opacity: 1;
+}
+
+/* 5. Role Deal Ceremonial Card (Always Dark Lacquer) & 360 Hero Showcase Overlay */
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #roleDealCardBox .deal-step-tag.is-creed {
+  background: rgba(20, 72, 54, 0.62);
+  border-color: rgba(110, 231, 183, 0.48);
+  color: #9bf0cf;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #heroShowcaseOverlay .showcase-header-pill {
+  background: rgba(16, 13, 10, 0.90);
+  border: 1px solid rgba(212, 166, 87, 0.40);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #heroShowcaseOverlay #heroShowcaseTitle {
+  color: #fde68a;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #heroShowcaseOverlay #showcasePersonaBio {
+  color: #f6efe2;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #heroShowcaseOverlay #heroShowcaseSub {
+  color: #e2d5bf;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #heroShowcaseOverlay .showcase-studio-dock {
+  background: rgba(250, 245, 235, 0.96);
+  border-top: 1px solid rgba(126, 98, 64, 0.30);
+  color: #261d15;
+}
+
+body.craft-ui.theme-night #heroShowcaseOverlay .showcase-studio-dock {
+  background: rgba(20, 16, 13, 0.94);
+  border-top: 1px solid rgba(212, 166, 87, 0.28);
+  color: #f3eadb;
+}
+
+/* 6. Title Lobby Creed, Judge Featured Link, Setup Drawer Variants, Career Seals & Music Sublabels */
+body.craft-ui.screen-title #panelLobby {
+  background: transparent;
+}
+
+body.craft-ui.theme-night.screen-title .tea-creed-good {
+  color: #8ce6c4;
+}
+
+body.craft-ui.theme-night.screen-title .tea-creed-fourg {
+  color: #f6d896;
+}
+
+body.craft-ui.theme-night.screen-title .tea-creed-sep {
+  color: #cbbba2;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-title #focalCenterCard {
+  background: linear-gradient(180deg, rgba(24, 19, 15, 0.86) 0%, rgba(18, 14, 11, 0.92) 100%);
+  border: 1px solid rgba(212, 166, 87, 0.34);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-title #panelLobby h1 {
+  color: #fdf6e7;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-title #panelLobby .text-amber-300\/90 {
+  color: #f5d58e;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-title #panelLobby .title-release-badge {
+  background: rgba(212, 166, 87, 0.18);
+  border-color: rgba(212, 166, 87, 0.48);
+  color: #fae3af;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-title #panelLobby .tea-creed-good {
+  color: #9bf0cf;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-title #panelLobby .tea-creed-fourg {
+  color: #f7dc9e;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-title #panelLobby .tea-creed-sep {
+  color: #d6c5aa;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-title #panelLobby #lobbySeatSummary {
+  color: #ede2cf;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-title #panelLobby .title-menu-item {
+  background: rgba(250, 245, 235, 0.95);
+  border-color: rgba(146, 106, 52, 0.42);
+  color: #291f16;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-title #panelLobby .title-menu-item.is-primary {
+  background: linear-gradient(180deg, #b84234 0%, #962f23 100%);
+  border-color: rgba(250, 224, 176, 0.62);
+  color: #fffcf5;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-title #panelLobby .lobby-more-summary {
+  background: rgba(34, 27, 21, 0.84);
+  border: 1px solid rgba(212, 166, 87, 0.36);
+  color: #f4e8d2;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-title #panelLobby .lobby-more-summary span {
+  color: #f4e8d2;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-title #panelLobby .lobby-quick-link,
+body.craft-ui.theme-night.screen-title #panelLobby .lobby-quick-link {
+  background: rgba(34, 27, 21, 0.88);
+  border: 1px solid rgba(212, 166, 87, 0.34);
+  color: #f2e5ce;
+  opacity: 1;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-title #panelLobby .lobby-quick-link span,
+body.craft-ui.theme-night.screen-title #panelLobby .lobby-quick-link span {
+  color: #f2e5ce;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-title #panelLobby #btnStartJudgeShowcase.lobby-quick-link.is-featured,
+body.craft-ui.theme-night.screen-title #panelLobby #btnStartJudgeShowcase.lobby-quick-link.is-featured {
+  background: linear-gradient(180deg, #a8382b 0%, #89281d 100%);
+  border: 1px solid rgba(250, 222, 172, 0.62);
+  color: #fffaf0;
+  opacity: 1;
+}
+
+/* Setup Drawer Locked Variants & Role Cards */
+body.craft-ui .variant-pick-card.is-locked {
+  opacity: 1;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .setup-drawer-sheet .variant-pill {
+  background: rgba(154, 104, 35, 0.16);
+  border-color: rgba(140, 92, 24, 0.48);
+  color: #563205;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .setup-drawer-sheet .variant-pill.is-locked {
+  background: rgba(116, 96, 74, 0.15);
+  border-color: rgba(116, 96, 74, 0.38);
+  color: #46382a;
+}
+
+body.craft-ui.theme-night .setup-drawer-sheet .variant-pill.is-locked {
+  background: rgba(38, 32, 26, 0.92);
+  border-color: rgba(186, 164, 132, 0.34);
+  color: #d6c8b4;
+}
+
+body.craft-ui.theme-night .setup-drawer-sheet .variant-pick-card.is-locked {
+  background: rgba(24, 20, 16, 0.90);
+}
+
+body.craft-ui.theme-night .setup-drawer-sheet .variant-pick-card.is-locked :is(span, div, .text-slate-400) {
+  color: #c8b9a4;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .setup-drawer-sheet .role-pick-card :is(.text-amber-300, .font-serif-craft) {
+  color: #4a2408;
+}
+
+/* Career Locked Seals */
+body.craft-ui .career-seal-card.is-locked {
+  opacity: 1;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .craft-modal-box .career-seal-card {
+  background: #f6efe0;
+  border: 1px solid rgba(126, 98, 64, 0.28);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .career-seal-card .career-seal-chop {
+  background: #e6dac4;
+  border-color: rgba(126, 98, 64, 0.42);
+  color: #433424;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .career-seal-card.is-locked .career-seal-title {
+  color: #3f3123;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .career-seal-card .career-seal-desc {
+  color: #4c3d2e;
+}
+
+body.craft-ui.theme-night .career-seal-card .career-seal-chop {
+  background: rgba(54, 44, 36, 0.94);
+  border-color: rgba(212, 166, 87, 0.34);
+  color: #dfd1bc;
+}
+
+body.craft-ui.theme-night .career-seal-card.is-locked .career-seal-title {
+  color: #e2d4bf;
+}
+
+body.craft-ui.theme-night .career-seal-card .career-seal-desc {
+  color: #c9baa4;
+}
+
+/* Music & Voice Mixer Button Sublabels */
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #modalMusic :is(.timbre-btn, .track-btn, .voice-rate-btn) .opacity-75 {
+  color: #462c07;
+  opacity: 1;
+}
+
+body.craft-ui.theme-night #modalMusic :is(.timbre-btn, .track-btn, .voice-rate-btn) .opacity-75 {
+  color: #e4d5be;
+  opacity: 1;
+}
+
+/* 7. Two-ID Specificity Parity for theme-twilight & theme-day In-Game Action Panels */
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #panelPlayerSpeech #playerTurnHeading {
+  color: #0f4d38;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #panelPlayerSpeech #playerSpeechTargetLabel,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #panelPlayerSpeech #playerComboBonusHint {
+  color: #46382a;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #panelPlayerSpeech #btnToggleCustomSpeech,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #panelPlayerSpeech #btnToggleCustomSpeech .jargon-term,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #panelPlayerSpeech #btnCycleSpeechTarget,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #panelVote #btnAbstainVote,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #panelLastWords #btnSkipLastWords,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #panelSheriffTransfer #btnShatterSheriffBadge,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #panelSheriffTransfer #btnShatterSheriffBadge .jargon-term {
+  background: linear-gradient(174deg, #fcf8f0 0%, #efe6d5 100%);
+  border: 1px solid rgba(126, 96, 58, 0.44);
+  color: #2e2217;
+  opacity: 1;
+}
+
+/* 8. Dynamic Widget Family Complete Light-Theme Parity (.wolf-tactic-btn, .stance-chip, .target-react-*, .play-card-*, .vote-goodwill-*, .pit-*, .hope-*, .virtue-*) */
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .wolf-tactic-btn {
+  background: #f5ecdc;
+  border: 1px solid rgba(132, 96, 48, 0.38);
+  color: #3b2c1d;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .pit-builder-box {
+  background: #faf4e6;
+  border-color: rgba(132, 96, 48, 0.36);
+  color: #291f16;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .pit-builder-box.is-wolf-board {
+  background: #fdf2f0;
+  border-color: rgba(168, 46, 34, 0.38);
+  color: #361814;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .wolf-tactic-btn.is-active {
+  background: #fce6e3;
+  border: 1px solid rgba(168, 46, 34, 0.64);
+  color: #78150d;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#speakerStanceStrip, #controlDeck) .stance-chip,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .stance-chip {
+  background: #f3ead8;
+  border-color: rgba(126, 98, 64, 0.34);
+  color: #3f3021;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#speakerStanceStrip, #controlDeck) .stance-chip.is-good,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .stance-chip.is-good {
+  background: rgba(32, 104, 78, 0.14);
+  border-color: rgba(32, 104, 78, 0.46);
+  color: #0f4d38;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#speakerStanceStrip, #controlDeck) .stance-chip.is-wolf,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .stance-chip.is-wolf {
+  background: rgba(168, 46, 34, 0.14);
+  border-color: rgba(168, 46, 34, 0.46);
+  color: #7c1810;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#speakerStanceStrip, #controlDeck) :is(.stance-chip.is-role, .stance-chip.is-contra),
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(.stance-chip.is-role, .stance-chip.is-contra) {
+  background: rgba(176, 118, 32, 0.16);
+  border-color: rgba(146, 94, 24, 0.48);
+  color: #5c3606;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#spotlightTargetReact, .target-react-card) {
+  background: #faf3e4;
+  border-color: rgba(132, 96, 48, 0.36);
+  color: #2b2016;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#spotlightTargetReact.is-accuse, .target-react-card.is-accuse) :is(#targetReactBadge, .target-react-badge) {
+  background: rgba(168, 46, 34, 0.15);
+  border-color: rgba(168, 46, 34, 0.48);
+  color: #7c1810;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#spotlightTargetReact.is-trust, .target-react-card.is-trust) :is(#targetReactBadge, .target-react-badge) {
+  background: rgba(32, 104, 78, 0.15);
+  border-color: rgba(32, 104, 78, 0.48);
+  color: #0f4d38;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#targetReactQuote, .target-react-quote) {
+  color: #2b2016;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .play-card-title {
+  color: #261c13;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .play-card-preview {
+  color: #4a3b2c;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .play-card-stamp,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .play-card-stamp.stamp-evidence {
+  background: rgba(168, 112, 28, 0.16);
+  border-color: rgba(146, 94, 24, 0.48);
+  color: #593305;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .vote-goodwill-badge.is-gold,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .vote-goodwill-badge.is-hint {
+  background: #f7ecd6;
+  border-color: rgba(146, 94, 24, 0.46);
+  color: #593305;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .vote-goodwill-badge.is-wolf {
+  background: #fce8e6;
+  border-color: rgba(168, 46, 34, 0.48);
+  color: #7c1810;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .wind-vane-strip {
+  background: #f6ecda;
+  border-color: rgba(146, 94, 24, 0.42);
+  color: #523007;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .pit-seat-chip {
+  background: #faf5ea;
+  border-color: rgba(126, 98, 64, 0.36);
+  color: #2b2016;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .pit-seat-chip.is-wolf {
+  background: #fce8e6;
+  border-color: rgba(168, 46, 34, 0.54);
+  color: #7c1810;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .pit-seat-chip.is-good {
+  background: #e6f4ed;
+  border-color: rgba(30, 98, 73, 0.54);
+  color: #0f4834;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .pit-chip-badge,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .pit-chip-live-tag {
+  background: rgba(168, 112, 28, 0.18);
+  border-color: rgba(146, 94, 24, 0.52);
+  color: #563004;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .pit-chip-watch-tag {
+  background: rgba(30, 98, 73, 0.16);
+  border-color: rgba(30, 98, 73, 0.48);
+  color: #0f4834;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .wolf-god-chip {
+  background: #f5ecdc;
+  border-color: rgba(132, 96, 48, 0.38);
+  color: #3b2c1d;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .wolf-god-chip.is-marked {
+  background: #faecd4;
+  border-color: rgba(146, 94, 24, 0.58);
+  color: #593305;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .hope-timer-pill {
+  background: #f7ecd6;
+  border-color: rgba(146, 94, 24, 0.52);
+  color: #593305;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .hope-seat-pick-btn {
+  background: #faf5ea;
+  border-color: rgba(126, 98, 64, 0.38);
+  color: #2b2016;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .hope-seat-pick-btn.is-picked {
+  background: #e4f1fa;
+  border-color: rgba(30, 78, 124, 0.56);
+  color: #143c63;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .hope-duel-card {
+  background: #fbf5e8;
+  border-color: rgba(146, 94, 24, 0.42);
+  color: #291f16;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .hope-duel-head {
+  color: #593305;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .hope-duel-pit {
+  background: #fce8e6;
+  border-color: rgba(168, 46, 34, 0.46);
+  color: #7c1810;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .hope-duel-quote {
+  color: #291f16;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .hope-contra-box {
+  background: #f4ead6;
+  border-color: rgba(146, 94, 24, 0.38);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(.hope-contra-title, .hope-contra-item) {
+  color: #4d2e08;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .gameover-virtue-ledger {
+  background: #faf4e6;
+  border-color: rgba(126, 98, 64, 0.34);
+  color: #291f16;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .virtue-title-seal {
+  background: #e4f3ec;
+  border-color: rgba(30, 98, 73, 0.48);
+  color: #0f4834;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(.virtue-ledger-sub, .virtue-impact-detail, .virtue-petal-note) {
+  color: #4c3d2e;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .virtue-petal-item {
+  background: #f4ecdc;
+  border-color: rgba(126, 98, 64, 0.30);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .virtue-petal-name {
+  color: #593305;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .virtue-petal-item.is-lit {
+  background: #e6f4ed;
+  border-color: rgba(30, 98, 73, 0.46);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .virtue-petal-item.is-lit .virtue-petal-name {
+  color: #0f4834;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .virtue-fourg-chip {
+  background: #f2e9d8;
+  border-color: rgba(126, 98, 64, 0.34);
+  color: #46382a;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .virtue-fourg-chip.is-used {
+  background: #f7ebd2;
+  border-color: rgba(146, 94, 24, 0.48);
+  color: #593305;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #spotlightText {
+  color: #241b14;
 }
