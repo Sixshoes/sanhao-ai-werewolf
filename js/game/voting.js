@@ -1061,6 +1061,9 @@ function useFourGConfidence() {
   }
   animateFourGCardCast("btn4GConfidence");
   state.match.fourGivingsUsed.confidence = true;
+  if (typeof applyThreeGoodSpeechSoftenerOnStage === "function") {
+    applyThreeGoodSpeechSoftenerOnStage(target.id, "給信心溫言");
+  }
   state.match.stats.fourGCount += 1;
   if (!Array.isArray(state.match.fourGEchoes)) state.match.fourGEchoes = [];
   state.match.fourGEchoes.push({ day: state.match.day || 1, kind: "confidence", targetId: target.id, savedFromVoteOut: false, brokeFog: false, pair: null });
@@ -1110,7 +1113,11 @@ function useFourGJoy() {
   if (!canUseFourGNow() || state.match.fourGivingsUsed.joy) return;
   animateFourGCardCast("btn4GJoy");
   state.match.fourGivingsUsed.joy = true;
+  state.match.fourGWarmAuraDay = state.match.day || 1;
   state.match.stats.fourGCount += 1;
+  if (typeof applyThreeGoodSpeechSoftenerOnStage === "function") {
+    applyThreeGoodSpeechSoftenerOnStage(null, "給歡喜溫言");
+  }
   const wasFoggy = (state.match.harmonyScore || 70) <= 45;
   state.match.harmonyScore = clamp(state.match.harmonyScore + 16, 0, 100);
   const brokeFog = Boolean(wasFoggy && state.match.harmonyScore > 45);

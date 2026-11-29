@@ -278,7 +278,7 @@ function buildGoodTeamDeductionSpeech(speaker, ctx) {
   const {
     snap, getBlindSeat, aliveOthers, day, spokenIdsToday, spokenOthers, unspokenOthers, spokeToday,
     isFirstToday, isLateSeat, flv, seatLabel, fill, pickVoice, callbackPhrase,
-    prevVoteNote, prevVoteSuspect, vouchOnMe, priorSeerWolfEv, priorGodClaims,
+    prevVoteNote, nightEventNote, prevVoteSuspect, vouchOnMe, priorSeerWolfEv, priorGodClaims,
     slotPlan, dualSeerWorlds, recentTableReactionNote, recentInterjectionNote
   } = ctx;
   const readSeat = typeof getBlindSeat === "function" ? getBlindSeat : (snap ? snap.getSeat : getSeat);
@@ -316,7 +316,8 @@ function buildGoodTeamDeductionSpeech(speaker, ctx) {
   const extraBoardBits = [];
   if (speaker.team === "good" && slotPlan) {
     if (slotPlan.elderBallotMathSummary) extraBoardBits.push(slotPlan.elderBallotMathSummary);
-    else if (slotPlan.doubleDeathSummary && isFirstToday) extraBoardBits.push(slotPlan.doubleDeathSummary);
+    else if (slotPlan.doubleDeathSummary && spokenIdsToday.length <= 2) extraBoardBits.push(slotPlan.doubleDeathSummary);
+    else if (nightEventNote && spokenIdsToday.length <= 2 && nightEventNote !== prevVoteNote) extraBoardBits.push(nightEventNote);
     else if (slotPlan.wolfCountMathSummary && isLateSeat) extraBoardBits.push(slotPlan.wolfCountMathSummary);
     if (slotPlan.lowGodCountSummary && (!dualSeerWorlds || !dualSeerWorlds.hasDualSeer)) {
       extraBoardBits.push(slotPlan.lowGodCountSummary);

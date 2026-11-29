@@ -796,6 +796,26 @@ function buildPersonaClubAndHabitInsert(speaker, ctx, targetSeat, mode) {
   if (spName === "晨晨" && speaker.role === "wolf" && (tgtName === "柚子" || tgtName === "暖暖")) {
     return "欸…等等，平常練完球最挺你了，這輪實在有點不好意思，但…";
   }
+
+  // 4. v26.1 11位角色鮮明同桌幽默彩蛋（約 35% 回合自然點綴半句無傷大雅的校園同窗趣話，緊接真實推理不無料！）
+  const mSeed = (ctx.snap && typeof ctx.snap.matchStyleSeed === "number") ? ctx.snap.matchStyleSeed : 0;
+  const funRoll = Math.abs((speaker.id || 1) * 19 + day * 13 + spokenOthers.length * 7 + mSeed * 5) % 10;
+  if (funRoll < 4) {
+    const funByPersona = {
+      "小澄": "我剛在心裡把發言順序排成表格對了一遍，",
+      "暖暖": "大家先喝口熱茶笑一個嘛，不過笑歸笑帳還是要算清楚，",
+      "阿松": "老松帶隊爬山最怕走錯岔路，先幫大家對一下方向，",
+      "星兒": "欸我剛看有人端茶杯眼神飄了一下喔，觀星雷達直接響起來，",
+      "小雲": "慢著，我速寫本上一頁墨水都還沒乾怎麼說法就改版啦，",
+      "阿竹": "這壺茶才剛泡到第二沖呢，我們心平氣和慢慢拆，",
+      "晨晨": "兄弟們這波假動作晃得有點大喔，穩住防守陣型看清楚，",
+      "墨白": "剛才那番話聽著工整，細品卻有幾分筆鋒歪斜的趣味，",
+      "晴嵐": "這段聽起來像古箏突然跑了一根弦呢，晴嵐溫柔提醒一下，",
+      "阿朗": "這題要是搬去辯論社課肯定馬上被追問，我們理性拆開來看，",
+      "柚子": "等一下喔，剛才聽下來有個態度小轉彎超明顯的，"
+    };
+    if (funByPersona[spName]) return funByPersona[spName];
+  }
   return "";
 }
 
@@ -1170,7 +1190,7 @@ function buildPersonaLastWordsText(self, kind, d) {
   if (reg === "data") {
     if (kind === "seer") {
       return isFirstNight
-        ? ("欸我茶都還沒喝一口就領便當喔？好吧攤牌，我是真明心觀察員，昨晚查了 " + tLbl + " 確定是" + (isWolf ? ("酸民狼，今天直接把 " + tLbl + " 送來陪我坐板凳吧！") : "清白好人，你們要是誤投他我在場邊真的會看傻喔。"))
+        ? ("欸我茶都還沒喝一口就先領觀眾證喔？好吧攤牌，我是真明心觀察員，昨晚查了 " + tLbl + " 確定是" + (isWolf ? ("酸民狼，今天順著這條鐵證請 " + tLbl + " 來場邊陪我對時間線吧！") : "清白好人，大家放心以他當支點往外排狼坑喔。"))
         : ("行喔，你們這票直接把真明心觀察員投出場了！離席前交最後一份查驗：" + tLbl + " 是" + (isWolf ? ("酸民狼，明天再不出 " + tLbl + " 我就在旁邊啃瓜子看戲啦。") : "鐵好人，千萬別被帶偏！"));
     }
     if (kind === "witch") {
@@ -1267,7 +1287,7 @@ function buildPersonaLastWordsText(self, kind, d) {
     if (kind === "seer") {
       return isFirstNight
         ? ("蛤？！星兒連話都還沒講一句就被首夜送出場喔？好吧直接攤牌，我是真明心觀察員，昨晚親查 " + tLbl + " 確定是" + (isWolf ? ("酸民狼啦！今天拜託直接把 " + tLbl + " 投出去替我報仇！") : "閃亮亮的好夥伴，千萬不能誤投他喔！"))
-        : ("哇你們真的投錯大魔王了啦！我星兒才是真明心觀察員耶，離席前大公開：" + tLbl + " 確定是" + (isWolf ? ("酸民狼，明天不投 " + tLbl + " 我就在旁邊瞪著你們看戲喔！") : "百分百好人，保護好他啦！"));
+        : ("哇你們這票把觀星雷達本尊投下桌啦！我星兒是真明心觀察員，離席前認真交接：" + tLbl + " 確定是" + (isWolf ? ("酸民狼，明天記得把票集中請離 " + tLbl + "，我在旁邊幫大家集氣喔！") : "百分百好人，記得順著剛才衝我票的名單抓狼啦！"));
     }
     if (kind === "witch") {
       return tLbl

@@ -770,9 +770,14 @@ function renderStepperPanel(p) {
     if (pinWatchBtn) pinWatchBtn.classList.toggle("hidden", !hasClashNotice);
     const warmBtn = el("btnWarmDeescalate");
     if (warmBtn) {
-      const canWarm = Boolean(hasClashNotice && (state.activeClash.kind === "toxic_slip" || state.activeClash.kind === "accuse_you"));
+      const canWarm = Boolean(hasClashNotice && (
+        state.activeClash.kind === "toxic_slip" ||
+        state.activeClash.kind === "accuse_you" ||
+        state.activeClash.kind === "fierce_tone" ||
+        state.activeClash.kind === "fake_seer"
+      ));
       warmBtn.classList.toggle("hidden", !canWarm);
-      if (canWarm) warmBtn.textContent = "溫言化解";
+      if (canWarm) warmBtn.textContent = "說好話潤飾";
     }
     if (showWatch) {
       const wTxt = el("turnWatchText");
@@ -781,15 +786,15 @@ function renderStepperPanel(p) {
         const cSp = getSeat(state.activeClash.speakerId);
         if (cSp) {
           if (state.activeClash.kind === "fake_seer") {
-            wTxt.textContent = watchTagPrefix + fmtSeatNum(cSp.id) + "號 " + cSp.name + " 冒充明心觀察員，已備好反駁牌，輪到你的順位即可拆穿。";
+            wTxt.textContent = watchTagPrefix + fmtSeatNum(cSp.id) + "號 " + cSp.name + " 冒充明心觀察員，可按「說好話潤飾」緩和火藥味，輪到你再拆穿。";
           } else if (state.activeClash.kind === "contradiction" && state.activeClash.contradiction) {
             wTxt.textContent = watchTagPrefix + "抓到矛盾（" + state.activeClash.contradiction.label + "）：" + state.activeClash.contradiction.detail + "｜按「記進筆記」可於發言時直接引用。";
-          } else if (state.activeClash.kind === "toxic_slip") {
-            wTxt.textContent = watchTagPrefix + fmtSeatNum(cSp.id) + "號 " + cSp.name + " 語氣帶刺，可先記進筆記，輪到你再點出破綻。";
+          } else if (state.activeClash.kind === "toxic_slip" || state.activeClash.kind === "fierce_tone") {
+            wTxt.textContent = watchTagPrefix + fmtSeatNum(cSp.id) + "號 " + cSp.name + " 語氣偏衝，可按「說好話潤飾」讓他的話變溫和好聽（保留推理重點）！";
           } else {
             wTxt.textContent = watchTagPrefix + (state.activeClash.inWolfPit
-              ? ("前置位 " + fmtSeatNum(cSp.id) + "號 " + cSp.name + " 把你點進狼坑，輪到你的順位即可正面回應。")
-              : (fmtSeatNum(cSp.id) + "號 " + cSp.name + " 點名懷疑你，輪到你的順位即可正面回應。"));
+              ? ("前置位 " + fmtSeatNum(cSp.id) + "號 " + cSp.name + " 把你點進狼坑，可按「說好話潤飾」緩和語氣，輪到你再回應。")
+              : (fmtSeatNum(cSp.id) + "號 " + cSp.name + " 點名懷疑你，可按「說好話潤飾」緩和語氣，輪到你再回應。"));
           }
         }
       } else if (wTxt && isCandleWatchedSpeaker && activeSpeaker) {

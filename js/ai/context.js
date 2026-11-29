@@ -1631,24 +1631,70 @@ function buildSpeechContext(speaker, opts) {
   const priorSeerWolfEv = dayEvents.find(function (ev) { return ev.checkedWolfId && ev.speakerId !== speaker.id; });
   const latestEv = dayEvents.length > 0 ? dayEvents[dayEvents.length - 1] : null;
 
-  // Natural reaction to last night's casualty (Witch never pretends her own purified target was wolf-attacked!)
+  // Role-differentiated reaction to each night round's events (Peace Night / Single Death / Double Death, Day 1 & Day 2+!)
   const lastOutIds = snap ? snap.lastNightCasualties : (state.match.lastNightCasualties || []);
+  const peaceNightsCtx = snap ? (snap.peaceNights || []) : (state.match.peaceNights || []);
+  const hadPeaceTonightCtx = peaceNightsCtx.indexOf(day) !== -1 && lastOutIds.length === 0;
   let nightDeathNote = "";
-  if (lastOutIds.length > 0 && day >= 2) {
+  if (lastOutIds.length >= 2 && day >= 2) {
+    const d1Seat = getBlindSeat(lastOutIds[0]);
+    const d2Seat = getBlindSeat(lastOutIds[1]);
+    if (d1Seat && d2Seat) {
+      if (speaker.role === "witch" && speaker.purifiedSeatId && (speaker.purifiedSeatId === d1Seat.id || speaker.purifiedSeatId === d2Seat.id)) {
+        const knifeS = speaker.purifiedSeatId === d1Seat.id ? d2Seat : d1Seat;
+        nightDeathNote = "昨晚雙死裡真正的狼刀口落在 " + seatLabel(knifeS) + " 身上，不能把兩張倒牌都算成狼刀！";
+      } else if (speaker.isElder) {
+        nightDeathNote = "昨晚 " + seatLabel(d1Seat) + " 跟 " + seatLabel(d2Seat) + " 雙死離席，必是一刀配一杯清心茶，場上輪次瞬間收緊，今天絕不能分票！";
+      } else if (speaker.role === "hunter") {
+        nightDeathNote = "昨晚 " + seatLabel(d1Seat) + " 與 " + seatLabel(d2Seat) + " 雙死必是一刀一茶，先聽奉茶師對帳分清刀口與茶口！";
+      } else {
+        nightDeathNote = "昨晚 " + seatLabel(d1Seat) + " 跟 " + seatLabel(d2Seat) + " 雙死離席，必含一狼刀與一杯清心茶，千萬別把兩張都算成狼刀！";
+      }
+    }
+  } else if (lastOutIds.length === 1) {
     const deadSeat = getBlindSeat(lastOutIds[0]);
     const selfPurifiedDead = Boolean(deadSeat && speaker.role === "witch" && speaker.purifiedSeatId === deadSeat.id);
     if (deadSeat && !selfPurifiedDead) {
-      const deadPastAccuse = priorSpeechesAll.slice().reverse().find(function (ev) { return ev.speakerId === deadSeat.id && ev.accuseId; });
-      const deadSusSeat = deadPastAccuse ? getBlindSeat(deadPastAccuse.accuseId) : null;
-      if (deadSusSeat && deadSusSeat.alive && deadSusSeat.id !== speaker.id) {
-        nightDeathNote = "昨晚 " + seatLabel(deadSeat) + " 離席，他上一輪剛好點名進狼坑的是 " + seatLabel(deadSusSeat) + "，這波刀口線索不能放過！";
-        if (!prevVoteSuspect) prevVoteSuspect = deadSusSeat;
-      } else {
-        nightDeathNote = "昨晚 " + seatLabel(deadSeat) + " 夜間離席，代表他前一天點到的狼坑很可能切中要害！";
+      if (day >= 2) {
+        const deadPastAccuse = priorSpeechesAll.slice().reverse().find(function (ev) { return ev.speakerId === deadSeat.id && ev.accuseId; });
+        const deadSusSeat = deadPastAccuse ? getBlindSeat(deadPastAccuse.accuseId) : null;
+        if (deadSusSeat && deadSusSeat.alive && deadSusSeat.id !== speaker.id && speaker.team === "good") {
+          nightDeathNote = "昨晚 " + seatLabel(deadSeat) + " 離席，他上一輪剛好點名進狼坑的是 " + seatLabel(deadSusSeat) + "，這波刀口線索不能放過！";
+          if (!prevVoteSuspect) prevVoteSuspect = deadSusSeat;
+        } else if (speaker.role === "hunter") {
+          nightDeathNote = "從昨晚 " + seatLabel(deadSeat) + " 離席的刀口來看，狼隊明顯在排神職坑或滅口清醒位！";
+        } else if (speaker.isElder) {
+          nightDeathNote = "昨晚 " + seatLabel(deadSeat) + " 離席後好人容錯又少一輪，今天票數務必集中！";
+        } else {
+          nightDeathNote = "昨晚 " + seatLabel(deadSeat) + " 夜間離席，代表他前一天點到的狼坑很可能切中要害！";
+        }
+      } else if (speaker.team === "good" && !(snap && snap.firstNightIntel && snap.firstNightIntel.targetId)) {
+        nightDeathNote = "首夜 " + seatLabel(deadSeat) + " 先離席少了一輪容錯，我們更要盯緊今天誰在帶風向。";
       }
     }
+  } else if (hadPeaceTonightCtx && speaker.team === "good") {
+    if (speaker.role === "hunter") {
+      nightDeathNote = "昨晚平安夜神職漂亮擋下一刀幫好人多搶回一輪，今天更要把票集中投準！";
+    } else if (speaker.isElder) {
+      nightDeathNote = "昨晚平安夜替好人多爭取到一輪推狼容錯，但票型還是要收緊不能亂散票！";
+    } else if (speaker.role === "guard") {
+      const gIdCtx = snap ? snap.lastGuardTargetId : null;
+      nightDeathNote = (!gIdCtx)
+        ? "昨晚平安夜看來是奉茶師端了回甘茶護場，大家趁輪次充裕把狼坑盤細！"
+        : "昨晚平安夜順利護住好人輪次，大家趁優勢把雙邊視角拆清楚！";
+    } else if (speaker.role === "witch") {
+      const potsCtx = snap ? snap.witchPotions : null;
+      const healedNowCtx = Boolean(speaker.savedDay === day && speaker.savedSeatId);
+      nightDeathNote = (!healedNowCtx && potsCtx && !potsCtx.heal)
+        ? "昨晚還能開出平安夜肯定是護心守衛立大功擋下一刀，好人輪次大佔優！"
+        : "昨晚平安夜全員在席，我們趁輪次完整把前面發言對仔細！";
+    } else {
+      nightDeathNote = day === 1
+        ? "首夜平安夜多半是神職護場立功，但也要留心有沒有人自導自演騙信任！"
+        : ("到了第" + day + "晚還能平安夜，大機率是護心守衛精準擋下一刀，好人更要穩住票型！");
+    }
   }
-  if (nightDeathNote && !prevVoteNote) prevVoteNote = nightDeathNote;
+  if (nightDeathNote && !prevVoteNote && (day >= 2 || isFirstToday)) prevVoteNote = nightDeathNote;
 
   const priorGodClaims = dayEvents.filter(function (ev) {
     return ev.speakerId !== speaker.id && (ev.claimRole === "seer" || ev.claimRole === "witch" || ev.claimRole === "hunter" || ev.claimRole === "guard" || ev.claimRole === "elder");
@@ -1746,6 +1792,7 @@ function buildSpeechContext(speaker, opts) {
     priorVotesAll: priorVotesAll,
     priorSpeechesAll: priorSpeechesAll,
     prevVoteNote: prevVoteNote,
+    nightEventNote: nightDeathNote,
     prevVoteSuspect: prevVoteSuspect,
     sheriffVoteNote: sheriffVoteNote,
     sheriffVoteSuspect: sheriffVoteSuspect,

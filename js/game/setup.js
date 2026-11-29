@@ -591,8 +591,13 @@ function startNewGame() {
       voteDisabled: false,
       claimedRole: null,
       checkedHistory: [],
+      wolfKnifeHistory: [],
+      guardHistory: [],
+      witchNightLedger: [],
       savedSeatId: null,
-      purifiedSeatId: null
+      savedDay: null,
+      purifiedSeatId: null,
+      purifiedDay: null
     });
   }
 

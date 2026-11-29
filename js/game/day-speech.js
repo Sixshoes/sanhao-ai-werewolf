@@ -1464,6 +1464,8 @@ async function executeAiTurnSpeech(speaker) {
       if (typeof orchestrator !== "undefined") {
         orchestrator.emit("clash:detected", { kind: "contradiction", speakerId: speaker.id, code: contra.code });
       }
+    } else if (typeof hasFierceOrSnarkyTone === "function" && hasFierceOrSnarkyTone(generated.text)) {
+      state.activeClash = { speakerId: speaker.id, kind: "fierce_tone", resolved: false };
     }
   }
 

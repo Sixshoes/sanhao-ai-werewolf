@@ -3,6 +3,126 @@
  */
 "use strict";
 
+function hasFierceOrSnarkyTone(rawText) {
+  const s = String(rawText || "");
+  if (!s) return false;
+  return /別演了|少裝了|亂帶風向|裝無辜|講廢話|隨便投|別吵|根本在騙|挑撥|硬掰演戲|硬掰|強詞奪理|混淆視聽|狡辯|裝蒜|死咬不放|絕對有鬼|鐵定是假|趕出去|滾出/.test(s);
+}
+
+function softenHarshSpeechToThreeGood(rawText, speaker) {
+  let s = String(rawText || "").trim();
+  if (!s) return s;
+  const hadQuotes = /^「.*」$/.test(s);
+  s = s.replace(/^「|」$/g, "").trim();
+  const replacements = [
+    [/別演了/g, "先別急著下定論嘛"],
+    [/少裝了/g, "我們坦誠對一下視角"],
+    [/亂帶風向/g, "這段節奏帶得稍微快了些"],
+    [/裝無辜/g, "語氣稍微保留了一點"],
+    [/講廢話/g, "還沒聊到最核心的線索"],
+    [/隨便投/g, "先審慎評估這一票"],
+    [/別吵/g, "大家先平心靜氣聽完"],
+    [/根本在騙人?/g, "這段說法還有值得商榷的地方"],
+    [/根本是在冒充/g, "這張起跳身分還有待檢驗"],
+    [/硬掰演戲|硬掰/g, "推論稍微有些勉強"],
+    [/強詞奪理/g, "立場比較堅持"],
+    [/混淆視聽/g, "讓視角稍微失焦"],
+    [/狡辯/g, "補充解釋"],
+    [/裝蒜/g, "低調保留"],
+    [/死咬不放/g, "持續追問到底"],
+    [/絕對有鬼|鐵定有鬼/g, "邏輯上還有些疑點"],
+    [/鐵定是假牌?/g, "可信度還需要再核對"],
+    [/直接把\s*((?:1[0-2]|0?[1-9])號[^\s，。！？]{0,4})\s*(?:投出去|轟出去|送出去|趕出去)/g, "溫和請 $1 先去場邊喝茶休息"],
+    [/打進首出狼坑/g, "列進本輪優先檢視名單"],
+    [/大家別浪費時間先出/g, "建議大家心平氣和優先檢視"]
+  ];
+  for (let i = 0; i < replacements.length; i++) {
+    s = s.replace(replacements[i][0], replacements[i][1]);
+  }
+  if (!/喝口茶|心平氣和|和和氣氣|平心靜氣|溫和/.test(s)) {
+    const spName = speaker && speaker.name ? speaker.name : "";
+    const warmPrefix = spName
+      ? ("我們喝口茶心平氣和聊，")
+      : ("大家先喝口熱茶平心靜氣對邏輯，");
+    s = warmPrefix + s;
+  }
+  return hadQuotes ? ("「" + s + "」") : s;
+}
+
+function applyThreeGoodSpeechSoftenerOnStage(targetSeatId, sourceLabel) {
+  if (typeof state === "undefined" || !state.match) return { count: 0, text: "" };
+  const m = state.match;
+  const dayNow = m.day || 1;
+  let softenedCount = 0;
+  let latestSoftened = "";
+  const tagBadge = sourceLabel || "三好轉念潤飾";
+
+  const activeSpId = (state.typewriter && state.typewriter.speakerId) || state.activeSpeakerId || null;
+  if ((!targetSeatId || activeSpId === targetSeatId) && state.typewriter && state.typewriter.fullText) {
+    const spObj = activeSpId ? getSeat(activeSpId) : null;
+    if (targetSeatId || hasFierceOrSnarkyTone(state.typewriter.fullText)) {
+      const nextSpot = softenHarshSpeechToThreeGood(state.typewriter.fullText, spObj);
+      if (nextSpot && nextSpot !== state.typewriter.fullText) {
+        state.typewriter.fullText = nextSpot;
+        state.typewriter.pos = nextSpot.length;
+        latestSoftened = nextSpot;
+        softenedCount += 1;
+        const pEl = el("spotlightText");
+        if (pEl && typeof renderInteractiveSpotlightText === "function") {
+          renderInteractiveSpotlightText(nextSpot, spObj, false);
+        }
+      }
+    }
+  }
+
+  if (m._deferredSpeechLog && m._deferredSpeechLog.entry && (!targetSeatId || m._deferredSpeechLog.speakerId === targetSeatId)) {
+    const dEntry = m._deferredSpeechLog.entry;
+    if (targetSeatId || hasFierceOrSnarkyTone(dEntry.text)) {
+      const spD = dEntry.speakerId ? getSeat(dEntry.speakerId) : null;
+      const softD = softenHarshSpeechToThreeGood(dEntry.text, spD);
+      if (softD && softD !== dEntry.text) {
+        dEntry.text = softD;
+        dEntry.subBadge = tagBadge;
+        latestSoftened = latestSoftened || softD;
+        softenedCount += 1;
+      }
+    }
+  }
+
+  if (Array.isArray(m.logs)) {
+    for (let i = m.logs.length - 1; i >= 0; i--) {
+      const lg = m.logs[i];
+      if (!lg || lg.day !== dayNow || lg.kind !== "speech" || !lg.text) continue;
+      if (targetSeatId && lg.speakerId !== targetSeatId) continue;
+      if (!targetSeatId && !hasFierceOrSnarkyTone(lg.text)) continue;
+      const spL = lg.speakerId ? getSeat(lg.speakerId) : null;
+      const softL = softenHarshSpeechToThreeGood(lg.text, spL);
+      if (softL && softL !== lg.text) {
+        lg.text = softL;
+        lg.subBadge = tagBadge;
+        latestSoftened = latestSoftened || softL;
+        softenedCount += 1;
+        if (targetSeatId) break;
+      }
+    }
+  }
+
+  if (Array.isArray(m.daySpeechEvents)) {
+    m.daySpeechEvents.forEach(function (ev) {
+      if (!ev || (targetSeatId && ev.speakerId !== targetSeatId)) return;
+      if (ev.rawText && (targetSeatId || hasFierceOrSnarkyTone(ev.rawText))) {
+        const spE = ev.speakerId ? getSeat(ev.speakerId) : null;
+        ev.rawText = softenHarshSpeechToThreeGood(ev.rawText, spE);
+      }
+    });
+  }
+
+  if (softenedCount > 0 && typeof renderTimeline === "function") {
+    renderTimeline({ deferIfHidden: true });
+  }
+  return { count: softenedCount, text: latestSoftened };
+}
+
 function stopTypewriterOnly() {
   if (state.typewriter.timer) {
     clearInterval(state.typewriter.timer);

@@ -6703,7 +6703,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
       el("showcaseProfileCard").innerHTML.includes("好人癖好");
     const showcaseCardOk = Boolean(cardHiddenHero && cardShownMobai);
     const diag17 = collectFeedbackDiagnostics();
-    const version17Ok = Boolean(diag17 && diag17.version === "v26.0.0");
+    const version17Ok = Boolean(diag17 && diag17.version === "v26.1.0");
 
     // 6. Standard Day-1 Werewolf Order: Sheriff Election FIRST, THEN Night-1 Death Reveal (+ Dead-Sheriff Transfer + Election Explode Settlement)
     el("selectModeCount").value = "8";
@@ -7182,7 +7182,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   const faceSigCacheOk = animSrc.includes("_lastFaceSig") && animSrc.includes("faceSig");
 
   const swSrcPerf = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  const swPerfOk = swSrcPerf.includes("sanhao-shell-v26.0.0") && swSrcPerf.includes("sanhao-assets-v26.0.0") && swSrcPerf.includes("MAX_ASSET_ENTRIES") && swSrcPerf.includes("CORE_SHELL_URLS") && swSrcPerf.includes("trimCacheIfNeeded");
+  const swPerfOk = swSrcPerf.includes("sanhao-shell-v26.1.0") && swSrcPerf.includes("sanhao-assets-v26.1.0") && swSrcPerf.includes("MAX_ASSET_ENTRIES") && swSrcPerf.includes("CORE_SHELL_URLS") && swSrcPerf.includes("trimCacheIfNeeded");
 
   const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
   const vercelFnCfg = vercelCfg && vercelCfg.functions && (vercelCfg.functions["api/*.js"] || vercelCfg.functions["api/gemini.js"]);
@@ -7586,8 +7586,8 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   // P0-3: Dual-pool sw.js check
   const swSrc20 = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
   const p03DualPoolSwOk =
-    swSrc20.includes('const SHELL_CACHE = "sanhao-shell-v26.0.0"') &&
-    swSrc20.includes('const ASSET_CACHE = "sanhao-assets-v26.0.0"') &&
+    swSrc20.includes('const SHELL_CACHE = "sanhao-shell-v26.1.0"') &&
+    swSrc20.includes('const ASSET_CACHE = "sanhao-assets-v26.1.0"') &&
     swSrc20.includes("const MAX_ASSET_ENTRIES = 200") &&
     swSrc20.includes("ACTIVE_CACHES.indexOf(k) === -1");
 
@@ -8327,8 +8327,8 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     doubleVoteBlockedOk: v242Res.doubleVoteBlockedOk,
     sameSeatFlushUnconditionalOk: dsSrc241.includes('if (state.match._deferredSpeechLog && typeof commitPendingSpeechLog === "function")')
       && !dsSrc241.includes("state.match._deferredSpeechLog.speakerId !== speaker.id"),
-    docCleanNoBannerOk: !fs.existsSync(path.join(ROOT, "docs/作品說明書_初稿.md")) && !docSpec241.includes("轉 PDF 前請刪除本區塊") && (docSpec241.includes("sanhao-assets-v25.9.0") || docSpec241.includes("sanhao-assets-v26.0.0")) && docSpec241.includes("茶席術語箋") && docSpec241.includes("神經語音包") && docSpec241.includes("50 支前端 JS") && docSpec241.length <= 5000,
-    scriptV242Ok: (docScript241.includes("v25.9.0") || docScript241.includes("v26.0.0")) && docScript241.includes("茶席術語箋") && docScript241.includes("預錄台灣神經語音包") && !docScript241.includes("林美"),
+    docCleanNoBannerOk: !fs.existsSync(path.join(ROOT, "docs/作品說明書_初稿.md")) && !docSpec241.includes("轉 PDF 前請刪除本區塊") && (docSpec241.includes("sanhao-assets-v25.9.0") || docSpec241.includes("sanhao-assets-v26.0.0") || docSpec241.includes("sanhao-assets-v26.1.0")) && docSpec241.includes("茶席術語箋") && docSpec241.includes("神經語音包") && docSpec241.includes("50 支前端 JS") && docSpec241.length <= 5000,
+    scriptV242Ok: (docScript241.includes("v25.9.0") || docScript241.includes("v26.0.0") || docScript241.includes("v26.1.0")) && docScript241.includes("茶席術語箋") && docScript241.includes("預錄台灣神經語音包") && !docScript241.includes("林美"),
     voiceNoDupKeyLiteralOk: (voiceSrc241.match(/showcase_asong_day2\.mp3/g) || []).length === 1 && (voiceSrc241.match(/showcase_asong_lw\.mp3/g) || []).length === 1,
     apiTimeout8400AndLruOk: apiGem242.includes("resolvePrimaryTimeoutMs(primaryModel)") && apiGem242.includes("21500 - elapsed") && apiGem242.includes("if (++evicted >= 200) break;") && apiGem242.includes("if (timer) clearTimeout(timer);"),
     webglContextLostOk: eng242.includes('canvas3d.addEventListener("webglcontextlost"'),
@@ -8880,10 +8880,10 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     specSyncedModelsAndCacheOk:
       docSpec2414.includes("gemini-3.5-flash-lite") &&
       docSpec2414.includes("api/tts.js") &&
-      (docSpec2414.includes("sanhao-shell-v25.9.0") || docSpec2414.includes("sanhao-shell-v26.0.0")) &&
+      (docSpec2414.includes("sanhao-shell-v25.9.0") || docSpec2414.includes("sanhao-shell-v26.0.0") || docSpec2414.includes("sanhao-shell-v26.1.0")) &&
       docSpec2414.length <= 5000,
     readmeSyncedOk:
-      readme2414.includes("sanhao-shell-v26.0.0") &&
+      readme2414.includes("sanhao-shell-v26.1.0") &&
       readme2414.includes("api/tts.js"),
     ...v24214Runtime
   };
@@ -9334,7 +9334,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     }
   })()`, ctx);
   const docScriptV2431 = fs.readFileSync(path.join(ROOT, "docs/三分鐘Demo影片腳本.md"), "utf8");
-  const demoScriptVirtueSyncOk = (docScriptV2431.includes("v25.9.0") || docScriptV2431.includes("v26.0.0")) && [
+  const demoScriptVirtueSyncOk = (docScriptV2431.includes("v25.9.0") || docScriptV2431.includes("v26.0.0") || docScriptV2431.includes("v26.1.0")) && [
     "啟席預載遮罩",
     "三好四給主動茶禮列",
     "茶席風氣",
@@ -11288,7 +11288,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   })()`, ctx);
 
   const docScriptV2552 = fs.readFileSync(path.join(ROOT, "docs/三分鐘Demo影片腳本.md"), "utf8");
-  const scriptHeaderSyncOk = (docScriptV2552.split(/\r?\n/)[0].includes("v25.9.0") || docScriptV2552.split(/\r?\n/)[0].includes("v26.0.0")) && !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(docScriptV2552);
+  const scriptHeaderSyncOk = (docScriptV2552.split(/\r?\n/)[0].includes("v25.9.0") || docScriptV2552.split(/\r?\n/)[0].includes("v26.0.0") || docScriptV2552.slice(0,120).includes("v26.1.0")) && !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(docScriptV2552);
 
   const v2552AudioRes = await vm.runInContext(`(async () => {
     const classicMovementsRestoredOk = Boolean(
@@ -11886,11 +11886,11 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     compCss2553.includes("body.craft-ui.theme-night #heroShowcaseOverlay #heroShowcaseSub") &&
     !compCssNoComments2553.includes("!important") &&
     !compCssNoComments2553.includes("backdrop-filter") &&
-    sw2553.includes('const SHELL_CACHE = "sanhao-shell-v26.0.0"') &&
-    fb2553.includes('version: "v26.0.0"') &&
-    (spec2553.includes("v25.9.0") || spec2553.includes("v26.0.0")) && spec2553.length <= 5000 &&
-    (script2553.includes("v25.9.0") || script2553.includes("v26.0.0")) &&
-    readme2553.includes("v26.0.0") &&
+    sw2553.includes('const SHELL_CACHE = "sanhao-shell-v26.1.0"') &&
+    fb2553.includes('version: "v26.1.0"') &&
+    (spec2553.includes("v25.9.0") || spec2553.includes("v26.0.0") || spec2553.includes("v26.1.0")) && spec2553.length <= 5000 &&
+    (script2553.includes("v25.9.0") || script2553.includes("v26.0.0") || script2553.includes("v26.1.0")) &&
+    readme2553.includes("v26.1.0") &&
     lwSrc2553.includes("state._lwCueTimer") &&
     lwSrc2553.includes("orchestrator.isEpochValid(epLw)") &&
     zeroEmoji2553Ok
@@ -11963,15 +11963,15 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   );
 
   const file10SwCacheAndZeroEmojiOk = Boolean(
-    sw256.includes('const SHELL_CACHE = "sanhao-shell-v26.0.0"') &&
-    sw256.includes('const ASSET_CACHE = "sanhao-assets-v26.0.0"') &&
-    fb256.includes('version: "v26.0.0"') &&
-    readme256.includes("v26.0.0") &&
-    readme256.includes("sanhao-assets-v26.0.0") &&
-    (spec256.includes("v25.9.0") || spec256.includes("v26.0.0")) &&
-    (spec256.includes("sanhao-shell-v25.9.0") || spec256.includes("sanhao-shell-v26.0.0")) &&
+    sw256.includes('const SHELL_CACHE = "sanhao-shell-v26.1.0"') &&
+    sw256.includes('const ASSET_CACHE = "sanhao-assets-v26.1.0"') &&
+    fb256.includes('version: "v26.1.0"') &&
+    readme256.includes("v26.1.0") &&
+    readme256.includes("sanhao-assets-v26.1.0") &&
+    (spec256.includes("v25.9.0") || spec256.includes("v26.0.0") || spec256.includes("v26.1.0")) &&
+    (spec256.includes("sanhao-shell-v25.9.0") || spec256.includes("sanhao-shell-v26.0.0") || spec256.includes("sanhao-shell-v26.1.0")) &&
     spec256.length <= 5000 &&
-    (script256.includes("v25.9.0") || script256.includes("v26.0.0")) &&
+    (script256.includes("v25.9.0") || script256.includes("v26.0.0") || script256.includes("v26.1.0")) &&
     [css256, hud256, panels256, canvasEv256, voting256, night256, voice256, tts256, soundtrack256, spotlight256, flow256, main256, sw256, fb256, spec256, script256, readme256].every(
       (txt) => !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(txt)
     )
@@ -12383,8 +12383,8 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     voice2561.includes("else if (st === 503)") &&
     voice2561.includes("Date.now() + 6000") &&
     voice2561.includes("this._splitTextForCloudTts(canonicalText, 130)") &&
-    sw2561.includes('const SHELL_CACHE = "sanhao-shell-v26.0.0"') &&
-    sw2561.includes('const ASSET_CACHE = "sanhao-assets-v26.0.0"') &&
+    sw2561.includes('const SHELL_CACHE = "sanhao-shell-v26.1.0"') &&
+    sw2561.includes('const ASSET_CACHE = "sanhao-assets-v26.1.0"') &&
     spec2561.length <= 5000 &&
     [audioEv2561, main2561, html2561, vrm2561, css2561, spot2561, hud2561, tts2561, voice2561, sw2561, spec2561].every(
       (txt) => !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(txt)
@@ -12696,17 +12696,17 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     vrm2570.includes("Math.max(0.068, Math.min(0.135") &&
     css2570NoCom.includes("display: grid") &&
     css2570NoCom.includes(".turn-dir-chip") &&
-    sw2570.includes('const SHELL_CACHE = "sanhao-shell-v26.0.0"') &&
-    sw2570.includes('const ASSET_CACHE = "sanhao-assets-v26.0.0"') &&
-    fb2570.includes('version: "v26.0.0"') &&
-    (spec2570.includes("v25.9.0") || spec2570.includes("v26.0.0")) &&
+    sw2570.includes('const SHELL_CACHE = "sanhao-shell-v26.1.0"') &&
+    sw2570.includes('const ASSET_CACHE = "sanhao-assets-v26.1.0"') &&
+    fb2570.includes('version: "v26.1.0"') &&
+    (spec2570.includes("v25.9.0") || spec2570.includes("v26.0.0") || spec2570.includes("v26.1.0")) &&
     spec2570.includes("10.5 秒") &&
     spec2570.includes("130 字整段預抓") &&
-    (spec2570.includes("sanhao-shell-v25.9.0") || spec2570.includes("sanhao-shell-v26.0.0")) &&
-    (spec2570.includes("sanhao-assets-v25.9.0") || spec2570.includes("sanhao-assets-v26.0.0")) &&
+    (spec2570.includes("sanhao-shell-v25.9.0") || spec2570.includes("sanhao-shell-v26.0.0") || spec2570.includes("sanhao-shell-v26.1.0")) &&
+    (spec2570.includes("sanhao-assets-v25.9.0") || spec2570.includes("sanhao-assets-v26.0.0") || spec2570.includes("sanhao-assets-v26.1.0")) &&
     spec2570.length <= 5000 &&
-    (script2570.includes("v25.9.0") || script2570.includes("v26.0.0")) &&
-    readme2570.includes("v26.0.0") &&
+    (script2570.includes("v25.9.0") || script2570.includes("v26.0.0") || script2570.includes("v26.1.0")) &&
+    readme2570.includes("v26.1.0") &&
     [main2570, soundtrack2570, voice2570, vrm2570, css2570, sw2570, fb2570, spec2570, script2570, readme2570].concat(aiFiles2570).every(
       (txt) => !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(txt)
     )
@@ -13231,14 +13231,14 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     !pSpeech2571.includes("進定狼坑") &&
     !votingFile2571.includes("標進定狼坑") &&
     !daySpeech2571.includes("setTimeout(runStaggeredPrefetch, 60)") &&
-    sw2571.includes('const SHELL_CACHE = "sanhao-shell-v26.0.0"') &&
-    sw2571.includes('const ASSET_CACHE = "sanhao-assets-v26.0.0"') &&
-    fb2571.includes('version: "v26.0.0"') &&
-    readme2571.includes("v26.0.0") &&
-    (spec2571.includes("v25.9.0") || spec2571.includes("v26.0.0")) &&
+    sw2571.includes('const SHELL_CACHE = "sanhao-shell-v26.1.0"') &&
+    sw2571.includes('const ASSET_CACHE = "sanhao-assets-v26.1.0"') &&
+    fb2571.includes('version: "v26.1.0"') &&
+    readme2571.includes("v26.1.0") &&
+    (spec2571.includes("v25.9.0") || spec2571.includes("v26.0.0") || spec2571.includes("v26.1.0")) &&
     spec2571.includes("130 字整段預抓") &&
     spec2571.length <= 5000 &&
-    (script2571.includes("v25.9.0") || script2571.includes("v26.0.0")) &&
+    (script2571.includes("v25.9.0") || script2571.includes("v26.0.0") || script2571.includes("v26.1.0")) &&
     [ttsFile2571, srvFile2571, voiceFile2571, daySpeech2571, pSpeech2571, votingFile2571, sw2571, fb2571, spec2571, script2571, readme2571].every(
       (txt) => !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(txt)
     )
@@ -13500,13 +13500,13 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   const script2572 = readV2572("docs/三分鐘Demo影片腳本.md");
 
   const v2572FilesAndVersionOk = Boolean(
-    sw2572.includes('const SHELL_CACHE = "sanhao-shell-v26.0.0"') &&
-    sw2572.includes('const ASSET_CACHE = "sanhao-assets-v26.0.0"') &&
-    fb2572.includes('version: "v26.0.0"') &&
-    readme2572.includes("v26.0.0") &&
-    (spec2572.includes("v25.9.0") || spec2572.includes("v26.0.0")) &&
+    sw2572.includes('const SHELL_CACHE = "sanhao-shell-v26.1.0"') &&
+    sw2572.includes('const ASSET_CACHE = "sanhao-assets-v26.1.0"') &&
+    fb2572.includes('version: "v26.1.0"') &&
+    readme2572.includes("v26.1.0") &&
+    (spec2572.includes("v25.9.0") || spec2572.includes("v26.0.0") || spec2572.includes("v26.1.0")) &&
     spec2572.length <= 5000 &&
-    (script2572.includes("v25.9.0") || script2572.includes("v26.0.0")) &&
+    (script2572.includes("v25.9.0") || script2572.includes("v26.0.0") || script2572.includes("v26.1.0")) &&
     [voice2572, playerSpeech2572, voting2572, daySpeech2572, sw2572, fb2572, readme2572, spec2572, script2572].every(
       (txt) => !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(txt)
     )
@@ -13892,12 +13892,12 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     gem35Body.generationConfig.thinkingConfig.thinkingLevel === "minimal"
   );
   const docsV2580Ok = Boolean(
-    sw2580.includes('const SHELL_CACHE = "sanhao-shell-v26.0.0"') &&
-    sw2580.includes('const ASSET_CACHE = "sanhao-assets-v26.0.0"') &&
-    fb2580.includes('version: "v26.0.0"') &&
-    (spec2580.includes("v25.9.0") || spec2580.includes("v26.0.0")) && spec2580.length <= 5000 &&
-    (script2580.includes("v25.9.0") || script2580.includes("v26.0.0")) &&
-    readme2580.includes("v26.0.0") &&
+    sw2580.includes('const SHELL_CACHE = "sanhao-shell-v26.1.0"') &&
+    sw2580.includes('const ASSET_CACHE = "sanhao-assets-v26.1.0"') &&
+    fb2580.includes('version: "v26.1.0"') &&
+    (spec2580.includes("v25.9.0") || spec2580.includes("v26.0.0") || spec2580.includes("v26.1.0")) && spec2580.length <= 5000 &&
+    (script2580.includes("v25.9.0") || script2580.includes("v26.0.0") || script2580.includes("v26.1.0")) &&
+    readme2580.includes("v26.1.0") &&
     !css2580.includes("!important") &&
     !css2580.includes("backdrop-filter")
   );
@@ -14174,12 +14174,12 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   const spec2590 = fs.readFileSync(path.join(ROOT, "docs/作品說明書.md"), "utf8");
   const script2590 = fs.readFileSync(path.join(ROOT, "docs/三分鐘Demo影片腳本.md"), "utf8");
   const versionSync2590Ok = Boolean(
-    sw2590.includes('const SHELL_CACHE = "sanhao-shell-v26.0.0"') &&
-    sw2590.includes('const ASSET_CACHE = "sanhao-assets-v26.0.0"') &&
-    fb2590.includes('version: "v26.0.0"') &&
-    readme2590.includes("v26.0.0") &&
-    (spec2590.includes("v25.9.0") || spec2590.includes("v26.0.0")) && spec2590.length <= 5000 &&
-    (script2590.includes("v25.9.0") || script2590.includes("v26.0.0")) &&
+    sw2590.includes('const SHELL_CACHE = "sanhao-shell-v26.1.0"') &&
+    sw2590.includes('const ASSET_CACHE = "sanhao-assets-v26.1.0"') &&
+    fb2590.includes('version: "v26.1.0"') &&
+    readme2590.includes("v26.1.0") &&
+    (spec2590.includes("v25.9.0") || spec2590.includes("v26.0.0") || spec2590.includes("v26.1.0")) && spec2590.length <= 5000 &&
+    (script2590.includes("v25.9.0") || script2590.includes("v26.0.0") || script2590.includes("v26.1.0")) &&
     !/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(script2590) &&
     !/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(spec2590)
   );
@@ -14502,4 +14502,189 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   }
 }
 
-console.log("[OK] Full v20.0 .. v26.0.0 E2E smoke test PASSED!");
+// ==================== v26.1.0 8-ROLE NIGHT-ROUND PERSPECTIVE & ZERO-LEAK REGRESSION SUITE ====================
+{
+  const v2610Res = vm.runInContext(`(() => {
+    clearStepTimer();
+    el("selectModeCount").value = "12";
+    el("selectPreferredRole").value = "villager";
+    el("chkSheriffMode").checked = true;
+    el("chkGuardMode").checked = true;
+    state.autoPlay = false;
+    startNewGame();
+    indieFlow.hideRoleDealRitual();
+
+    const seats = state.match.seats;
+    const pid = getPlayerId();
+    const aiSeats = seats.filter(s => s.id !== pid);
+    const seerS = aiSeats.find(s => s.role === "seer");
+    const witchS = aiSeats.find(s => s.role === "witch");
+    const guardS = aiSeats.find(s => s.role === "guard");
+    const hunterS = aiSeats.find(s => s.role === "hunter");
+    const elderS = seats.find(s => s.isElder) || aiSeats.find(s => s.role === "villager");
+    const villS = aiSeats.find(s => s.role === "villager" && !s.isElder) || aiSeats[0];
+    const wolfS = aiSeats.find(s => s.role === "wolf" && !s.isWolfKing) || aiSeats.find(s => s.role === "wolf");
+    const wolfKingS = seats.find(s => s.isWolfKing) || wolfS;
+
+    // 1. Pre-dawn SHERIFF_ELECTION perspective blocks premature dawn casualty/peace spoilers
+    state.match.day = 1;
+    state.match.phase = "SHERIFF_ELECTION";
+    const shSnapWolf = createBlindMatchSnapshot(wolfS, { module: "test_sh_wolf", phase: "SHERIFF_ELECTION" });
+    const preDawnBlocked = _validateMiniLiveText("昨晚平安夜大家都沒事，我上警帶隊抓狼。", wolfS, { snap: shSnapWolf, minLen: 10, maxLen: 90 }) === null;
+    const preDawnFlagOk = Boolean(shSnapWolf.roleNightPerspective && shSnapWolf.roleNightPerspective.dawnRevealed === false && preDawnBlocked);
+
+    // 2. Peace Night: Guard empty-guard vs Witch heal vs Wolf knife-target leak block vs Villager closed-eye
+    state.match.day = 2;
+    state.match.phase = "DAY_SPEECH";
+    state.match.lastNightCasualties = [];
+    state.match.peaceNights = [2];
+    state.match.lastGuardTargetId = null;
+    recordRoleOwnNightAction("guard", { seat: guardS, day: 2, targetId: null });
+    recordRoleOwnNightAction("wolf", { day: 2, targetId: villS.id });
+    witchS.savedSeatId = villS.id;
+    witchS.savedDay = 2;
+    state.match.witchPotions = { heal: false, purify: true };
+    recordRoleOwnNightAction("witch_heal", { seat: witchS, day: 2, targetId: villS.id });
+
+    const gSnapPeace = createBlindMatchSnapshot(guardS, { module: "test_g_peace" });
+    const wSnapPeace = createBlindMatchSnapshot(witchS, { module: "test_w_peace" });
+    const vSnapPeace = createBlindMatchSnapshot(villS, { module: "test_v_peace" });
+    const wfSnapPeace = createBlindMatchSnapshot(wolfS, { module: "test_wf_peace" });
+
+    const distinctPeaceAnglesOk = Boolean(
+      gSnapPeace.roleNightPerspective.roleGuidanceLine.includes("空守") &&
+      gSnapPeace.roleNightPerspective.roleGuidanceLine.includes("滴水奉茶師") &&
+      wSnapPeace.roleNightPerspective.roleGuidanceLine.includes(villS.id + "號") &&
+      vSnapPeace.roleNightPerspective.roleGuidanceLine.includes("全程閉眼") &&
+      !vSnapPeace.roleNightPerspective.roleGuidanceLine.includes(villS.id + "號") &&
+      wfSnapPeace.roleNightPerspective.roleGuidanceLine.includes("偽裝成閉眼好人")
+    );
+
+    // Wolf prompt audit passes with wolfKnifeHistory in secretIntel (zero god-role leak) AND blocks leaking unrevealed knife target in speech!
+    const wfPromptPack = buildBlindGeminiSpeechPrompt(wolfS, buildHeuristicAiSpeech(wolfS));
+    const wfAuditOk = Boolean(wfPromptPack && wfPromptPack.audit && wfPromptPack.audit.ok);
+    const wfLeakCheck = validateGeminiSpeechReality(
+      wolfS,
+      { claimRole: null },
+      { text: "昨晚平安夜是因為 " + villS.id + "號 被救起來變成銀水，我們今天先聽後面。", accuseId: null, vouchId: null, wolfPits: [], goodPits: [] },
+      wfSnapPeace
+    );
+    const wolfKnifeLeakBlockedOk = Boolean(wfLeakCheck && wfLeakCheck.ok === false && wfLeakCheck.reason === "wolf_leaked_unrevealed_knife_target");
+
+    // 3. Single-death Witch purify -> Witch deduces Guard blocked the wolf knife, while non-Witch AI only sees 夜間迷霧暫離 (not 清心茶請離)!
+    const poisonVictim = villS;
+    poisonVictim.alive = false;
+    poisonVictim.outReason = "清心茶請離";
+    state.match.lastNightCasualties = [poisonVictim.id];
+    state.match.peaceNights = [];
+    witchS.purifiedSeatId = poisonVictim.id;
+    witchS.purifiedDay = 2;
+    witchS.witchAnnouncedPurify = false;
+    state.match.witchPotions.purify = false;
+    recordRoleOwnNightAction("witch_purify", { seat: witchS, day: 2, targetId: poisonVictim.id });
+
+    const seerViewOfDead = createBlindMatchSnapshot(seerS, { module: "test_mask_seer" }).getSeat(poisonVictim.id);
+    const witchViewOfDead = createBlindMatchSnapshot(witchS, { module: "test_mask_witch" }).getSeat(poisonVictim.id);
+    const outReasonMaskedOk = Boolean(
+      seerViewOfDead && seerViewOfDead.outReason === "夜間迷霧暫離" &&
+      witchViewOfDead && witchViewOfDead.outReason === "清心茶請離"
+    );
+
+    const witchPurifySpeech = buildHeuristicAiSpeech(witchS);
+    const witchSinglePurifyDeducesGuardOk = Boolean(
+      witchPurifySpeech &&
+      witchPurifySpeech.claimRole === "witch" &&
+      witchPurifySpeech.text.includes("護心守衛") &&
+      witchPurifySpeech.text.includes(String(poisonVictim.id))
+    );
+
+    // 4. Guard guarded target who STILL died -> Guard reports 同守同救破盾 or 清心茶 (NEVER falsely says 空守 or 平安夜!)
+    state.match.lastGuardTargetId = poisonVictim.id;
+    recordRoleOwnNightAction("guard", { seat: guardS, day: 2, targetId: poisonVictim.id });
+    guardS.guardAnnounced = false;
+    guardS.claimedRole = "guard";
+    const guardDeadTargetSpeech = buildHeuristicAiSpeech(guardS);
+    const guardDeadTargetAngleOk = Boolean(
+      guardDeadTargetSpeech &&
+      guardDeadTargetSpeech.claimRole === "guard" &&
+      guardDeadTargetSpeech.text.includes("同守同救破盾") &&
+      !guardDeadTargetSpeech.text.includes("昨晚我選擇空守")
+    );
+
+    // 5. Block hallucinating 昨晚平安夜 on a death day
+    const falsePeaceChk = validateGeminiSpeechReality(
+      hunterS,
+      { claimRole: null },
+      { text: "昨晚平安夜大家都安全，我覺得今天先投可疑的人。", accuseId: null, vouchId: null, wolfPits: [], goodPits: [] },
+      createBlindMatchSnapshot(hunterS, { module: "test_false_peace" })
+    );
+    const falsePeaceBlockedOk = Boolean(falsePeaceChk && falsePeaceChk.ok === false && falsePeaceChk.reason === "hallucinated_peace_night_on_death_day");
+
+    // 6. All 8 roles have non-empty roleNightPerspective blocks & pass prompt leak audit
+    const allRolesAuditOk = [seerS, witchS, guardS, hunterS, elderS, villS, wolfS, wolfKingS].filter(Boolean).every(rs => {
+      rs.alive = true;
+      const p = buildBlindGeminiSpeechPrompt(rs, buildHeuristicAiSpeech(rs));
+      return Boolean(p && p.audit && p.audit.ok && p.snap && p.snap.roleNightPerspective && p.snap.roleNightPerspective.roleGuidanceLine.length >= 16);
+    });
+
+    // 7. Three-Goodness & Four-Givings Speech Softener: turns harsh/snarky speech pleasant while preserving seat numbers & logic!
+    const harshRaw = "3號別演了啦，根本在騙人亂帶風向，6號絕對有鬼，直接把 3號投出去！";
+    const softenedOut = softenHarshSpeechToThreeGood(harshRaw, wolfS);
+    const threeGoodSoftenerOk = Boolean(
+      hasFierceOrSnarkyTone(harshRaw) &&
+      !hasFierceOrSnarkyTone(softenedOut) &&
+      softenedOut.includes("3號") &&
+      softenedOut.includes("6號") &&
+      softenedOut.includes("先別急著下定論")
+    );
+
+    // Stage live softening via Four-Givings Joy (給歡喜) & Warm Aura suppressing toxic slips
+    state.activeSpeakerId = wolfS.id;
+    state.typewriter.speakerId = wolfS.id;
+    state.typewriter.fullText = harshRaw;
+    state.match.fourGivingsUsed.joy = false;
+    state.match.phase = "DAY_SPEECH";
+    useFourGJoy();
+    const joySoftenedStageOk = Boolean(
+      state.match.fourGWarmAuraDay === state.match.day &&
+      !hasFierceOrSnarkyTone(state.typewriter.fullText) &&
+      state.typewriter.fullText.includes("3號") &&
+      shouldWolfEmitToxicSlip(wolfS, state.match.day, 1, true) === false
+    );
+
+    // 8. Witty & logic-focused Last Words (non-hostile, keeps concrete deduction!)
+    const lwGoodSample = buildAiLastWords(villS, "vote_out");
+    const wittyLwOk = Boolean(
+      lwGoodSample &&
+      lwGoodSample.text &&
+      !lwGoodSample.text.includes("翻白眼") &&
+      !lwGoodSample.text.includes("瞪著你們")
+    );
+
+    clearStepTimer();
+    resetMatchToLobby();
+    return {
+      preDawnFlagOk,
+      distinctPeaceAnglesOk,
+      wfAuditOk,
+      wolfKnifeLeakBlockedOk,
+      outReasonMaskedOk,
+      witchSinglePurifyDeducesGuardOk,
+      guardDeadTargetAngleOk,
+      falsePeaceBlockedOk,
+      allRolesAuditOk,
+      threeGoodSoftenerOk,
+      joySoftenedStageOk,
+      wittyLwOk
+    };
+  })()`, ctx);
+
+  for (const [k, v] of Object.entries(v2610Res)) {
+    if (!v) {
+      throw new Error("v26.1.0 8-role night perspective check failed for " + k + ": " + JSON.stringify(v2610Res));
+    }
+  }
+}
+
+console.log("[OK] Full v20.0 .. v26.1.0 E2E smoke test PASSED!");
+

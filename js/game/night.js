@@ -3,6 +3,98 @@
  */
 "use strict";
 
+function recordRoleOwnNightAction(kind, payload) {
+  if (typeof state === "undefined" || !state.match || !Array.isArray(state.match.seats)) return;
+  const m = state.match;
+  const p = payload || {};
+  const day = typeof p.day === "number" ? p.day : (m.day || 1);
+  if (kind === "guard") {
+    const gSeat = p.seat || m.seats.find(function (s) { return s.role === "guard"; });
+    if (!gSeat) return;
+    if (!Array.isArray(gSeat.guardHistory)) gSeat.guardHistory = [];
+    const targetId = p.targetId || null;
+    const idx = gSeat.guardHistory.findIndex(function (x) { return x && x.day === day; });
+    const entry = { day: day, targetId: targetId };
+    if (idx >= 0) gSeat.guardHistory[idx] = entry;
+    else gSeat.guardHistory.push(entry);
+    return;
+  }
+  if (kind === "wolf") {
+    const targetId = p.targetId || null;
+    if (!targetId) return;
+    m.seats.forEach(function (s) {
+      if (!s || s.role !== "wolf") return;
+      if (!Array.isArray(s.wolfKnifeHistory)) s.wolfKnifeHistory = [];
+      const idx = s.wolfKnifeHistory.findIndex(function (x) { return x && x.day === day; });
+      const entry = { day: day, targetId: targetId };
+      if (idx >= 0) s.wolfKnifeHistory[idx] = entry;
+      else s.wolfKnifeHistory.push(entry);
+    });
+    return;
+  }
+  if (kind === "witch_enter" || kind === "witch_heal" || kind === "witch_purify") {
+    const wSeat = p.seat || m.seats.find(function (s) { return s.role === "witch"; });
+    if (!wSeat) return;
+    if (!Array.isArray(wSeat.witchNightLedger)) wSeat.witchNightLedger = [];
+    let rec = wSeat.witchNightLedger.find(function (x) { return x && x.day === day; });
+    if (!rec) {
+      rec = { day: day, sawVictimId: null, healedId: null, purifiedId: null, doubleSaveClash: false };
+      wSeat.witchNightLedger.push(rec);
+    }
+    if (kind === "witch_enter" && p.sawVictimId) {
+      rec.sawVictimId = p.sawVictimId;
+    } else if (kind === "witch_heal" && p.targetId) {
+      rec.sawVictimId = rec.sawVictimId || p.targetId;
+      rec.healedId = p.targetId;
+      wSeat.savedDay = day;
+    } else if (kind === "witch_purify" && p.targetId) {
+      rec.purifiedId = p.targetId;
+      wSeat.purifiedDay = day;
+    }
+    return;
+  }
+  if (kind === "dawn_settle") {
+    const ns = p.nightState || m.nightState || {};
+    if (ns.guardTarget !== undefined) {
+      const gSeat = m.seats.find(function (s) { return s.role === "guard"; });
+      if (gSeat) {
+        if (!Array.isArray(gSeat.guardHistory)) gSeat.guardHistory = [];
+        if (!gSeat.guardHistory.some(function (x) { return x && x.day === day; }) && (ns.guardTarget || m.lastGuardTargetId !== undefined)) {
+          gSeat.guardHistory.push({ day: day, targetId: ns.guardTarget || null });
+        }
+      }
+    }
+    if (ns.wolfTarget) {
+      recordRoleOwnNightAction("wolf", { day: day, targetId: ns.wolfTarget });
+    }
+    const wSeat = m.seats.find(function (s) { return s.role === "witch"; });
+    if (wSeat) {
+      if (!Array.isArray(wSeat.witchNightLedger)) wSeat.witchNightLedger = [];
+      let rec = wSeat.witchNightLedger.find(function (x) { return x && x.day === day; });
+      if (!rec && (ns.witchSaved || ns.witchPoisonTarget)) {
+        rec = { day: day, sawVictimId: ns.witchSaved ? (ns.wolfTarget || null) : null, healedId: null, purifiedId: null, doubleSaveClash: false };
+        wSeat.witchNightLedger.push(rec);
+      }
+      if (rec) {
+        if (ns.witchSaved && ns.wolfTarget) {
+          rec.healedId = ns.wolfTarget;
+          rec.sawVictimId = rec.sawVictimId || ns.wolfTarget;
+          if (!wSeat.savedSeatId) wSeat.savedSeatId = ns.wolfTarget;
+          if (!wSeat.savedDay) wSeat.savedDay = day;
+        }
+        if (ns.witchPoisonTarget) {
+          rec.purifiedId = ns.witchPoisonTarget;
+          if (!wSeat.purifiedSeatId) wSeat.purifiedSeatId = ns.witchPoisonTarget;
+          if (!wSeat.purifiedDay) wSeat.purifiedDay = day;
+        }
+        if (p.doubleSaveClash) {
+          rec.doubleSaveClash = true;
+        }
+      }
+    }
+  }
+}
+
 function playerHasActiveNightSkillNow() {
   const p = getPlayerSeat();
   if (!p || !p.alive || !state.match) return false;
@@ -483,6 +575,7 @@ function proceedToNightGuard() {
       } else {
         state.match.lastGuardTargetId = null;
       }
+      recordRoleOwnNightAction("guard", { seat: guardSeat, targetId: pickId || null });
       proceedToNightWolf();
     }, 620);
   }
@@ -614,7 +707,10 @@ function proceedToNightWolf() {
       const wolves = getAliveSeats().filter(function (s) { return s.role === "wolf"; });
       if (wolves.length > 0) {
         const picked = chooseAiWolfTargetBlind(wolves[0]);
-        if (picked) state.match.nightState.wolfTarget = picked.id;
+        if (picked) {
+          state.match.nightState.wolfTarget = picked.id;
+          recordRoleOwnNightAction("wolf", { targetId: picked.id });
+        }
       }
       proceedToNightSeer();
     };
@@ -1017,6 +1113,9 @@ function proceedToNightWitch() {
     state.stepTimer = scheduleNightStep(resolveDawn, 580);
     return;
   }
+  if (state.match.witchPotions && state.match.witchPotions.heal && state.match.nightState && state.match.nightState.wolfTarget) {
+    recordRoleOwnNightAction("witch_enter", { seat: witch, sawVictimId: state.match.nightState.wolfTarget });
+  }
   if (witch.id === getPlayerId()) {
     const vic = getSeat(state.match.nightState.wolfTarget);
     const twinTeaNow = state.match.variantMode === "twin_tea";
@@ -1039,11 +1138,15 @@ function proceedToNightWitch() {
         state.match.nightState.witchSaved = true;
         state.match.witchPotions.heal = false;
         witch.savedSeatId = act.victimId;
+        witch.savedDay = state.match.day;
+        recordRoleOwnNightAction("witch_heal", { seat: witch, targetId: act.victimId });
         witch.suspicionMap[act.victimId] = Math.max(5, susp - 35);
       } else if (act.poisonTargetId) {
         state.match.nightState.witchPoisonTarget = act.poisonTargetId;
         state.match.witchPotions.purify = false;
         witch.purifiedSeatId = act.poisonTargetId;
+        witch.purifiedDay = state.match.day;
+        recordRoleOwnNightAction("witch_purify", { seat: witch, targetId: act.poisonTargetId });
       }
       if (state.match.day === 1 && state.sheriffMode && state.match.sheriffElectionPending && typeof prewarmSheriffElectionPipeline === "function") {
         prewarmSheriffElectionPipeline({ skipPendingWitch: false });
@@ -1101,6 +1204,7 @@ function resolveDawn() {
   const isGuardedWolfTarget = Boolean(ns.wolfTarget && guardedId && ns.wolfTarget === guardedId);
   const isDoubleSaveClash = Boolean(isGuardedWolfTarget && ns.witchSaved);
   const wolfKillBlocked = Boolean((ns.witchSaved && !isGuardedWolfTarget) || (isGuardedWolfTarget && !ns.witchSaved));
+  recordRoleOwnNightAction("dawn_settle", { day: state.match.day, nightState: ns, doubleSaveClash: isDoubleSaveClash });
   const fogSealOn = state.match.variantMode === "fog_seal";
   state.match.guardBlockedLastNight = Boolean(isGuardedWolfTarget && !ns.witchSaved);
   if (state.match.guardBlockedLastNight) {
@@ -1391,6 +1495,7 @@ function settleNightCasualtiesOnElectionExplode() {
   const isGuardedWolfTarget = Boolean(ns.wolfTarget && guardedId && ns.wolfTarget === guardedId);
   const isDoubleSaveClash = Boolean(isGuardedWolfTarget && ns.witchSaved);
   const wolfKillBlocked = Boolean((ns.witchSaved && !isGuardedWolfTarget) || (isGuardedWolfTarget && !ns.witchSaved));
+  recordRoleOwnNightAction("dawn_settle", { day: m.day, nightState: ns, doubleSaveClash: isDoubleSaveClash });
   const fogSealOn = m.variantMode === "fog_seal";
   m.guardBlockedLastNight = Boolean(isGuardedWolfTarget && !ns.witchSaved);
   if (m.guardBlockedLastNight) {
@@ -1879,6 +1984,7 @@ function confirmTargetAction() {
     }
     state.match.nightState.guardTarget = target.id;
     state.match.lastGuardTargetId = target.id;
+    recordRoleOwnNightAction("guard", { seat: getPlayerSeat(), targetId: target.id });
     state.match.stats.nightSkillUsed += 1;
     sound.playBlessing();
     sound.tone(620, 0.09, "triangle", 0.05, 0);
@@ -1921,6 +2027,7 @@ function confirmTargetAction() {
     }
     clearWolfScreenTacticTimer();
     state.match.nightState.wolfTarget = target.id;
+    recordRoleOwnNightAction("wolf", { targetId: target.id });
     state.match.stats.nightSkillUsed += 1;
     if (target.role === "wolf") {
       addLog({ kind: "secret", title: "首夜自刀騙藥戰術啟動：鎖定 " + fmtSeatNum(target.id) + "號" + (target.id === getPlayerId() ? "你" : target.name), text: "伺機博取滴水奉茶師暖心回甘茶信任。" });
@@ -2033,6 +2140,7 @@ function skipTargetAction() {
   const p = state.match.phase;
   if (p === "NIGHT_GUARD") {
     state.match.lastGuardTargetId = null;
+    recordRoleOwnNightAction("guard", { seat: getPlayerSeat(), targetId: null });
     proceedToNightWolf();
   }
   else if (p === "NIGHT_WOLF") proceedToNightSeer();

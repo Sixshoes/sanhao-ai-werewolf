@@ -733,13 +733,16 @@ function bindIntelAndDetectiveEvents() {
     setSeatEmotion(pid, "proud", 2800);
     sound.playBlessing();
 
+    if (sp && typeof applyThreeGoodSpeechSoftenerOnStage === "function") {
+      applyThreeGoodSpeechSoftenerOnStage(sp.id, "三好轉念潤飾");
+    }
     if (sp && sp.alive) {
       sp.suspicionMap[pid] = clamp((sp.suspicionMap[pid] || 50) - 8, 5, 95);
       setSeatBubble(sp.id, spReply, "trust", 3800);
       setSeatEmotion(sp.id, "shock", 2600);
       spawnBeam(pid, sp.id, "#34d399", "trust", 760);
       spawnBurst(sp.id, ["#34d399", "#fbbf24", "#fde68a"], 18, "petal");
-      spawnFx(sp.id, "戾氣化解 +9!", "#34d399");
+      spawnFx(sp.id, "話變溫潤 +9!", "#34d399");
       const noteTxt = clashKind === "toxic_slip"
         ? ("剛才 " + fmtSeatNum(sp.id) + "號" + sp.name + " 語氣帶著挑撥，我先以說好話降溫，請大家仍保持理性留意 " + fmtSeatNum(sp.id) + "號 的真實立場！")
         : ("剛才 " + fmtSeatNum(sp.id) + "號" + sp.name + " 把懷疑指向我，我心平氣和澄清並存進筆記，大家可對比我們雙方的邏輯！");
@@ -1188,6 +1191,10 @@ function bindNightVoteAndFourGEvents() {
     state.match.witchPotions.heal = false;
     state.match.stats.nightSkillUsed += 1;
     getPlayerSeat().savedSeatId = victim.id;
+    getPlayerSeat().savedDay = state.match.day;
+    if (typeof recordRoleOwnNightAction === "function") {
+      recordRoleOwnNightAction("witch_heal", { seat: getPlayerSeat(), targetId: victim.id });
+    }
     sound.playBlessing();
     if (typeof stage3d !== "undefined" && stage3d.isActive()) {
       stage3d.triggerSkillFx("witch_heal", getPlayerId(), victim.id);
@@ -1221,6 +1228,10 @@ function bindNightVoteAndFourGEvents() {
     state.match.witchPotions.purify = false;
     state.match.stats.nightSkillUsed += 1;
     getPlayerSeat().purifiedSeatId = target.id;
+    getPlayerSeat().purifiedDay = state.match.day;
+    if (typeof recordRoleOwnNightAction === "function") {
+      recordRoleOwnNightAction("witch_purify", { seat: getPlayerSeat(), targetId: target.id });
+    }
     if (typeof stage3d !== "undefined" && stage3d.isActive()) {
       stage3d.triggerSkillFx("witch_poison", getPlayerId(), target.id);
       if (typeof stage3d.triggerCameraPunch === "function") stage3d.triggerCameraPunch(target.id, { fov: 39.5, durationMs: 1250 });

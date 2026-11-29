@@ -37,11 +37,14 @@ function buildAiLastWords(seat, mode) {
     const chk = self.checkedHistory[self.checkedHistory.length - 1];
     const tSeat = readSeat(chk.targetId);
     const tLbl = labelOf(tSeat) || (fmtSeatNum(chk.targetId) + "號");
-    const customSeer = lwText && lwText(self, "seer", { isFirstNight: isFirstNight, tLbl: tLbl, isWolf: chk.isWolf, day: dayNowLw });
+    const allChkStr = self.checkedHistory.map(function (c) {
+      return "第" + (c.day || 1) + "晚" + fmtSeatNum(c.targetId) + "號" + (c.isWolf ? "查殺" : "金水");
+    }).join("、");
+    const customSeer = lwText && lwText(self, "seer", { isFirstNight: isFirstNight, tLbl: tLbl, isWolf: chk.isWolf, day: dayNowLw, allChkStr: allChkStr });
     return {
       text: customSeer || (isFirstNight
-        ? ("我茶都還沒喝一口就被請出場喔？好吧攤牌啦！我是明心觀察員，昨晚親查 " + tLbl + " 確定是" + (chk.isWolf ? ("酸民狼！今天拜託直接把 " + tLbl + " 送來陪我喝茶！") : "清白好夥伴，你們要是投錯他我在場邊可是會翻白眼的喔！"))
-        : ("驚不驚喜、意不意外，你們剛投出去的是真明心觀察員啦！離席前送最後大禮：我親查過 " + tLbl + " 確定是" + (chk.isWolf ? ("酸民狼，明天再不出 " + tLbl + " 我就在場邊笑看你們翻車喔！") : "鐵好人，千萬別被帶風向誤傷他！"))),
+        ? ("沒想到茶才剛倒滿我就先領場邊觀眾證啦！認真交接底牌：我是明心觀察員，昨晚親查 " + tLbl + " 確定是" + (chk.isWolf ? ("酸民狼，今天大家順著這條鐵證請 " + tLbl + " 來場邊陪我泡茶就穩了！") : "清白金水好夥伴，今天可以放心以他為支點往外排狼坑！"))
+        : ("看來我今天得先去旁邊顧茶爐啦，不過臨走前要把真明心觀察員的驗人帳交清楚：" + allChkStr + "。請好人順著剛才帶頭推我的票型往回對帳，" + (chk.isWolf ? ("下輪優先處理 " + tLbl + "！") : ("務必保住金水 " + tLbl + " 別被帶偏！")))),
       claimRole: "seer",
       targetId: chk.targetId,
       isWolf: chk.isWolf
@@ -52,8 +55,8 @@ function buildAiLastWords(seat, mode) {
     const customWitch = lwText && lwText(self, "witch", { isFirstNight: isFirstNight, tLbl: sv ? labelOf(sv) : "", day: dayNowLw });
     return {
       text: customWitch || (sv
-        ? ("好好好，連滴水奉茶師都送離席，這桌真的太精彩了！攤牌留遺言：前晚是我端暖心回甘茶護回 " + labelOf(sv) + "，他是鐵好人，剩下我端著茶在場邊看你們怎麼把狼揪出來！")
-        : (isFirstNight ? "我這杯茶都還沒端上桌，滴水奉茶師就首夜領便當喔？大家睜大眼睛聽今天誰在偷笑帶風向！" : "哇你們居然親手把滴水奉茶師投出去啦！我先去旁邊喝涼茶消消氣，記得回頭抓剛剛帶頭衝我票的那位！")),
+        ? ("看來今天換滴水奉茶師去場邊幫大家燒熱水囉！認真把夜間帳本交給各位：前晚我的暖心回甘茶護回了 " + labelOf(sv) + "，他是真銀水好人，請順著剛才衝我票的名單抓出真正的狼坑！")
+        : (isFirstNight ? "我的茶壺都還沒熱好就首夜先去場邊納涼啦！我是滴水奉茶師，今天大家仔細比對誰在警下默默順風藏票，幫我把狼找出來！" : "滴水奉茶師先去旁邊喝杯涼茶休息啦！請大家回頭檢視剛才主動起頭推我的座位與跟票順序，答案其實已經浮出來囉。")),
       claimRole: "witch",
       targetId: sv ? sv.id : null,
       isWolf: false
@@ -65,8 +68,8 @@ function buildAiLastWords(seat, mode) {
     const customGuard = lwText && lwText(self, "guard", { isFirstNight: isFirstNight, tLbl: gSeat ? labelOf(gSeat) : "", day: dayNowLw });
     return {
       text: customGuard || (gSeat
-        ? ("行喔，辛苦幫大家守夜的護心守衛就這樣被請出場啦！留條重要線索：上一晚我的護心結界剛守過 " + labelOf(gSeat) + "，奉茶師別再撞同守破盾，剩下看你們表現囉！")
-        : "哎呀護心守衛先撤退一步！好人們記得盯緊誰一直避談昨晚守護的脈絡，我在場邊替大家加油打氣！"),
+        ? ("護心守衛今天先打卡下班去旁邊喝茶啦！留一條關鍵夜間邏輯：上一晚我的結界剛守過 " + labelOf(gSeat) + "，奉茶師今晚放心用茶不用怕撞同守破盾，大家穩穩對票型就能贏！")
+        : "護心守衛先退到場邊當啦啦隊囉！上一晚我選擇空守防破盾，請大家仔細比對剛才誰的言票時間線兜不攏！"),
       claimRole: "guard",
       targetId: gSeat ? gSeat.id : null,
       isWolf: false
@@ -78,7 +81,7 @@ function buildAiLastWords(seat, mode) {
     const hTop = aliveListH[0] || null;
     const customHunter = lwText && lwText(self, "hunter", { isFirstNight: isFirstNight, tLbl: hTop ? labelOf(hTop) : "", day: dayNowLw });
     return {
-      text: customHunter || ("我亮直心糾察長留最後一句狠話！" + (hTop ? ("全場我看最不順眼的就是 " + labelOf(hTop) + "，") : "") + "你們下輪再放跑酸民狼，我在旁邊喝茶都要替大家捏把冷汗啦！"),
+      text: customHunter || ("直心糾察長先去場邊泡茶觀戰啦！" + (hTop ? ("幫大家順完前幾輪發言與票型，前後邏輯落差最大的是 " + labelOf(hTop) + "，") : "") + "好人下輪穩住票數別分散，我在旁邊等你們好消息！"),
       claimRole: "hunter",
       targetId: hTop ? hTop.id : null,
       isWolf: hTop ? true : null
@@ -96,7 +99,7 @@ function buildAiLastWords(seat, mode) {
       const rivalSeerLw = nonMatesLw.find(function (s) { return s.claimedRole === "seer"; }) || nonMatesLw[0] || alivePoolLw[0] || null;
       const pushLbl = rivalSeerLw ? labelOf(rivalSeerLw) : "對跳位";
       return {
-        text: "你們這輪把真正的明心觀察員投出場真的上大當了！我留最後一句驗人警告：" + pushLbl + " 才是帶風向的悍跳酸民狼，好人明天再不回頭醒悟就等著被推平吧！",
+        text: "嘆口氣先去場邊端茶啦，你們這票真的誤投了真明心觀察員！我最後幫大家把帳算一遍：" + pushLbl + " 的查驗與警下票型根本兜不攏，明天記得回頭核對他的站邊鏈！",
         claimRole: "seer",
         targetId: rivalSeerLw ? rivalSeerLw.id : null,
         isWolf: rivalSeerLw ? true : null,
@@ -160,7 +163,7 @@ function buildAiLastWords(seat, mode) {
     const callouts = votersAgainstMe.slice(0, 2).map(labelOf).join(" 跟 ");
     const customVoted = lwText && lwText(self, "good_voted", { callouts: callouts, day: dayNowLw });
     return {
-      text: customVoted || ("好喔好喔，清白好人就這樣被你們送去旁邊喝茶啦！剛剛衝著我投的 " + callouts + " 裡絕對藏著酸民狼，我就端著茶杯在場邊看你們明天怎麼翻案！"),
+      text: customVoted || ("看來這張冤枉體驗券今天發到我手上啦，清白書院生先去旁邊顧茶爐！不過臨走認真幫大家盤一筆：剛才投我的 " + callouts + " 裡面一定有人在順風藏票，明天記得拆開對他們的言票紀錄！"),
       claimRole: null,
       targetId: votersAgainstMe[0].id,
       isWolf: true
