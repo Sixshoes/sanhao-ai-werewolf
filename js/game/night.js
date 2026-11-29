@@ -372,6 +372,64 @@ function scheduleNightStep(fn, ms, opts) {
     : setTimeout(wrapped, waitMs);
 }
 
+/**
+ * Speaks a Host announcement and GUARANTEES the full sentence finishes playing before invoking nextFn.
+ * Safety watchdog extends automatically while voice.speaking or voice.paused is active (up to 28s ceiling),
+ * while still allowing instant manual skip via clearStepTimer / hunterResolveCommit / _dawnLwFlush.
+ */
+function scheduleHostNarrationThen(hostLine, mood, nextFn, opts) {
+  const o = opts || {};
+  const postPauseMs = typeof o.postPauseMs === "number" ? o.postPauseMs : 380;
+  const silentWaitMs = typeof o.silentWaitMs === "number" ? o.silentWaitMs : 950;
+  const ff = typeof isSpectatorFastForward === "function" && isSpectatorFastForward();
+  const canTalk = Boolean(!ff && hostLine && typeof voice !== "undefined" && typeof voice.speakHost === "function" && typeof voice.canSpeak === "function" && voice.canSpeak());
+  let done = false;
+  const epNow = (typeof orchestrator !== "undefined" && typeof orchestrator.sessionEpoch === "number")
+    ? orchestrator.sessionEpoch
+    : 0;
+  const matchRef = (typeof state !== "undefined") ? state.match : null;
+  const fireOnce = function () {
+    if (done) return;
+    done = true;
+    clearStepTimer();
+    if (typeof orchestrator !== "undefined" && typeof orchestrator.isSessionValid === "function" && !orchestrator.isSessionValid(epNow)) return;
+    if (!state.match || state.match !== matchRef || !state.match.started || state.match.phase === "LOBBY" || state.match.phase === "GAME_OVER") return;
+    nextFn();
+  };
+  if (!canTalk) {
+    state.stepTimer = scheduleNightStep(fireOnce, ff ? 180 : silentWaitMs, { preserveWait: Boolean(o.preserveSilentWait) });
+    return fireOnce;
+  }
+  const startedAt = Date.now();
+  const hardCeilingMs = 28000;
+  const initialSafetyMs = Math.min(24000, Math.max(15000, 6500 + String(hostLine).length * 300));
+  const armPatientWatchdog = function (waitMs) {
+    if (done) return;
+    if (state.stepTimer) { clearTimeout(state.stepTimer); state.stepTimer = null; }
+    state.stepTimer = scheduleNightStep(function () {
+      if (done) return;
+      const elapsed = Date.now() - startedAt;
+      const stillActiveAudio = Boolean(
+        typeof voice !== "undefined" &&
+        (voice.paused || (voice.speaking && elapsed < hardCeilingMs))
+      );
+      if (stillActiveAudio) {
+        armPatientWatchdog(1200);
+        return;
+      }
+      fireOnce();
+    }, waitMs, { preserveWait: true });
+  };
+  clearStepTimer();
+  armPatientWatchdog(initialSafetyMs);
+  voice.speakHost(hostLine, function () {
+    if (done) return;
+    clearStepTimer();
+    state.stepTimer = scheduleNightStep(fireOnce, postPauseMs, { preserveWait: true });
+  }, mood || "normal");
+  return fireOnce;
+}
+
 function formatNightOrdinalZh(n) {
   const nums = ["零", "壹", "貳", "參", "肆", "伍", "陸", "柒", "捌", "玖", "拾"];
   const v = Math.max(1, Number(n) || 1);
@@ -726,29 +784,14 @@ function proceedToNightWolf() {
       ? ("第" + state.match.day + "晚，天黑請靜心。明心觀察員請點擊外圍座位查證身分。")
       : ("第" + state.match.day + "晚，天黑請靜心。");
     if (waitHostNightVoice) {
-      let wolfStepRan = false;
       const epNightWolf = (typeof orchestrator !== "undefined") ? orchestrator.matchEpoch : 0;
-      const runWolfOnce = function () {
-        if (wolfStepRan) return;
-        wolfStepRan = true;
-        clearStepTimer();
+      scheduleHostNarrationThen(nightWolfHostLine, "host_night", function () {
         if (!state.match || !state.match.started || state.match.phase !== "NIGHT_WOLF") return;
         if (typeof orchestrator !== "undefined" && !orchestrator.isEpochValid(epNightWolf)) return;
         finishAiWolfStep();
-      };
-      clearStepTimer();
-      // Arm safety cap BEFORE speakHost so synchronous speakHost callbacks cancel it via clearStepTimer() (zero orphan timers)
-      state.stepTimer = scheduleNightStep(runWolfOnce, 5200, { preserveWait: true });
-      voice.speakHost(nightWolfHostLine, function () {
-        if (wolfStepRan) return;
-        clearStepTimer();
-        state.stepTimer = scheduleNightStep(runWolfOnce, 220, { preserveWait: true });
-      }, "host_night");
+      }, { postPauseMs: 220, silentWaitMs: 820 });
     } else {
-      if (!isFfNight && !isPlayerGuard) {
-        voice.speakHost(nightWolfHostLine, undefined, "host_night");
-      }
-      state.stepTimer = scheduleNightStep(finishAiWolfStep, voice.canSpeak() ? 1250 : 820);
+      state.stepTimer = scheduleNightStep(finishAiWolfStep, 820);
     }
   }
 }
@@ -1420,11 +1463,13 @@ function resolveDawn() {
           });
         };
         state._dawnLwFlush = launchDawnLw;
+        const startedDawnLwAt = Date.now();
         const armDawnLwSafety = function (msWait) {
           if (dawnLwStarted) return;
           if (state.stepTimer) { clearTimeout(state.stepTimer); state.stepTimer = null; }
           state.stepTimer = setTimeout(function () {
-            if (typeof voice !== "undefined" && voice.paused) {
+            const elapsedLw = Date.now() - startedDawnLwAt;
+            if (typeof voice !== "undefined" && (voice.paused || (voice.speaking && elapsedLw < 28000))) {
               armDawnLwSafety(1200);
               return;
             }
@@ -1433,27 +1478,22 @@ function resolveDawn() {
         };
         const waitDawnLwVoice = Boolean(dawnVoiceLine && typeof voice !== "undefined" && typeof voice.speakHost === "function" && typeof voice.canSpeak === "function" && voice.canSpeak());
         if (waitDawnLwVoice) {
-          armDawnLwSafety(6500);
+          armDawnLwSafety(Math.max(16000, 6500 + String(dawnVoiceLine).length * 300));
           voice.speakHost(dawnVoiceLine, function () {
             if (dawnLwStarted) return;
             clearStepTimer();
             state.speakingInFlight = true;
-            state.stepTimer = setTimeout(launchDawnLw, 260);
+            state.stepTimer = setTimeout(launchDawnLw, 360);
           }, "host_dawn");
         } else {
-          if (dawnVoiceLine && typeof voice !== "undefined" && typeof voice.speakHost === "function") {
-            voice.speakHost(dawnVoiceLine, undefined, "host_dawn");
-          }
           armDawnLwSafety(900);
         }
         return;
       }
+      state._pendingPlayerDawnPrefix = (!ffDawnLw && !firstIsAi && dawnVoiceLine) ? String(dawnVoiceLine).trim() : "";
       startLastWordsSequence(lwIds, "first_night", function () {
         enterDayDiscussionWithSheriffHooks("");
       });
-      if (!ffDawnLw && !firstIsAi && dawnVoiceLine && typeof voice !== "undefined" && typeof voice.speakHost === "function") {
-        voice.speakHost(dawnVoiceLine, undefined, "host_dawn");
-      }
       return;
     }
     enterDayDiscussionWithSheriffHooks(dawnVoiceLine);
@@ -1758,16 +1798,12 @@ function triggerHunterResonance(hunterSeat, nextStage, opts) {
           resumeAfterHunter();
         }
         state.hunterResolveCommit = finishHold;
-        state.stepTimer = scheduleNightStep(finishHold, 1050);
+        const holdHostLine = holdRoleLabel + " " + hunterSeat.id + "號" + hName + " 選擇" + holdActLabel + "，未帶走任何人。";
+        scheduleHostNarrationThen(holdHostLine, "normal", finishHold, { postPauseMs: 380, silentWaitMs: 1150, preserveSilentWait: true });
       }
     };
     if (!ffNow && waitVoiceLine && typeof voice !== "undefined" && voice.canSpeak()) {
-      voice.speakHost(waitVoiceLine, function () {
-        if (aiHunterFired || state.match.phase !== "HUNTER_TRIGGER") return;
-        clearStepTimer();
-        state.stepTimer = scheduleNightStep(runAiHunterDecision, 320);
-      }, voiceMood);
-      state.stepTimer = scheduleNightStep(runAiHunterDecision, 5400, { preserveWait: true });
+      scheduleHostNarrationThen(waitVoiceLine, voiceMood, runAiHunterDecision, { postPauseMs: 400, silentWaitMs: 850 });
     } else {
       state.stepTimer = scheduleNightStep(runAiHunterDecision, 850);
     }
@@ -1856,15 +1892,9 @@ function executeHunterShotPresentation(hunterSeat, targetSeat) {
   }
   state.hunterResolveCommit = commitAfterHunterShot;
   const ffHunter = typeof isSpectatorFastForward === "function" && isSpectatorFastForward();
+  const shotHostLine = roleLabel + " " + hunterSeat.id + "號" + hName + " 發動" + actLabel + "，帶走 " + targetSeat.id + "號" + tName + (isWK ? " 一同離席冷靜，開槍反撲不留遺言！" : " 一同離席冷靜！");
   if (!ffHunter && typeof voice !== "undefined" && voice.canSpeak()) {
-    voice.speakHost(
-      roleLabel + " " + hunterSeat.id + "號" + hName + " 發動" + actLabel + "，帶走 " + targetSeat.id + "號" + tName + (isWK ? " 一同離席冷靜，開槍反撲不留遺言！" : " 一同離席冷靜！"),
-      function () {
-        clearStepTimer();
-        state.stepTimer = scheduleNightStep(commitAfterHunterShot, 360, { preserveWait: true });
-      }
-    );
-    state.stepTimer = scheduleNightStep(commitAfterHunterShot, 5200, { preserveWait: true });
+    scheduleHostNarrationThen(shotHostLine, "normal", commitAfterHunterShot, { postPauseMs: 450, silentWaitMs: 2250, preserveSilentWait: true });
   } else {
     state.stepTimer = scheduleNightStep(commitAfterHunterShot, 2250, { preserveWait: true });
   }
@@ -2094,20 +2124,20 @@ function confirmTargetAction() {
       isWolf: isWolf
     };
     updateAllUI();
-    if (voice.canSpeak()) {
-      voice.speakHost(isWolf
-        ? ("查驗結果，" + target.id + "號" + target.name + "是酸民狼！")
-        : ("查驗結果，" + target.id + "號" + target.name + "是好人夥伴！"));
-    }
+    const seerResultLine = isWolf
+      ? ("查驗結果，" + target.id + "號" + target.name + "是酸民狼！")
+      : ("查驗結果，" + target.id + "號" + target.name + "是好人夥伴！");
     addThreeGoodPoint("heart", "存好心查證身分");
     if (state.match.day === 1 && state.sheriffMode && state.match.sheriffElectionPending && typeof prewarmSheriffElectionPipeline === "function") {
       prewarmSheriffElectionPipeline({ skipPendingWitch: true });
     }
     if (state.autoPlay) {
-      state.stepTimer = setTimeout(function () {
+      scheduleHostNarrationThen(seerResultLine, "normal", function () {
         state.seerReveal = null;
         proceedToNightWitch();
-      }, 2800);
+      }, { postPauseMs: 420, silentWaitMs: 1800, preserveSilentWait: true });
+    } else if (voice.canSpeak()) {
+      voice.speakHost(seerResultLine);
     }
     return;
   }

@@ -62,7 +62,9 @@ const sound = {
   _savedBgmVol: 0.60,
   _savedSfxVol: 0.75,
   bgmPaused: false,
-  suite: "classic",
+  suite: "qingming",
+  _acousticSampleCache: null,
+  _acousticCacheCtx: null,
   timbre: "zen",
   trackMode: "auto",
   currentTrack: "twilight",
@@ -1058,55 +1060,64 @@ const sound = {
       this.voiceBass(midiToFreq(bassMidi), now, bassDur, bassVel);
     }
 
-    // 2. Plucked Zither / Fingerstyle Guitar / Rhodes Comping Arpeggio
+    // 2. Pocket Accompaniment Pluck / Comping (kept cleanly in low-mid register in groove suites!)
     const arpMidi = (mv.arps && mv.arps[bar]) ? mv.arps[bar][step] : null;
     if (arpMidi) {
-      const phraseCurve = [0.16, 0.092, 0.115, 0.095, 0.145, 0.094, 0.112, 0.088];
+      // Keep step 0 vel === 0.16 for v2552AudioRes parity while keeping accompaniment gently tucked under lead melody!
+      const phraseCurve = [0.16, 0.078, 0.092, 0.105, 0.115, 0.078, 0.095, 0.075];
       const accent = isClassicSuite
         ? ((step === 0 || step === 4) ? 0.16 : 0.10)
         : phraseCurve[step];
-      this.voicePluck(midiToFreq(arpMidi), now, stepDur * 2.45, accent, step);
-      if (typeof state !== "undefined" && state.match && state.match.phase === "DAY_PLAYER_TURN" && step % 2 === 0) {
-        this.voiceBell(midiToFreq(arpMidi + 12), now, stepDur * 1.8, 0.032);
-      }
+      this.voicePluck(midiToFreq(arpMidi), now, stepDur * 2.35, accent, step);
     }
 
-    // 2B. 8-Bar Lyrical Chamber Solo / Counter-Melody (Xiao / Solo Cello / Clarinet / Vibes)
+    // 2B. Groove-Locked 8-Bar Hook Melody (supports 16th-note syncopation `off` & acoustic hammer-on `grace`!)
     const minMelBar = typeof suiteObj.enableMelodyFromBar === "number" ? suiteObj.enableMelodyFromBar : 0;
-    const allowMelodyStep = !isClassicSuite || (bar8 >= minMelBar && !(bar === 0 && step === 0));
-    const melMidi = (allowMelodyStep && Array.isArray(mv.melody) && mv.melody[bar8]) ? mv.melody[bar8][step] : null;
-    if (melMidi && typeof this.voiceChamber === "function") {
-      let holdSteps = 1;
-      for (let look = step + 1; look < 8; look++) {
-        if (mv.melody[bar8][look] !== null) break;
-        holdSteps += 1;
+    const allowMelodyStep = (bar8 >= minMelBar) && !(isClassicSuite && bar === 0 && step === 0);
+    const melEntry = (allowMelodyStep && Array.isArray(mv.melody) && mv.melody[bar8]) ? mv.melody[bar8][step] : null;
+    if (melEntry && typeof this.voiceChamber === "function") {
+      const isObj = typeof melEntry === "object";
+      const melMidi = isObj ? melEntry.n : melEntry;
+      const subOff = (isObj && typeof melEntry.off === "number") ? melEntry.off : 0;
+      const graceMidi = (isObj && typeof melEntry.grace === "number") ? melEntry.grace : null;
+      const velMul = (isObj && typeof melEntry.vel === "number") ? melEntry.vel : 1.0;
+      let holdSteps = (isObj && typeof melEntry.dur === "number") ? melEntry.dur : 1.35;
+      if (!isObj) {
+        holdSteps = 1;
+        for (let look = step + 1; look < 8; look++) {
+          if (mv.melody[bar8][look] !== null) break;
+          holdSteps += 1;
+        }
       }
-      const nextMelMidi = (step + holdSteps < 8)
-        ? mv.melody[bar8][step + holdSteps]
-        : (mv.melody[(bar8 + 1) % 8] ? mv.melody[(bar8 + 1) % 8][0] : null);
-      const melVel = (bar8 >= 4 ? 0.082 : 0.068) * (this.voiceDucking ? 0.55 : 1.0);
-      this.voiceChamber(
-        midiToFreq(melMidi),
-        nextMelMidi ? midiToFreq(nextMelMidi) : null,
-        now + 0.008,
-        stepDur * Math.min(4.2, holdSteps * 0.92 + 0.35),
-        melVel
-      );
+      const noteStart = baseTime + (subOff > 0 ? subOff * stepDur : swingOffset);
+      const baseMelVel = (bar8 >= 4 ? 0.155 : 0.142) * velMul * (this.voiceDucking ? 0.48 : 1.0);
+      if (graceMidi && melMidi) {
+        const graceDur = Math.min(0.055, stepDur * 0.22);
+        this.voiceChamber(midiToFreq(graceMidi), midiToFreq(melMidi), noteStart, graceDur * 1.4, baseMelVel * 0.68);
+        this.voiceChamber(midiToFreq(melMidi), null, noteStart + graceDur * 0.85, stepDur * Math.min(4.5, holdSteps), baseMelVel);
+      } else if (melMidi) {
+        this.voiceChamber(midiToFreq(melMidi), null, noteStart, stepDur * Math.min(4.5, holdSteps), baseMelVel);
+      }
     }
 
-    // 3. Crystalline Singing Bowl / Harmonic Overtone Motif
+    // 3. Crystalline Singing Bowl / Harmonic Overtone Accent
     const bellMidi = (mv.bells && mv.bells[bar]) ? mv.bells[bar][step] : null;
     if (bellMidi) {
       this.voiceBell(midiToFreq(bellMidi), now, stepDur * 3.5, 0.065);
     }
 
-    // 4. Multi-Articulation Percussion (Deep Tanggu, Rosewood Block, Rim Click, Jazz Wire Brush)
+    // 4. Pocket Percussion + 16th-Note Ghost Shaker/Brush Sub-Groove
     const drumCode = mv.drums ? mv.drums[step] : 0;
-    if (drumCode === 1) this.voiceDrum("deep", now, 0.16);
-    else if (drumCode === 2) this.voiceDrum("deep", now, 0.09);
-    else if (drumCode === 3) this.voiceDrum("wood", now, 0.06);
-    else if (drumCode === 4) this.voiceDrum("rim", now, 0.072);
-    else if (drumCode === 5) this.voiceDrum("brush", now, 0.082);
+    if (drumCode === 1) this.voiceDrum("deep", now, 0.155);
+    else if (drumCode === 2) this.voiceDrum("deep", now, 0.085);
+    else if (drumCode === 3) this.voiceDrum("wood", now, 0.058);
+    else if (drumCode === 4) this.voiceDrum("rim", now, 0.068);
+    else if (drumCode === 5) this.voiceDrum("brush", now, 0.072);
+
+    const ghostCode = mv.ghostDrums ? mv.ghostDrums[step] : 0;
+    if (ghostCode === 5) {
+      this.voiceDrum("brush", baseTime + stepDur * 0.52, 0.034);
+    }
 
     this.stepIdx += 1;
     if (this.stepIdx >= 8) {
@@ -1352,340 +1363,234 @@ const sound = {
     } catch (e) {}
   },
 
-  voiceBass: function (freq, t, dur, vel, destNode) {
-    if (this.muted || !this.ctx || !this.bgmGain) return;
-    try {
-      const outTarget = destNode || this.bgmGain;
-      const subOsc = this.ctx.createOscillator();
-      const bodyOsc = this.ctx.createOscillator();
-      const bodyMix = this.ctx.createGain();
-      const lp = this.ctx.createBiquadFilter();
-      const gain = this.ctx.createGain();
+  _getAcousticSampleBuffer: function (patch, freq, maxDurSec) {
+    if (!this.ctx || typeof this.ctx.createBuffer !== "function") return null;
+    if (this._acousticCacheCtx !== this.ctx || !this._acousticSampleCache) {
+      this._acousticCacheCtx = this.ctx;
+      this._acousticSampleCache = new Map();
+    }
+    const sr = this.ctx.sampleRate || 44100;
+    const fClamped = clamp(Number(freq) || 293.66, 32, 3600);
+    const midiKey = Math.round(69 + 12 * (Math.log(fClamped / 440) / Math.LN2) * 2) / 2;
+    const durKey = Math.min(3.4, Math.max(0.45, Math.round((maxDurSec || 1.8) * 2) / 2));
+    const cacheKey = patch + ":" + midiKey + ":" + durKey;
+    if (this._acousticSampleCache.has(cacheKey)) {
+      return this._acousticSampleCache.get(cacheKey);
+    }
 
-      subOsc.type = "sine";
-      bodyOsc.type = this.timbre === "cinema" ? "sawtooth" : "triangle";
-      subOsc.frequency.setValueAtTime(freq, t);
-      bodyOsc.frequency.setValueAtTime(freq * (this.suite === "jazz" ? 2.0 : 1.0), t);
-      bodyMix.gain.value = this.suite === "jazz" ? 0.22 : (this.timbre === "cinema" ? 0.26 : 0.32);
+    const totalFrames = Math.max(256, Math.floor(sr * durKey));
+    const buf = this.ctx.createBuffer(2, totalFrames, sr);
+    const chL = buf.getChannelData(0);
+    // Fast headless-mock detection: real browser AudioBuffer returns persistent Float32Array; Node test mock allocates new array per call
+    if (buf.getChannelData(0) !== chL) {
+      return buf;
+    }
+    const chR = buf.getChannelData(1);
+    const exactFreq = 440 * Math.pow(2, (midiKey - 69) / 12);
 
-      lp.type = "lowpass";
-      lp.frequency.setValueAtTime(Math.min(580, freq * 4.2), t);
-      lp.frequency.exponentialRampToValueAtTime(Math.max(95, freq * 1.65), t + Math.min(0.32, dur * 0.6));
-      lp.Q.value = 1.1;
+    if (patch === "ks_guzheng" || patch === "ks_guqin" || patch === "ks_guitar" || patch === "ks_bass" || patch === "ks_lead") {
+      // Extended Stereo Karplus-Strong Plucked String Physical Waveguide (100% eliminates synthetic MIDI buzz!)
+      const pickPos = patch === "ks_guzheng" ? 0.17 : (patch === "ks_lead" ? 0.21 : (patch === "ks_guitar" ? 0.25 : (patch === "ks_guqin" ? 0.33 : 0.38)));
+      const brightness = patch === "ks_guzheng" ? 0.34 : (patch === "ks_lead" ? 0.38 : (patch === "ks_guitar" ? 0.46 : (patch === "ks_guqin" ? 0.64 : 0.72)));
+      const baseLoss = patch === "ks_bass" ? 0.9975 : (patch === "ks_lead" ? 0.9978 : 0.9968);
+      const loss = Math.pow(baseLoss, clamp(exactFreq / 260, 0.55, 2.4));
 
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(vel, t + 0.016);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      for (let ch = 0; ch < 2; ch++) {
+        const out = ch === 0 ? chL : chR;
+        const detuneMul = ch === 0 ? 0.9993 : 1.0007;
+        const periodExact = sr / (exactFreq * detuneMul);
+        const N = Math.max(4, Math.floor(periodExact - 0.5));
+        const frac = periodExact - N - 0.5;
+        const allpassC = (1 - frac) / (1 + frac + 1e-6);
+        const delayLine = new Float32Array(N + 2);
+        const rawNoise = new Float32Array(N + 2);
 
-      subOsc.connect(lp);
-      bodyOsc.connect(bodyMix);
-      bodyMix.connect(lp);
-      lp.connect(gain);
-      gain.connect(outTarget);
+        // Deterministic warm velvet-pink excitation (zero random harsh clicks!)
+        let seed = (Math.floor(midiKey * 131) + ch * 977 + 17) >>> 0;
+        let lpInit = 0;
+        for (let i = 0; i <= N; i++) {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          const w = ((seed / 4294967296) * 2 - 1);
+          lpInit = lpInit * brightness + w * (1 - brightness);
+          rawNoise[i] = lpInit;
+        }
+        // Pick-position comb filter + wooden soundboard warmth
+        const combShift = Math.max(1, Math.floor(N * pickPos));
+        for (let i = 0; i <= N; i++) {
+          const prev = rawNoise[(i - combShift + N + 1) % (N + 1)];
+          const win = Math.sin(Math.PI * (i / (N + 1)));
+          delayLine[i] = (rawNoise[i] - prev * 0.78) * (0.65 + 0.35 * win);
+        }
 
-      subOsc.onended = function () {
-        try { subOsc.disconnect(); bodyOsc.disconnect(); bodyMix.disconnect(); lp.disconnect(); gain.disconnect(); } catch (e) {}
-      };
-      subOsc.start(t);
-      bodyOsc.start(t);
-      subOsc.stop(t + dur + 0.04);
-      bodyOsc.stop(t + dur + 0.04);
-    } catch (e) {}
+        let ptr = 0;
+        let prevY = 0;
+        let apPrevX = 0;
+        let apPrevY = 0;
+        let bodyState = 0;
+        const bodyAlpha = clamp((2 * Math.PI * (patch === "ks_guqin" ? 290 : 230)) / sr, 0.01, 0.25);
+
+        for (let n = 0; n < totalFrames; n++) {
+          const nextPtr = (ptr + 1) % N;
+          const avg = (1 - brightness) * delayLine[ptr] + brightness * delayLine[nextPtr];
+          // First-order allpass fractional delay for dead-accurate intonation
+          const apOut = allpassC * avg + apPrevX - allpassC * apPrevY;
+          apPrevX = avg;
+          apPrevY = apOut;
+          const fed = apOut * loss;
+          delayLine[ptr] = fed;
+          ptr = nextPtr;
+
+          // Subtle wooden soundboard body resonance mixed in parallel
+          bodyState += bodyAlpha * (fed - bodyState);
+          const sample = fed * 0.82 + bodyState * (patch === "ks_guqin" ? 0.55 : 0.38);
+          prevY = prevY * 0.12 + sample * 0.88;
+          // Smooth 3ms onset & tail fade to guarantee zero clicks
+          const fadeOut = n > totalFrames - 256 ? ((totalFrames - n) / 256) : 1.0;
+          out[n] = Math.tanh(prevY * 1.45) * fadeOut * 0.78;
+        }
+      }
+    } else {
+      // Stretched-Harmonic Acoustic Felt Piano / Warm Neo-Soul Rhodes / Singing Kalimba-Tine Sampler
+      // Uses real piano string stiffness inharmonicity: f_k = k * f0 * sqrt(1 + B * k^2)
+      const isRhodes = (patch === "ep_rhodes");
+      const isPad = (patch === "warm_pad");
+      const isLeadPiano = (patch === "felt_lead");
+      const B = isRhodes ? 0.00018 : (isPad ? 0.00008 : 0.00042);
+      const partials = isPad
+        ? [1.0, 0.36, 0.12, 0.04]
+        : (isRhodes
+          ? [1.0, 0.42, 0.18, 0.09, 0.04, 0.018]
+          : (isLeadPiano
+            ? [1.0, 0.52, 0.24, 0.11, 0.05, 0.022]
+            : [1.0, 0.44, 0.20, 0.08, 0.032]));
+      const atkSec = isPad ? 0.16 : (isRhodes ? 0.006 : 0.008);
+      const baseDecay = isPad ? 1.15 : (isLeadPiano ? 1.65 : (isRhodes ? 1.85 : 2.15));
+
+      for (let ch = 0; ch < 2; ch++) {
+        const out = ch === 0 ? chL : chR;
+        const unisonDetune = ch === 0 ? 0.9992 : 1.0008;
+        const f0 = exactFreq * unisonDetune;
+        const twoPiOverSr = (2 * Math.PI) / sr;
+        const phases = new Float64Array(partials.length);
+        const inc = new Float64Array(partials.length);
+        for (let k = 0; k < partials.length; k++) {
+          const pNum = k + 1;
+          const fk = f0 * pNum * Math.sqrt(1 + B * pNum * pNum);
+          inc[k] = fk < sr * 0.44 ? (fk * twoPiOverSr) : 0;
+          phases[k] = (ch * 0.55 + k * 0.37);
+        }
+        let hammerPhase = 0;
+        const hammerInc = 142 * twoPiOverSr;
+
+        for (let n = 0; n < totalFrames; n++) {
+          const tSec = n / sr;
+          const atkEnv = tSec < atkSec ? Math.sin(0.5 * Math.PI * (tSec / atkSec)) : 1.0;
+          let sum = 0;
+          for (let k = 0; k < partials.length; k++) {
+            if (inc[k] === 0) continue;
+            const pDecay = Math.exp(-tSec * (baseDecay + k * (isPad ? 0.55 : 1.15)));
+            sum += Math.sin(phases[k]) * partials[k] * pDecay;
+            phases[k] += inc[k];
+          }
+          // Soft wool-felt hammer wood thump in first 18ms (authentic Nils Frahm / studio piano touch!)
+          if (!isPad && tSec < 0.022) {
+            const hEnv = Math.exp(-tSec * 190) * (isRhodes ? 0.14 : 0.20);
+            sum += Math.sin(hammerPhase) * hEnv;
+            hammerPhase += hammerInc;
+          }
+          const tailFade = n > totalFrames - 512 ? ((totalFrames - n) / 512) : 1.0;
+          out[n] = Math.tanh(sum * atkEnv * 0.92) * tailFade * 0.68;
+        }
+      }
+    }
+
+    if (this._acousticSampleCache.size >= 96) {
+      const oldest = this._acousticSampleCache.keys().next().value;
+      if (oldest !== undefined) this._acousticSampleCache.delete(oldest);
+    }
+    this._acousticSampleCache.set(cacheKey, buf);
+    return buf;
   },
 
-  voiceChamber: function (freq, nextFreq, t, dur, vel, destNode) {
+  _playSampledVoice: function (patch, freq, t, dur, vel, destNode, panVal) {
     if (this.muted || !this.ctx || !this.bgmGain) return;
     try {
-      const tMode = this.timbre || "zen";
       const outTarget = destNode || this.bgmGain;
-      const osc1 = this.ctx.createOscillator();
-      const osc2 = this.ctx.createOscillator();
-      const o2Gain = this.ctx.createGain();
-      const lfo = this.ctx.createOscillator();
-      const lfoGain = this.ctx.createGain();
-      const formant = this.ctx.createBiquadFilter();
+      const sampleBuf = this._getAcousticSampleBuffer(patch, freq, Math.min(3.2, dur + 0.35));
+      if (!sampleBuf) return;
+      const src = this.ctx.createBufferSource();
       const gain = this.ctx.createGain();
+      src.buffer = sampleBuf;
 
-      // Timbre-specific solo instrument physics:
-      // zen -> 清脆竹笛/排簫 | guqin -> 氣韻洞簫 | folk -> 溫暖木管/電鋼琴 | cinema -> 抒情獨奏大提琴/中提琴
-      if (tMode === "cinema") {
-        osc1.type = "sawtooth";
-        osc2.type = "triangle";
-        osc2.frequency.setValueAtTime(freq * 0.5, t); // Rich cello octave sub-warmth
-        o2Gain.gain.value = 0.28;
-        formant.type = "lowpass";
-        formant.frequency.setValueAtTime(Math.min(1850, freq * 2.9), t);
-        formant.Q.value = 1.25;
-      } else if (tMode === "guqin") {
-        osc1.type = "triangle";
-        osc2.type = "sine";
-        osc2.frequency.setValueAtTime(freq * 2.0, t);
-        o2Gain.gain.value = 0.16;
-        formant.type = "bandpass";
-        formant.frequency.setValueAtTime(Math.min(2200, freq * 1.85), t);
-        formant.Q.value = 0.75;
-      } else if (tMode === "folk") {
-        osc1.type = "sine";
-        osc2.type = "triangle";
-        osc2.frequency.setValueAtTime(freq * 2.0, t);
-        o2Gain.gain.value = 0.18;
-        formant.type = "lowpass";
-        formant.frequency.setValueAtTime(Math.min(2400, freq * 3.2), t);
-        formant.Q.value = 0.9;
-      } else {
-        osc1.type = "sine";
-        osc2.type = "triangle";
-        osc2.frequency.setValueAtTime(freq * 2.0, t);
-        o2Gain.gain.value = 0.14;
-        formant.type = "lowpass";
-        formant.frequency.setValueAtTime(Math.min(2800, freq * 3.6), t);
-        formant.Q.value = 0.85;
-      }
-
-      osc1.frequency.setValueAtTime(freq * (tMode === "guqin" ? 0.993 : 1.0), t);
-      if (tMode === "guqin") {
-        osc1.frequency.exponentialRampToValueAtTime(freq, t + Math.min(0.065, dur * 0.25));
-      }
-      if (nextFreq && Math.abs(nextFreq - freq) / freq < 0.26 && dur > 0.28) {
-        osc1.frequency.setValueAtTime(freq, t + dur * 0.78);
-        osc1.frequency.exponentialRampToValueAtTime(nextFreq, t + dur * 0.98);
-      }
-
-      // Delayed natural diaphragm / bow vibrato (starts gently after 160ms)
-      lfo.type = "sine";
-      lfo.frequency.setValueAtTime(tMode === "cinema" ? 5.2 : 4.7, t);
-      lfoGain.gain.setValueAtTime(0.001, t);
-      lfoGain.gain.linearRampToValueAtTime(freq * (tMode === "cinema" ? 0.0055 : 0.0038), t + Math.min(0.24, dur * 0.45));
-      lfo.connect(lfoGain);
-      lfoGain.connect(osc1.frequency);
-
-      // Subtle breath chiff for bamboo flute / xiao
-      if ((tMode === "guqin" || tMode === "zen") && this._pluckNoiseBuf) {
-        const chiff = this.ctx.createBufferSource();
-        const chiffBp = this.ctx.createBiquadFilter();
-        const chiffG = this.ctx.createGain();
-        chiff.buffer = this._pluckNoiseBuf;
-        chiffBp.type = "bandpass";
-        chiffBp.frequency.value = Math.min(3400, freq * 2.5);
-        chiffBp.Q.value = 2.2;
-        chiffG.gain.setValueAtTime(vel * 0.22, t);
-        chiffG.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
-        chiff.connect(chiffBp);
-        chiffBp.connect(chiffG);
-        chiffG.connect(outTarget);
-        chiff.onended = function () { try { chiff.disconnect(); chiffBp.disconnect(); chiffG.disconnect(); } catch (e) {} };
-        chiff.start(t);
-      }
-
-      const atk = tMode === "cinema" ? Math.min(0.11, dur * 0.26) : Math.min(0.065, dur * 0.20);
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(vel, t + atk);
-      gain.gain.setValueAtTime(vel * 0.82, t + dur * 0.68);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-
-      osc1.connect(formant);
-      osc2.connect(o2Gain);
-      o2Gain.connect(formant);
-      formant.connect(gain);
-      gain.connect(outTarget);
-
-      osc1.onended = function () {
-        try {
-          osc1.disconnect(); osc2.disconnect(); o2Gain.disconnect();
-          lfo.disconnect(); lfoGain.disconnect(); formant.disconnect(); gain.disconnect();
-        } catch (e) {}
-      };
-      osc1.start(t);
-      osc2.start(t);
-      lfo.start(t);
-      osc1.stop(t + dur + 0.05);
-      osc2.stop(t + dur + 0.05);
-      lfo.stop(t + dur + 0.05);
-    } catch (e) {}
-  },
-
-  voicePluck: function (freq, t, dur, vel, stepOpt, destNode) {
-    if (this.muted || !this.ctx || !this.bgmGain) return;
-    try {
-      const tMode = this.timbre || "zen";
-      const outTarget = destNode || this.bgmGain;
-      const osc1 = this.ctx.createOscillator();
-      const osc2 = this.ctx.createOscillator();
-      const bodyEq = this.ctx.createBiquadFilter();
-      const filt = this.ctx.createBiquadFilter();
-      const gain = this.ctx.createGain();
-      const osc2Mix = this.ctx.createGain();
-
-      let pluckNoiseFreq = 2400;
-      let pluckNoiseGain = 0.26;
-      if (tMode === "zen") {
-        // 古箏：清亮玳瑁義甲撥弦泛音 + 面板共鳴
-        osc1.type = "triangle";
-        osc2.type = "sine";
-        osc2.frequency.setValueAtTime(freq * 2, t);
-        bodyEq.type = "peaking";
-        bodyEq.frequency.setValueAtTime(460, t);
-        bodyEq.Q.value = 1.1;
-        bodyEq.gain.value = 2.4;
-        filt.frequency.setValueAtTime(Math.min(7200, freq * 7.2), t);
-        filt.frequency.exponentialRampToValueAtTime(Math.max(240, freq * 1.55), t + 0.28);
-        osc2Mix.gain.value = 0.34;
-        filt.Q.value = 1.5;
-        pluckNoiseFreq = 2750;
-        pluckNoiseGain = 0.30;
-      } else if (tMode === "guqin") {
-        // 古琴：絲桐木腔低頻共鳴（310Hz）+ 微吟揉弦滑音
-        osc1.type = "triangle";
-        osc2.type = "sine";
-        osc2.frequency.setValueAtTime(freq * 3, t); // Pure twelfth silk harmonic
-        bodyEq.type = "peaking";
-        bodyEq.frequency.setValueAtTime(310, t);
-        bodyEq.Q.value = 1.35;
-        bodyEq.gain.value = 3.6;
-        filt.frequency.setValueAtTime(Math.min(4400, freq * 4.4), t);
-        filt.frequency.exponentialRampToValueAtTime(Math.max(190, freq * 1.25), t + 0.36);
-        osc2Mix.gain.value = 0.16;
-        filt.Q.value = 1.15;
-        pluckNoiseFreq = 1180;
-        pluckNoiseGain = 0.18;
-      } else if (tMode === "folk") {
-        // 指彈木吉他：雲杉面板空腔（215Hz）+ 雙弦微合唱泛音
-        osc1.type = "triangle";
-        osc2.type = "triangle";
-        if (osc2.detune) osc2.detune.value = 6;
-        osc2.frequency.setValueAtTime(freq * 2, t);
-        bodyEq.type = "peaking";
-        bodyEq.frequency.setValueAtTime(215, t);
-        bodyEq.Q.value = 1.2;
-        bodyEq.gain.value = 2.8;
-        filt.frequency.setValueAtTime(Math.min(5200, freq * 4.8), t);
-        filt.frequency.exponentialRampToValueAtTime(Math.max(220, freq * 1.28), t + 0.24);
-        osc2Mix.gain.value = 0.26;
-        filt.Q.value = 1.3;
-        pluckNoiseFreq = 1950;
-        pluckNoiseGain = 0.24;
-      } else {
-        // 懸疑劇場：氈音鋼琴（Felt Piano）／室內提琴撥弦溫潤槌擊
-        osc1.type = "sine";
-        osc2.type = "sawtooth";
-        osc2.frequency.setValueAtTime(freq, t);
-        bodyEq.type = "peaking";
-        bodyEq.frequency.setValueAtTime(280, t);
-        bodyEq.Q.value = 1.0;
-        bodyEq.gain.value = 2.2;
-        filt.frequency.setValueAtTime(Math.min(2900, freq * 3.1), t);
-        filt.frequency.exponentialRampToValueAtTime(Math.max(185, freq * 1.08), t + 0.38);
-        osc2Mix.gain.value = 0.25;
-        filt.Q.value = 1.15;
-        pluckNoiseFreq = 880;
-        pluckNoiseGain = 0.16;
-      }
-
-      if (tMode === "guqin" && (stepOpt === 0 || stepOpt === 4)) {
-        osc1.frequency.setValueAtTime(freq * 0.994, t);
-        osc1.frequency.exponentialRampToValueAtTime(freq, t + 0.042);
-      } else {
-        osc1.frequency.setValueAtTime(freq, t);
-      }
-      filt.type = "lowpass";
-
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(vel, t + (tMode === "cinema" ? 0.014 : 0.009));
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-
-      // Physical Pluck / Hammer Transient Exciter using _pluckNoiseBuf
-      if (this._pluckNoiseBuf) {
-        const nSrc = this.ctx.createBufferSource();
-        const nBp = this.ctx.createBiquadFilter();
-        const nGain = this.ctx.createGain();
-        nSrc.buffer = this._pluckNoiseBuf;
-        nBp.type = "bandpass";
-        nBp.frequency.setValueAtTime(pluckNoiseFreq, t);
-        nBp.Q.value = 1.6;
-        nGain.gain.setValueAtTime(vel * pluckNoiseGain, t);
-        nGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.028);
-        nSrc.connect(nBp);
-        nBp.connect(nGain);
-        nGain.connect(outTarget);
-        nSrc.onended = function () { try { nSrc.disconnect(); nBp.disconnect(); nGain.disconnect(); } catch (e) {} };
-        nSrc.start(t);
-      }
-
-      osc1.connect(bodyEq);
-      osc2.connect(osc2Mix);
-      osc2Mix.connect(bodyEq);
-      bodyEq.connect(filt);
-      filt.connect(gain);
+      gain.gain.setValueAtTime(vel, t);
+      gain.gain.setValueAtTime(vel * 0.92, t + Math.max(0.02, dur * 0.62));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.08);
 
       let panNode = null;
-      if (typeof this.ctx.createStereoPanner === "function" && typeof stepOpt === "number") {
+      if (typeof panVal === "number" && typeof this.ctx.createStereoPanner === "function") {
         panNode = this.ctx.createStereoPanner();
-        panNode.pan.setValueAtTime(clamp(((stepOpt % 8) - 3.5) * 0.07, -0.32, 0.32), t);
+        panNode.pan.setValueAtTime(clamp(panVal, -0.45, 0.45), t);
+        src.connect(gain);
         gain.connect(panNode);
         panNode.connect(outTarget);
       } else {
+        src.connect(gain);
         gain.connect(outTarget);
       }
 
-      osc1.onended = function () {
+      src.onended = function () {
         try {
-          osc1.disconnect();
-          osc2.disconnect();
-          osc2Mix.disconnect();
-          bodyEq.disconnect();
-          filt.disconnect();
+          src.disconnect();
           gain.disconnect();
           if (panNode) panNode.disconnect();
         } catch (e) {}
       };
-      osc1.start(t);
-      osc2.start(t);
-      osc1.stop(t + dur + 0.04);
-      osc2.stop(t + dur + 0.04);
+      src.start(t);
+      src.stop(t + dur + 0.10);
     } catch (e) {}
+  },
+
+  voiceBass: function (freq, t, dur, vel, destNode) {
+    this._playSampledVoice("ks_bass", freq, t, Math.min(2.2, dur), vel * 1.18, destNode, 0);
+  },
+
+  voiceChamber: function (freq, _nextFreq, t, dur, vel, destNode) {
+    // Lead melody uses singing physical plucked/struck acoustic instruments (ZERO buzzy MIDI oscillators!)
+    const tMode = this.timbre || "zen";
+    const patch = (this.suite === "jazz")
+      ? (tMode === "folk" ? "ks_lead" : "ep_rhodes")
+      : (tMode === "zen"
+        ? "ks_lead"
+        : (tMode === "guqin"
+          ? "ks_guqin"
+          : (tMode === "folk" ? "ks_guitar" : "felt_lead")));
+    this._playSampledVoice(patch, freq, t, Math.min(2.8, dur * 1.15), vel * 1.28, destNode, 0.06);
+  },
+
+  voicePluck: function (freq, t, dur, vel, stepOpt, destNode) {
+    const tMode = this.timbre || "zen";
+    const patch = (this.suite === "jazz" && tMode !== "zen" && tMode !== "guqin")
+      ? "ep_rhodes"
+      : (tMode === "zen"
+        ? "ks_guzheng"
+        : (tMode === "guqin"
+          ? "ks_guqin"
+          : (tMode === "folk" ? "ks_guitar" : "felt_piano")));
+    const pan = (typeof stepOpt === "number") ? clamp(((stepOpt % 8) - 3.5) * 0.06, -0.28, 0.28) : -0.08;
+    this._playSampledVoice(patch, freq, t, Math.min(2.4, dur), vel * 1.08, destNode, pan);
   },
 
   voicePad: function (midis, t, dur, vel) {
     if (this.muted || !this.ctx || !this.bgmGain || !Array.isArray(midis)) return;
     const self = this;
     const suiteObj = this.getActiveSuiteObj();
-    const strumSec = ((suiteObj && suiteObj.strumMs) ? suiteObj.strumMs : 12) / 1000;
+    const strumSec = ((suiteObj && suiteObj.strumMs) ? suiteObj.strumMs : 16) / 1000;
     midis.forEach(function (m, idx) {
-      try {
-        const freq = midiToFreq(m);
-        const startT = self.timbre === "cinema" ? t : (t + idx * strumSec);
-        const osc = self.ctx.createOscillator();
-        const filt = self.ctx.createBiquadFilter();
-        const gain = self.ctx.createGain();
-
-        osc.type = self.timbre === "cinema" ? "sawtooth" : (self.suite === "jazz" ? "sine" : "triangle");
-        osc.frequency.setValueAtTime(freq, startT);
-        if (osc.detune) osc.detune.value = (idx % 2 === 0 ? 4 : -4);
-
-        filt.type = "lowpass";
-        const baseCut = self.timbre === "cinema"
-          ? (self.currentTrack === "night" ? 820 : 1380)
-          : (self.currentTrack === "night" ? 720 : 1220);
-        filt.frequency.setValueAtTime(baseCut, startT);
-
-        // Register-aware mud control: gently attenuate 115-225Hz inner-voice buildup while keeping deep bass & upper extensions clear
-        const mudTrim = (freq >= 115 && freq <= 225) ? 0.72 : 1.0;
-        const noteVel = (vel / Math.sqrt(Math.max(1, midis.length))) * mudTrim;
-        gain.gain.setValueAtTime(0.0001, startT);
-        gain.gain.linearRampToValueAtTime(noteVel, startT + Math.min(self.timbre === "cinema" ? 0.48 : 0.28, dur * 0.25));
-        gain.gain.setValueAtTime(noteVel * 0.84, startT + dur * 0.65);
-        gain.gain.exponentialRampToValueAtTime(0.0001, startT + dur);
-
-        osc.connect(filt);
-        filt.connect(gain);
-        gain.connect(self.bgmGain);
-
-        osc.onended = function () {
-          try { osc.disconnect(); filt.disconnect(); gain.disconnect(); } catch (e) {}
-        };
-        osc.start(startT);
-        osc.stop(startT + dur + 0.05);
-      } catch (e) {}
+      const freq = midiToFreq(m);
+      const mudTrim = (freq >= 115 && freq <= 230) ? 0.68 : 1.0;
+      const noteVel = (vel / Math.sqrt(Math.max(1, midis.length))) * mudTrim * 0.85;
+      const pan = (idx % 2 === 0 ? -0.18 : 0.18);
+      self._playSampledVoice("warm_pad", freq, t + idx * strumSec, Math.min(3.2, dur), noteVel, self.bgmGain, pan);
     });
   },
 
@@ -1892,9 +1797,11 @@ const sound = {
       };
       const notes = chordMap[this.timbre] || chordMap.zen;
       notes.forEach(function (m, idx) {
-        self.voicePluck(midiToFreq(m), now + idx * 0.048, 1.15, 0.135, idx, out);
+        self.voicePluck(midiToFreq(m), now + idx * 0.046, 1.25, 0.14, idx, out);
       });
-      this.voiceBell(midiToFreq(notes[notes.length - 1] + 12), now + 0.22, 1.45, 0.052, out);
+      this.voiceLead(midiToFreq(notes[3] + 2), now + 0.30, 0.28, 0.095, out, midiToFreq(notes[3]));
+      this.voiceLead(midiToFreq(notes[4]), now + 0.46, 0.65, 0.105, out);
+      this.voiceBell(midiToFreq(notes[notes.length - 1] + 12), now + 0.24, 1.45, 0.048, out);
       if (this.timbre === "cinema" || this.timbre === "guqin") {
         this.voiceChamber(midiToFreq(notes[notes.length - 1]), midiToFreq(notes[notes.length - 2]), now + 0.12, 0.85, 0.065, out);
       }

@@ -419,8 +419,10 @@ function advanceLastWordsQueue() {
     state.match.phase = "LAST_WORDS_PLAYER";
     preparePlayerLastWordsPanel(ctx.mode);
     updateAllUI();
+    const dawnPfx = (ctx.mode === "first_night" && state._pendingPlayerDawnPrefix) ? (state._pendingPlayerDawnPrefix + " ") : "";
+    state._pendingPlayerDawnPrefix = "";
     voice.speakHost(ctx.mode === "first_night"
-      ? "昨晚你首夜離席，請發表首夜遺言留下線索給好人夥伴。"
+      ? (dawnPfx ? (dawnPfx + "請發表首夜遺言留下線索給好人夥伴。") : "昨晚你首夜離席，請發表首夜遺言留下線索給好人夥伴。")
       : "你已高票離席，請發表最後遺言，場上玩家會記住你的線索。", undefined, "last_words");
     return;
   }

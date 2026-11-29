@@ -109,14 +109,9 @@ function startVotingPhase() {
         return;
       }
     }
-    if (!ffVote && typeof voice !== "undefined" && typeof voice.canSpeak === "function" && voice.canSpeak()) {
-      voice.speakHost(hostVoteLine, function () {
-        clearStepTimer();
-        state.stepTimer = setTimeout(triggerVoteTally, 220);
-      });
-      state.stepTimer = setTimeout(triggerVoteTally, 4500);
+    if (!ffVote && typeof scheduleHostNarrationThen === "function" && typeof voice !== "undefined" && typeof voice.canSpeak === "function" && voice.canSpeak()) {
+      scheduleHostNarrationThen(hostVoteLine, "normal", triggerVoteTally, { postPauseMs: 300, silentWaitMs: 1100, preserveSilentWait: true });
     } else {
-      if (!ffVote && typeof voice !== "undefined" && typeof voice.speakHost === "function") voice.speakHost(hostVoteLine);
       state.stepTimer = setTimeout(triggerVoteTally, ffVote ? 240 : 1100);
     }
     return;
@@ -545,15 +540,22 @@ function finalizeVoteRound(playerTargetId) {
         updateAllUI();
         if (el("btnVoteResultNext")) el("btnVoteResultNext").textContent = "開始平票 PK 發言 →";
         const ffPk = typeof isSpectatorFastForward === "function" && isSpectatorFastForward();
-        if (!ffPk) voice.speakHost("開票平票！" + pkNames + "進入 PK 搶救發言！");
+        const pkHostLine = "開票平票！" + pkNames + "進入 PK 搶救發言！";
         if (state.autoPlay || ffPk) {
           const pkGo = state.voteResultPayload.onContinue;
-          state.stepTimer = setTimeout(function () {
+          const runPkGo = function () {
             if (state.match.phase === "DAY_VOTE_RESULT" && typeof pkGo === "function") {
               state.voteResultPayload = null;
               pkGo();
             }
-          }, ffPk ? 650 : 4200);
+          };
+          if (!ffPk && typeof scheduleHostNarrationThen === "function") {
+            scheduleHostNarrationThen(pkHostLine, "normal", runPkGo, { postPauseMs: 420, silentWaitMs: 2200, preserveSilentWait: true });
+          } else {
+            state.stepTimer = setTimeout(runPkGo, ffPk ? 650 : 2200);
+          }
+        } else if (!ffPk) {
+          voice.speakHost(pkHostLine);
         }
         return;
       }
@@ -573,14 +575,21 @@ function finalizeVoteRound(playerTargetId) {
       updateAllUI();
       if (el("btnVoteResultNext")) el("btnVoteResultNext").textContent = "進入夜晚";
       const ffTie = typeof isSpectatorFastForward === "function" && isSpectatorFastForward();
-      if (!ffTie) voice.speakHost("開票完成，本輪平票沒有人出局，請點擊進入夜晚。");
+      const tieHostLine = state.autoPlay ? "開票完成，本輪平票沒有人出局，即將進入夜晚。" : "開票完成，本輪平票沒有人出局，請點擊進入夜晚。";
       if (state.autoPlay || ffTie) {
         const epVoteTie = (typeof orchestrator !== "undefined") ? orchestrator.matchEpoch : 0;
-        state.stepTimer = setTimeout(function () {
+        const goTieNight = function () {
           if (typeof orchestrator !== "undefined" && !orchestrator.isEpochValid(epVoteTie)) return;
           if (!state.match || !state.match.started || state.match.phase === "GAME_OVER") return;
           beginNightPhase();
-        }, ffTie ? 600 : 1800);
+        };
+        if (!ffTie && typeof scheduleHostNarrationThen === "function") {
+          scheduleHostNarrationThen(tieHostLine, "normal", goTieNight, { postPauseMs: 420, silentWaitMs: 1800, preserveSilentWait: true });
+        } else {
+          state.stepTimer = setTimeout(goTieNight, ffTie ? 600 : 1800);
+        }
+      } else if (!ffTie) {
+        voice.speakHost(tieHostLine);
       }
       return;
     }
@@ -625,14 +634,21 @@ function finalizeVoteRound(playerTargetId) {
       state.match.phase = "DAY_VOTE_RESULT";
       updateAllUI();
       const ffEld = typeof isSpectatorFastForward === "function" && isSpectatorFastForward();
-      if (!ffEld) voice.speakHost(outSeat.id + "號" + outSeat.name + "亮出清心長老身分免於離席！請點擊進入夜晚。");
+      const eldHostLine = outSeat.id + "號" + outSeat.name + "亮出清心長老身分免於離席！" + (state.autoPlay ? "即將進入夜晚。" : "請點擊進入夜晚。");
       if (state.autoPlay || ffEld) {
         const epVoteEld = (typeof orchestrator !== "undefined") ? orchestrator.matchEpoch : 0;
-        state.stepTimer = setTimeout(function () {
+        const goEldNight = function () {
           if (typeof orchestrator !== "undefined" && !orchestrator.isEpochValid(epVoteEld)) return;
           if (!state.match || !state.match.started || state.match.phase === "GAME_OVER") return;
           beginNightPhase();
-        }, ffEld ? 600 : 1800);
+        };
+        if (!ffEld && typeof scheduleHostNarrationThen === "function") {
+          scheduleHostNarrationThen(eldHostLine, "normal", goEldNight, { postPauseMs: 420, silentWaitMs: 1800, preserveSilentWait: true });
+        } else {
+          state.stepTimer = setTimeout(goEldNight, ffEld ? 600 : 1800);
+        }
+      } else if (!ffEld) {
+        voice.speakHost(eldHostLine);
       }
       return;
     }
@@ -726,17 +742,24 @@ function finalizeVoteRound(playerTargetId) {
           };
           state.match.phase = "DAY_VOTE_RESULT";
           updateAllUI();
-          if (typeof voice !== "undefined" && typeof voice.speakHost === "function") {
-            voice.speakHost(playerDeadNow ? "遺言完畢，請點擊繼續觀戰。" : "遺言完畢，請點擊進入夜晚。");
-          }
           const ffAfterLw = typeof isSpectatorFastForward === "function" && isSpectatorFastForward();
+          const postLwHostLine = state.autoPlay
+            ? "遺言完畢，即將進入夜晚。"
+            : (playerDeadNow ? "遺言完畢，請點擊繼續觀戰。" : "遺言完畢，請點擊進入夜晚。");
           if (state.autoPlay || ffAfterLw) {
             const epVoteLw = (typeof orchestrator !== "undefined") ? orchestrator.matchEpoch : 0;
-            state.stepTimer = setTimeout(function () {
+            const goLwNight = function () {
               if (typeof orchestrator !== "undefined" && !orchestrator.isEpochValid(epVoteLw)) return;
               if (!state.match || !state.match.started || state.match.phase === "GAME_OVER") return;
               beginNightPhase();
-            }, ffAfterLw ? 650 : 1800);
+            };
+            if (!ffAfterLw && typeof scheduleHostNarrationThen === "function") {
+              scheduleHostNarrationThen(postLwHostLine, "normal", goLwNight, { postPauseMs: 420, silentWaitMs: 1800, preserveSilentWait: true });
+            } else {
+              state.stepTimer = setTimeout(goLwNight, ffAfterLw ? 650 : 1800);
+            }
+          } else if (typeof voice !== "undefined" && typeof voice.speakHost === "function") {
+            voice.speakHost(postLwHostLine);
           }
         });
         return;
@@ -878,9 +901,7 @@ function runVoteFlightSequence(ballots, onDone, meta) {
   }
   state.voteFlight = { active: true, timers: timers, finish: finishNow, stepMs: stepMs, verdictHoldMs: verdictHoldMs };
 
-  if (!ff && typeof voice !== "undefined" && typeof voice.speakHost === "function") {
-    voice.speakHost("各席落籌已定，逐票開票揭曉…");
-  }
+  // Let wooden tally tokens roll cleanly during rapid count so verdictLine never cuts off an earlier host sentence!
 
   ballots.forEach(function (b, idx) {
     const tm = setTimeout(function () {
@@ -912,10 +933,13 @@ function runVoteFlightSequence(ballots, onDone, meta) {
     timers.push(tm);
   });
 
+  const flightStartedAt = Date.now();
+  let verdictVoiceActive = false;
   function armFinishSafety(delayMs) {
     const safeTimer = setTimeout(function () {
       if (finished || !state.match || !state.match.started) return;
-      if (!ff && typeof voice !== "undefined" && voice.paused) {
+      const elapsedFlight = Date.now() - flightStartedAt;
+      if (!ff && typeof voice !== "undefined" && (voice.paused || (verdictVoiceActive && voice.speaking && elapsedFlight < 28000))) {
         armFinishSafety(1000);
         return;
       }
@@ -946,7 +970,9 @@ function runVoteFlightSequence(ballots, onDone, meta) {
       }
       if (fTxt) fTxt.textContent = verdictLine;
       if (typeof voice !== "undefined" && typeof voice.speakHost === "function" && typeof voice.canSpeak === "function" && voice.canSpeak()) {
+        verdictVoiceActive = true;
         voice.speakHost(verdictLine, function () {
+          verdictVoiceActive = false;
           if (finished || !state.match.started) return;
           if (typeof voice !== "undefined" && voice.paused) {
             armFinishSafety(1000);
@@ -962,7 +988,7 @@ function runVoteFlightSequence(ballots, onDone, meta) {
   }
 
   const finalHoldMs = (!ff && typeof voice !== "undefined" && typeof voice.canSpeak === "function" && voice.canSpeak())
-    ? Math.max(verdictHoldMs, 4600)
+    ? Math.max(verdictHoldMs, 18000)
     : verdictHoldMs;
   armFinishSafety(ballots.length * stepMs + finalHoldMs);
 }
@@ -1841,10 +1867,21 @@ function triggerWolfSelfExplode(seatId, opts) {
     }
     updateAllUI();
 
-    state._wolfExplodeCapTimer = setTimeout(function () {
-      state._wolfExplodeCapTimer = null;
-      finishExplodeToNight();
-    }, 9500);
+    const explodeCapStartedAt = Date.now();
+    const armExplodeCap = function (waitMs) {
+      if (state._wolfExplodeCapTimer) clearTimeout(state._wolfExplodeCapTimer);
+      state._wolfExplodeCapTimer = setTimeout(function () {
+        state._wolfExplodeCapTimer = null;
+        if (explodeSettled) return;
+        const vBusy = typeof voice !== "undefined" && (voice.paused || voice.speaking);
+        if (vBusy && (Date.now() - explodeCapStartedAt) < 24000) {
+          armExplodeCap(1200);
+          return;
+        }
+        finishExplodeToNight();
+      }, waitMs);
+    };
+    armExplodeCap(9500);
 
     if (canSpeakNow) {
       let voiceCallbackFired = false;

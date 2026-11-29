@@ -193,7 +193,8 @@ function saveUserPrefs() {
       ambientEnabled: Boolean(sound.ambientEnabled),
       bgmVol: Number(sound.bgmVol),
       sfxVol: Number(sound.sfxVol),
-      suite: sound.suite || "classic",
+      suite: sound.suite || "qingming",
+      suitePrefVersion: 2,
       timbre: sound.timbre || "zen",
       trackMode: sound.trackMode || "auto",
       autoPlay: Boolean(state.autoPlay),
@@ -264,7 +265,7 @@ function loadUserPrefs() {
     if (typeof p.ambientEnabled === "boolean") sound.ambientEnabled = p.ambientEnabled;
     if (typeof p.bgmVol === "number" && p.bgmVol >= 0 && p.bgmVol <= 1) sound.bgmVol = p.bgmVol;
     if (typeof p.sfxVol === "number" && p.sfxVol >= 0 && p.sfxVol <= 1) sound.sfxVol = p.sfxVol;
-    if (p.suite === "classic" || p.suite === "qingming" || p.suite === "jazz" || p.suite === "chamber") sound.suite = p.suite;
+    if ((p.suitePrefVersion >= 2) && (p.suite === "classic" || p.suite === "qingming" || p.suite === "jazz" || p.suite === "chamber")) sound.suite = p.suite;
     if (p.timbre === "zen" || p.timbre === "guqin" || p.timbre === "folk" || p.timbre === "cinema") sound.timbre = p.timbre;
     if (["auto", "twilight", "night", "day", "sheriff", "vote", "matchpoint", "finale"].indexOf(p.trackMode) !== -1) sound.trackMode = p.trackMode;
     if (typeof p.autoPlay === "boolean") state.autoPlay = p.autoPlay;
@@ -341,7 +342,7 @@ function syncPrefsToControls() {
   if (el("voiceVolLabel")) el("voiceVolLabel").textContent = vPct + "%";
   const suiteSyncMap = { btnSuiteQingming: "qingming", btnSuiteJazz: "jazz", btnSuiteChamber: "chamber", btnSuiteClassic: "classic" };
   ["btnSuiteQingming", "btnSuiteJazz", "btnSuiteChamber", "btnSuiteClassic"].forEach(function (id) {
-    if (el(id)) el(id).classList.toggle("is-active", (el(id).getAttribute("data-suite") || suiteSyncMap[id]) === (sound.suite || "classic"));
+    if (el(id)) el(id).classList.toggle("is-active", (el(id).getAttribute("data-suite") || suiteSyncMap[id]) === (sound.suite || "qingming"));
   });
   const timbreSyncMap = { btnTimbreZen: "zen", btnTimbreGuqin: "guqin", btnTimbreFolk: "folk", btnTimbreCinema: "cinema" };
   ["btnTimbreZen", "btnTimbreGuqin", "btnTimbreFolk", "btnTimbreCinema"].forEach(function (id) {
