@@ -1100,10 +1100,18 @@ const sound = {
       }
     }
 
-    // 3. Crystalline Singing Bowl / Harmonic Overtone Accent
+    // 3. Crystalline Singing Bowl / Harmonic Overtone Accent + Awakened Three-Good Lotus Counter-Chime
     const bellMidi = (mv.bells && mv.bells[bar]) ? mv.bells[bar][step] : null;
     if (bellMidi) {
       this.voiceBell(midiToFreq(bellMidi), now, stepDur * 3.5, 0.065);
+    }
+    const lotusAwakeNow = Boolean(
+      typeof state !== "undefined" && state.match && state.match.started &&
+      ((state.match.threeGood && state.match.threeGood.resonanceTriggered) || (state.match.harmonyScore || 0) >= 85)
+    );
+    if (lotusAwakeNow && (bar % 2 === 1) && step === 5 && (this.currentTrack === "day" || this.currentTrack === "twilight" || this.currentTrack === "finale")) {
+      const lotusNote = (bar === 1) ? 86 : 81; // D6 / A5 gentle crystalline lotus overtone on beat 3+
+      this.voiceBell(midiToFreq(lotusNote), now + stepDur * 0.5, stepDur * 2.8, 0.042);
     }
 
     // 4. Pocket Percussion + 16th-Note Ghost Shaker/Brush Sub-Groove
@@ -1873,6 +1881,51 @@ const sound = {
       self.voicePluck(midiToFreq(m), t0 + i * 0.065, 0.95, 0.11, i, out);
     });
     this.voiceBell(midiToFreq(74), t0 + 0.24, 1.45, 0.07, out);
+  },
+  playThreeGoodPetal: function (kind, isFullAwaken) {
+    if (this.muted || !this.ctx) return;
+    const t0 = this.ctx.currentTime + 0.012;
+    const out = this.sfxGain || this.bgmGain;
+    if (!out) return;
+    const self = this;
+    if (isFullAwaken) {
+      // Full Three-Good Lotus Awakening: radiant 6-note Dmaj9(#11) Guzheng glissando + dual singing bowls
+      [50, 57, 62, 66, 73, 76, 81].forEach(function (m, i) {
+        self.voicePluck(midiToFreq(m), t0 + i * 0.052, 1.35, 0.125, i, out);
+      });
+      this.voiceBell(midiToFreq(74), t0 + 0.22, 1.75, 0.068, out);
+      this.voiceBell(midiToFreq(86), t0 + 0.38, 1.95, 0.055, out);
+      return;
+    }
+    const virtueChords = {
+      heart: [62, 69, 76],     // 存好心：Dadd9 清澈五度加九度
+      words: [66, 69, 74, 78], // 說好話：Dmaj7 第一轉位溫潤大三和聲
+      deeds: [67, 69, 74, 81]  // 做好事：Gadd9/D 寬厚四度解決
+    };
+    const notes = virtueChords[kind] || virtueChords.heart;
+    notes.forEach(function (m, i) {
+      self.voicePluck(midiToFreq(m), t0 + i * 0.055, 1.0, 0.115, i, out);
+    });
+    this.voiceBell(midiToFreq(notes[notes.length - 1] + 12), t0 + 0.18, 1.35, 0.052, out);
+  },
+  playFourGivingChord: function (kind) {
+    if (this.muted || !this.ctx) return;
+    const t0 = this.ctx.currentTime + 0.015;
+    const out = this.sfxGain || this.bgmGain;
+    if (!out) return;
+    const self = this;
+    const voicings = {
+      confidence: [50, 57, 64, 66, 69],     // 給信心：沉穩五度定錨 Dmaj9
+      joy:        [55, 62, 66, 71, 73, 76], // 給歡喜：明亮跳躍 Gmaj13(#11) Lydian
+      hope:       [59, 66, 69, 74, 78],     // 給希望：撥雲見日 Bm11 -> Dmaj7 清亮泛音
+      convenience:[52, 59, 66, 69, 74]      // 給方便：圓融歸位 Em9 -> D6/9
+    };
+    const notes = voicings[kind] || voicings.confidence;
+    notes.forEach(function (m, i) {
+      const off = (kind === "joy" && i >= 3) ? (i * 0.042 + 0.02) : (i * 0.052);
+      self.voicePluck(midiToFreq(m), t0 + off, 1.18, 0.12, i, out);
+    });
+    this.voiceBell(midiToFreq(notes[notes.length - 1] + 12), t0 + 0.25, 1.55, 0.062, out);
   },
   playVote: function () {
     if (this.muted || !this.ctx) return;

@@ -17211,6 +17211,66 @@ body.craft-ui.theme-twilight .listen-pit-preview {
   display: none;
 }
 
+.virtue-quick-deck:not(.is-folded) .vq-folded-preview {
+  display: none;
+}
+
+.vq-folded-preview {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1 1 auto;
+  justify-content: center;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.vq-mini-seal {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 166, 87, 0.34);
+  border-left-width: 3px;
+  background: rgba(20, 30, 38, 0.9);
+  color: #fef3c7;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+
+.vq-mini-seal.is-confidence { border-left-color: #34d399; }
+.vq-mini-seal.is-joy { border-left-color: #fbbf24; }
+.vq-mini-seal.is-hope { border-left-color: #38bdf8; }
+.vq-mini-seal.is-convenience { border-left-color: #c084fc; }
+
+.vq-mini-seal.is-ready:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(245, 212, 135, 0.78);
+}
+
+.vq-mini-seal.is-spent,
+.vq-mini-seal:disabled {
+  opacity: 0.38;
+  text-decoration: line-through;
+  cursor: default;
+}
+
+.deal-step-line.is-virtue-creed {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(212, 166, 87, 0.32);
+}
+
+.deal-step-tag.is-creed {
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.48);
+  color: #a7f3d0;
+}
+
 .virtue-quick-deck.is-synergy-ready,
 .virtue-quick-deck.is-guide-beckon {
   border-color: rgba(52, 211, 153, 0.74);

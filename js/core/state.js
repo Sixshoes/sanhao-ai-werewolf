@@ -521,7 +521,9 @@ function addThreeGoodPoint(kind, reasonText) {
     if (typeof spawnBurst === "function") {
       spawnBurst(getPlayerId(), kind === "words" ? ["#34d399", "#fde68a"] : (kind === "deeds" ? ["#38bdf8", "#fde68a"] : ["#fbbf24", "#ffffff"]), 16, "petal");
     }
-    if (typeof sound !== "undefined" && typeof sound.tone === "function") {
+    if (typeof sound !== "undefined" && typeof sound.playThreeGoodPetal === "function") {
+      sound.playThreeGoodPetal(kind, false);
+    } else if (typeof sound !== "undefined" && typeof sound.tone === "function") {
       sound.tone(528, 0.11, "sine", 0.055, 0);
       sound.tone(792, 0.14, "triangle", 0.045, 0.08);
     }
@@ -536,7 +538,8 @@ function addThreeGoodPoint(kind, reasonText) {
   if (willAwakenNow) {
     tg.resonanceTriggered = true;
     state.match.harmonyScore = clamp(state.match.harmonyScore + 15, 0, 100);
-    sound.playBlessing();
+    if (typeof sound.playThreeGoodPetal === "function") sound.playThreeGoodPetal(kind, true);
+    else sound.playBlessing();
     setSeatEmotion(getPlayerId(), "proud", 3800);
     spawnBurst(getPlayerId(), ["#34d399", "#fbbf24", "#38bdf8", "#ffffff"], 36, "petal");
     const player = getPlayerSeat();

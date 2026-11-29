@@ -1105,7 +1105,8 @@ function useFourGConfidence() {
   if (typeof recordThreeGoodImpact === "function") {
     recordThreeGoodImpact("fourg_confidence", "給信心・奉茶護席", "替 " + fmtSeatNum(target.id) + "號" + target.name + "推盞護席（本輪公投少計 1 票），穩定夥伴信心", "jade");
   }
-  sound.playBlessing();
+  if (typeof sound.playFourGivingChord === "function") sound.playFourGivingChord("confidence");
+  else sound.playBlessing();
   spawnBeam(getPlayerId(), target.id, "#34d399", "trust");
   if (typeof stage3d !== "undefined" && stage3d.isActive()) {
     stage3d.triggerSkillFx("witch_heal", getPlayerId(), target.id, false);
@@ -1159,7 +1160,8 @@ function useFourGJoy() {
       "jade"
     );
   }
-  sound.playBlessing();
+  if (typeof sound.playFourGivingChord === "function") sound.playFourGivingChord("joy");
+  else sound.playBlessing();
   const joyJoke = FOURG_JOY_JOKES[((state.match.day || 1) + (state.match.stats.fourGCount || 0)) % FOURG_JOY_JOKES.length];
   setSeatBubble(getPlayerId(), "「" + joyJoke + "」", "trust", 4200);
   triggerCutIn("溫言破冰・給歡喜", joyJoke, "tea");
@@ -1402,7 +1404,9 @@ function executeHopeConfrontation(seatAId, seatBId) {
   if (typeof recordThreeGoodImpact === "function") {
     recordThreeGoodImpact("fourg_hope", "給希望・明燈澄清", "給 " + fmtSeatNum(sA.id) + "號與 " + fmtSeatNum(sB.id) + "號公開對質澄清的機會，以事證取代暗箭猜忌", "gold");
   }
-  sound.playBlessing();
+  if (typeof sound.playFourGivingChord === "function") sound.playFourGivingChord("hope");
+  else sound.playBlessing();
+  setCanvasBubble(sA.id, "點起明燈把時間線攤開對清楚，總比暗中猜忌好多了！", "trust");
 
   // Strictly Blind-View: NEVER inspect sA.role/sB.role or sA.team/sB.team!
   const lineA = buildBlindConfrontationLine(sA, sB);
@@ -1969,7 +1973,10 @@ function useFourGConvenience() {
     if (typeof orchestrator !== "undefined") orchestrator.emit("harmony:changed", { score: state.match.harmonyScore });
     state.showRelationsOnCanvas = true;
     addThreeGoodPoint("deeds", "做好事・給方便歸票");
-    sound.playBlessing();
+    if (typeof sound.playFourGivingChord === "function") sound.playFourGivingChord("convenience");
+    else sound.playBlessing();
+    const allyEcho = getAliveSeats().find(function (a) { return a.id !== getPlayerId() && (!state.selectedSeatId || a.id !== state.selectedSeatId); });
+    if (allyEcho) setCanvasBubble(allyEcho.id, "把全場票線理清楚太方便了，我們集中票源別散票！", "trust");
 
     const claims = state.match.seats.filter(function (s) { return s.alive && s.claimedRole && ROLE_DEFS[s.claimedRole]; })
       .map(function (s) { return fmtSeatNum(s.id) + "號跳" + ROLE_DEFS[s.claimedRole].name; });

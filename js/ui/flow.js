@@ -301,11 +301,24 @@ const indieFlow = {
       const icoMoon = typeof shIcon === "function" ? shIcon("moon", "indigo") : "";
       const icoSun = typeof shIcon === "function" ? shIcon("sun", "gold") : "";
       const icoBallot = typeof shIcon === "function" ? shIcon("ballot", "cinnabar") : "";
+      const icoLotus = typeof shIcon === "function" ? shIcon("spark", "jade") : "";
+      const roleCreedMap = {
+        seer: "存好心明辨真偽，給人信心穩住好人陣腳",
+        witch: "做好事暖心護回，審慎奉茶不輕率傷及無辜",
+        hunter: "存好心沉著聽辨，給人希望守住正氣防線",
+        guard: "做好事暗夜護席，給人信心擋下暗處迷霧",
+        elder: "說好話定住軍心，以寬厚修為化解席間躁氣",
+        villager: "說好話凝聚共識，善用四給茶禮照破矛盾",
+        wolf: "表面效法三好溫言藏鋒，暗中觀察神職破綻",
+        wolf_king: "表面溫雅給歡喜藏威，危急時刻以氣勢反制"
+      };
+      const creedLine = roleCreedMap[effKey] || roleCreedMap.villager;
       el("roleDealActionList").innerHTML = guide
         ? (
           '<div class="deal-step-line"><span class="deal-step-tag is-night">' + icoMoon + '晚上</span><span class="deal-step-text">' + escapeHtml(guide.cardNight || guide.nightAction) + "</span></div>" +
           '<div class="deal-step-line"><span class="deal-step-tag is-day">' + icoSun + '白天</span><span class="deal-step-text">' + escapeHtml(guide.cardDay || guide.dayAction) + "</span></div>" +
-          '<div class="deal-step-line"><span class="deal-step-tag is-vote">' + icoBallot + '投票</span><span class="deal-step-text">' + escapeHtml(guide.cardVote || guide.winCond) + "</span></div>"
+          '<div class="deal-step-line"><span class="deal-step-tag is-vote">' + icoBallot + '投票</span><span class="deal-step-text">' + escapeHtml(guide.cardVote || guide.winCond) + "</span></div>" +
+          '<div class="deal-step-line is-virtue-creed"><span class="deal-step-tag is-creed">' + icoLotus + '茶箴</span><span class="deal-step-text">' + escapeHtml(creedLine) + "</span></div>"
         )
         : "";
     }

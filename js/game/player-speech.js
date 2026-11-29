@@ -2541,13 +2541,19 @@ function refreshLiveNlpUI() {
     if (!hasText) {
       inlineTg.classList.add("hidden");
     } else if (res.isToxic) {
-      inlineTg.textContent = "語氣稍急";
+      inlineTg.textContent = "語氣稍急 · 可轉說好話";
       inlineTg.className = "speech-tg-badge is-warn shrink-0";
     } else if (state.match && state.match.rewriteCritReady) {
-      inlineTg.textContent = "溫潤修辭";
+      inlineTg.textContent = "說好話 · 轉念潤飾";
       inlineTg.className = "speech-tg-badge is-crit shrink-0";
-    } else if (res.kindScore >= 84) {
-      inlineTg.textContent = "溫和有理";
+    } else if (/力保|相信|暫保|金水|銀水|護住|站邊/.test(val)) {
+      inlineTg.textContent = "做好事 · 護席同心";
+      inlineTg.className = "speech-tg-badge is-kind shrink-0";
+    } else if (/矛盾|票型|時間線|查驗|破綻|對跳|邏輯/.test(val) && res.kindScore >= 75) {
+      inlineTg.textContent = "存好心 · 明辨求真";
+      inlineTg.className = "speech-tg-badge is-kind shrink-0";
+    } else if (res.kindScore >= 82) {
+      inlineTg.textContent = "說好話 · 溫言凝識";
       inlineTg.className = "speech-tg-badge is-kind shrink-0";
     } else {
       inlineTg.classList.add("hidden");

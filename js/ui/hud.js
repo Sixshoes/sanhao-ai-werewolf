@@ -1035,13 +1035,18 @@ function renderFourGBlessings() {
       if (el("vqDotWords")) el("vqDotWords").classList.toggle("is-lit", wordsLit);
       if (el("vqDotDeeds")) el("vqDotDeeds").classList.toggle("is-lit", deedsLit);
       if (el("vqLotusLabel")) {
+        const missingVirtues = [];
+        if (!heartLit) missingVirtues.push("存心");
+        if (!wordsLit) missingVirtues.push("好話");
+        if (!deedsLit) missingVirtues.push("好事");
         el("vqLotusLabel").textContent = tg.resonanceTriggered
-          ? (isWolf ? "深水光環" : "三好圓滿 +1票")
-          : ("三好 " + litCount + "/3");
+          ? (isWolf ? "三好・深水光環" : "三好圓滿 +1票")
+          : (litCount === 0 ? "三好 0/3 · 待修" : ("三好 " + litCount + "/3 · 缺" + missingVirtues.join("·")));
       }
       if (el("btnQuickLotus")) {
         el("btnQuickLotus").classList.toggle("is-awakened", Boolean(tg.resonanceTriggered));
       }
+      let readyFourGCnt = 0;
       [
         { key: "confidence", btn: "btnQuick4GConfidence", sub: "vqSubConfidence", readyText: "擋 1 票", spentText: "已奉用" },
         { key: "joy", btn: "btnQuick4GJoy", sub: "vqSubJoy", readyText: "破冰辨脈", spentText: "已奉用" },
@@ -1049,6 +1054,7 @@ function renderFourGBlessings() {
         { key: "convenience", btn: "btnQuick4GConvenience", sub: "vqSubConvenience", readyText: "理線歸票", spentText: "看票型" }
       ].forEach(function (qItem) {
         const isSpent = Boolean(used[qItem.key]);
+        if (!isSpent) readyFourGCnt += 1;
         const qBtn = el(qItem.btn);
         const qSub = el(qItem.sub);
         if (qBtn) {
@@ -1061,6 +1067,26 @@ function renderFourGBlessings() {
           qSub.textContent = isSpent ? qItem.spentText : qItem.readyText;
         }
       });
+      const foldPrev = el("vqFoldedPreview");
+      if (foldPrev && typeof foldPrev.querySelectorAll === "function") {
+        const miniBtns = foldPrev.querySelectorAll("[data-vq-mini]");
+        for (let mi = 0; mi < miniBtns.length; mi++) {
+          const mb = miniBtns[mi];
+          const mk = mb.getAttribute("data-vq-mini");
+          const mSpent = Boolean(used[mk]);
+          mb.disabled = mk === "convenience" ? !state.match.started : (mSpent || !allow);
+          mb.classList.toggle("is-spent", mSpent);
+          mb.classList.toggle("is-ready", Boolean(allow && !mSpent));
+          if (mk && (wolfTips[mk] || goodTips[mk])) {
+            mb.title = isWolf ? wolfTips[mk] : goodTips[mk];
+          }
+        }
+      }
+      const foldToggleBtn = el("btnToggleVirtueDeck");
+      if (foldToggleBtn) {
+        const isCurrentlyFolded = qDeck.classList.contains("is-folded");
+        foldToggleBtn.textContent = isCurrentlyFolded ? ("四給 " + readyFourGCnt + "/4") : "收合茶禮";
+      }
       const qAtm = el("btnQuickTeaAtmosphere");
       if (qAtm) {
         const atmNow = typeof getTeaAtmosphereState === "function"
