@@ -407,6 +407,24 @@ function createBlindMatchSnapshot(viewerSeat, opts) {
       text: l.text || ""
     };
   });
+  if (m._deferredSpeechLog && m._deferredSpeechLog.entry && m._deferredSpeechLog.entry.kind === "speech") {
+    const defE = m._deferredSpeechLog.entry;
+    const defDay = defE.day || m._deferredSpeechLog.day || m.day || 1;
+    const defSpId = defE.speakerId || m._deferredSpeechLog.speakerId || null;
+    const alreadyInPub = defSpId && publicLogs.some(function (pl) {
+      return pl && pl.day === defDay && pl.kind === "speech" && pl.speakerId === defSpId && pl.text === (defE.text || "");
+    });
+    if (!alreadyInPub) {
+      publicLogs.push({
+        day: defDay,
+        kind: "speech",
+        speakerId: defSpId,
+        title: defE.title || "",
+        subBadge: defE.subBadge || "",
+        text: defE.text || ""
+      });
+    }
+  }
 
   const voteHistory = (m.voteHistory || []).map(function (vh) {
     return {
@@ -806,6 +824,8 @@ function createBlindMatchSnapshot(viewerSeat, opts) {
     pkCandidates: Array.isArray(m.pkCandidates) ? m.pkCandidates.slice() : null,
     pkActive: Boolean(Array.isArray(m.pkCandidates) && m.pkCandidates.length >= 2),
     convenienceRallyTargetId: m.convenienceRallyTargetId || null,
+    dayOrder: Array.isArray(m.dayOrder) ? m.dayOrder.slice() : [],
+    speechOrderLabel: String(m.speechOrderLabel || ""),
     lastNightCasualties: Array.isArray(m.lastNightCasualties) ? m.lastNightCasualties.slice() : [],
     peaceNights: Array.isArray(m.peaceNights) ? m.peaceNights.slice() : [],
     speechQueue: Array.isArray(m.speechQueue) ? m.speechQueue.slice() : [],

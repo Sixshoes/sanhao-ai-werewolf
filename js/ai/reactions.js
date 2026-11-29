@@ -1254,23 +1254,24 @@ function tryRoleSpecificSpeech(speaker, ctx) {
       };
     }
 
+    const lastCasWolf = snap ? (snap.lastNightCasualties || []) : [];
+    const peaceWolf = Boolean(snap && Array.isArray(snap.peaceNights) && snap.peaceNights.indexOf(day) !== -1 && lastCasWolf.length === 0);
+    let wolfFakeNightLead = "";
+    if (peaceWolf) {
+      wolfFakeNightLead = "昨晚平安夜看來是神職護場立功，我們閉眼好人順著發言抓破綻就好；";
+    } else if (lastCasWolf.length >= 2) {
+      wolfFakeNightLead = "昨晚雙死離席應該是一刀配一杯清心茶，先等神職出來對帳分清刀口；";
+    } else if (lastCasWolf.length === 1) {
+      const dWolfView = readSeat(lastCasWolf[0]);
+      if (dWolfView) {
+        wolfFakeNightLead = "昨晚 " + seatLabel(dWolfView) + " 突然離席，從刀口往回推我覺得外置位有鬼；";
+      }
+    }
+
     if (isFirstToday) {
       const target = (prevVoteSuspect && !prevVoteSuspect.isWolfMate && prevVoteSuspect.id !== speaker.id) ? prevVoteSuspect : (goodAll[0] || aliveOthers[0]);
       if (!target) return null;
       const secTarget = goodAll.find(function (s) { return s.id !== target.id; });
-      const lastCasWolf = snap ? (snap.lastNightCasualties || []) : [];
-      const peaceWolf = Boolean(snap && Array.isArray(snap.peaceNights) && snap.peaceNights.indexOf(day) !== -1 && lastCasWolf.length === 0);
-      let wolfFakeNightLead = "";
-      if (peaceWolf) {
-        wolfFakeNightLead = "昨晚平安夜看來是神職護場立功，我們閉眼好人順著發言抓破綻就好；";
-      } else if (lastCasWolf.length >= 2) {
-        wolfFakeNightLead = "昨晚雙死離席應該是一刀配一杯清心茶，先等神職出來對帳分清刀口；";
-      } else if (lastCasWolf.length === 1) {
-        const dWolfView = readSeat(lastCasWolf[0]);
-        if (dWolfView) {
-          wolfFakeNightLead = "昨晚 " + seatLabel(dWolfView) + " 突然離席，從刀口往回推我覺得外置位有鬼；";
-        }
-      }
       if (prevVoteNote && prevVoteSuspect && !prevVoteSuspect.isWolfMate && prevVoteSuspect.id !== speaker.id) {
         return {
           targetId: target.id,
@@ -1315,9 +1316,10 @@ function tryRoleSpecificSpeech(speaker, ctx) {
         };
       }
     }
-    // 2. 暖暖當狼破綻：因心虛比平時更不敢得罪人，整段話誰都不踩
+    // 2. 暖暖當狼破綻：因心虛比平時更不敢得罪人，順著保一位已發言者卻不敢踩任何人進狼坑（嚴格言標同步且涵蓋夜況）
     if (speaker.name === "暖暖" && !isPlayerPushScript && !wolfPartnerSeer && !isFirstToday) {
       const mildAlly = goodSpoken[0] || spokenOthers[0] || null;
+      const nuanNightBit = wolfFakeNightLead || "昨晚這夜況確實讓人有點小緊張，";
       return {
         targetId: mildAlly ? mildAlly.id : null,
         relationType: mildAlly ? "trust" : null,
@@ -1326,7 +1328,7 @@ function tryRoleSpecificSpeech(speaker, ctx) {
         wolfPits: [],
         goodPits: mildAlly ? [mildAlly.id] : [],
         hasToxicSlip: false,
-        text: "欸大家剛剛講得好像都滿有道理的耶…暖暖不太敢隨便踩誰啦，氣氛和和氣氣就好，這輪我先聽後面大家怎麼決定囉…"
+        text: "欸" + nuanNightBit + (mildAlly ? ("剛剛聽 " + seatLabel(mildAlly) + " 盤得滿平和有理，我先把 " + seatLabel(mildAlly) + " 放好人邊；") : "大家剛剛講得好像都滿有道理的耶；") + "其他人暖暖還不太敢隨便踩進狼坑啦，這輪先聽後面大家怎麼決定囉…"
       };
     }
 

@@ -20871,3 +20871,100 @@ body.craft-ui #panelVote #voteTargetIntelLine {
     background: rgba(244, 236, 222, 0.97);
   }
 }
+
+/* ==================== v26.1.1 MOBILE FOCAL CARD ZERO-CLIP & STICKY STEPPER HARDENING ==================== */
+@media (max-width: 767px) {
+  body.craft-ui.screen-ingame:not(.screen-gameover) #canvasStageWrap {
+    height: clamp(174px, 26.5svh, 222px);
+    min-height: 174px;
+    max-height: 222px;
+  }
+
+  body.craft-ui.screen-ingame:not(.screen-gameover) #focalCenterCard {
+    padding: 5px 7px 4px;
+    scroll-padding-top: 6px;
+  }
+
+  body.craft-ui.screen-ingame:not(.screen-gameover) #focalCenterCard > * {
+    flex-shrink: 0;
+  }
+
+  body.craft-ui #spotlightStageBox {
+    padding: 3px 0 2px;
+    margin-bottom: 2px;
+    overflow: visible;
+  }
+
+  body.craft-ui #speakerActiveBanner {
+    min-height: 30px;
+    padding-top: 2px;
+    padding-bottom: 1px;
+    margin-bottom: 3px;
+    line-height: 1.32;
+    overflow: visible;
+  }
+
+  body.craft-ui #speakerSeatMedallion,
+  body.craft-ui #spotlightSpeakerBadge {
+    line-height: 1.28;
+    overflow: visible;
+  }
+
+  body.craft-ui #speakerStanceStrip:not(.hidden) {
+    gap: 3px;
+    margin-bottom: 3px;
+    max-height: 52px;
+    overflow-y: auto;
+  }
+
+  body.craft-ui #speakerStanceStrip .stance-chip {
+    padding: 1px 6px;
+    font-size: 13px;
+    line-height: 1.32;
+  }
+
+  body.craft-ui #spotlightText {
+    font-size: 15px;
+    line-height: 1.46;
+    min-height: 2.8em;
+    max-height: 5.85em;
+    overflow-y: auto;
+  }
+
+  body.craft-ui #directorEventChoiceBar.director-choice-bar {
+    padding: 3px 4px;
+    margin-bottom: 2px;
+  }
+
+  body.craft-ui .listen-pit-bar {
+    padding: 2px 3px;
+    margin-bottom: 2px;
+  }
+
+  body.craft-ui.screen-ingame:not(.screen-gameover) #focalCenterCard > #panelStepper:not(.hidden) {
+    position: sticky;
+    bottom: -4px;
+    z-index: 6;
+    margin-top: auto;
+    padding-top: 3px;
+    padding-bottom: 2px;
+    background: var(--v25-vessel-bg);
+  }
+
+  body.craft-ui.theme-day.screen-ingame:not(.screen-gameover) #focalCenterCard > #panelStepper:not(.hidden),
+  body.craft-ui.theme-daylight.screen-ingame:not(.screen-gameover) #focalCenterCard > #panelStepper:not(.hidden),
+  body.craft-ui.theme-twilight.screen-ingame:not(.screen-gameover) #focalCenterCard > #panelStepper:not(.hidden) {
+    background: rgba(244, 236, 222, 0.98);
+  }
+
+  body.craft-ui #panelStepper .stepper-action-row {
+    padding-top: 2px;
+    padding-bottom: 1px;
+    gap: 4px;
+  }
+
+  body.craft-ui #panelStepper #btnStepNext {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+}

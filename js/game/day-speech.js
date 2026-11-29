@@ -1243,6 +1243,9 @@ async function executeAiTurnSpeech(speaker) {
     if (typeof stripDialogueParentheses === "function") {
       generated.text = stripDialogueParentheses(generated.text);
     }
+    if (!useShowcaseCuratedAsong && typeof reconcileGeneratedStanceWithText === "function") {
+      reconcileGeneratedStanceWithText(speaker, generated, null);
+    }
   }
 
   // Commit deferred seat flags & role claim right on this seat's actual speaking turn!

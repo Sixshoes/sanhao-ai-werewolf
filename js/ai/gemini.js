@@ -684,7 +684,9 @@ function normalizeGeminiSpeechText(txt) {
     .replace(/糾察長長+/g, "糾察長")
     .replace(/清本清源/g, "正本清源")
     .replace(/瞎子摸象/g, "霧裡看花")
-    .replace(/睜眼說瞎話/g, "睜眼編故事");
+    .replace(/睜眼說瞎話/g, "睜眼編故事")
+    .replace(/前面前置位/g, "前置位")
+    .replace(/後面後置位/g, "後置位");
   // Insert natural Chinese commas if LLM emitted a >22-char unpunctuated run-on stretch (fixes Screenshots 1, 2, 5!)
   s = ensureChineseClausePunctuation(s);
   // Gracefully trim rambling > 185-char LLM paragraphs at a natural sentence boundary while giving late-game deductions room to breathe
@@ -1036,6 +1038,10 @@ function validateGeminiSpeechReality(speaker, fallbackMeta, parsed, snap) {
         if (fabRe.test(txt)) {
           return { ok: false, reason: "fabricated_unspoken_speech" };
         }
+        const turnOrderBlunderRe = new RegExp("(?<!\\d)0?" + s.id + "\\s*號[^。！？]{0,16}(?:到現在還沒發言|至今還沒發言|怎麼還沒發言|一直沒發言|遲遲不發言|躲著不發言)[^。！？]{0,12}(?:不對勁|有鬼|心虛|可疑|奇怪|問題)");
+        if (turnOrderBlunderRe.test(txt)) {
+          return { ok: false, reason: "unspoken_turn_order_blunder" };
+        }
       }
       if (!s.alive && allowedClaim === "seer") {
         const deadCheckRe = new RegExp("(?:今晚|明天|下晚|晚點|必驗|去驗|再驗)[^\\d]{0,5}(?<!\\d)0?" + s.id + "(?:號|(?=[，。！？、\\s]|$))");
@@ -1046,7 +1052,73 @@ function validateGeminiSpeechReality(speaker, fallbackMeta, parsed, snap) {
     }
   }
 
+  if (/身為警長[^。！？]{0,12}(?:還沒發言|不發言|沒開口)/.test(txt)) {
+    return { ok: false, reason: "sheriff_turn_order_blunder" };
+  }
+  const requiresConcreteSeat = Boolean(
+    (snap && (snap.day || 1) >= 2 && !(fallbackMeta && fallbackMeta.lengthTier === "brief")) ||
+    (fallbackMeta && fallbackMeta.accuseId && fallbackMeta.lengthTier !== "brief")
+  );
+  if (requiresConcreteSeat && !/(?:1[0-2]|0?[1-9])\s*號/.test(txt)) {
+    return { ok: false, reason: "missing_seat_in_deduction" };
+  }
+
   return { ok: true, reason: "" };
+}
+
+function doesSpeechTextMentionSeat(txt, seatId, snapArg) {
+  if (!txt || !seatId) return false;
+  const s = String(txt || "");
+  if (new RegExp("(?<!\\d)0?" + seatId + "\\s*號").test(s)) return true;
+  const pid = snapArg ? snapArg.playerSeatId : (typeof getPlayerId === "function" ? getPlayerId() : 1);
+  if (seatId === pid && /(?:玩家你|對你|保你|信你|挺你|投你|站你)/.test(s)) return true;
+  const seatObj = snapArg && typeof snapArg.getSeat === "function"
+    ? snapArg.getSeat(seatId)
+    : (typeof getSeat === "function" ? getSeat(seatId) : null);
+  if (seatObj && seatObj.id !== pid && seatObj.name && s.indexOf(seatObj.name) !== -1) return true;
+  return false;
+}
+
+function reconcileGeneratedStanceWithText(speaker, generated, snapArg) {
+  if (!speaker || !generated || !generated.text) return generated;
+  const txt = String(generated.text || "");
+  const mentioned = function (id) {
+    return Boolean(id && id !== speaker.id && doesSpeechTextMentionSeat(txt, id, snapArg));
+  };
+  if (generated.accuseId && !mentioned(generated.accuseId)) {
+    generated.accuseId = null;
+    generated.checkedWolfId = undefined;
+  }
+  if (generated.vouchId && !mentioned(generated.vouchId)) {
+    generated.vouchId = null;
+    generated.checkedGoodId = undefined;
+  }
+  if (generated.standWithSeerId && !mentioned(generated.standWithSeerId)) {
+    generated.standWithSeerId = null;
+  }
+  if (Array.isArray(generated.wolfPits)) {
+    generated.wolfPits = generated.wolfPits.filter(mentioned);
+  }
+  if (Array.isArray(generated.goodPits)) {
+    generated.goodPits = generated.goodPits.filter(mentioned);
+  }
+  if (generated.accuseId && Array.isArray(generated.wolfPits) && generated.wolfPits.indexOf(generated.accuseId) === -1) {
+    generated.wolfPits.unshift(generated.accuseId);
+  }
+  if (generated.vouchId && Array.isArray(generated.goodPits) && generated.goodPits.indexOf(generated.vouchId) === -1) {
+    generated.goodPits.unshift(generated.vouchId);
+  }
+  if (generated.accuseId) {
+    generated.targetId = generated.accuseId;
+    generated.relationType = "suspect";
+  } else if (generated.vouchId) {
+    generated.targetId = generated.vouchId;
+    generated.relationType = "trust";
+  } else {
+    generated.targetId = null;
+    generated.relationType = null;
+  }
+  return generated;
 }
 
 function syncGeminiSpeechMeta(speaker, generated, liveRes, opts) {
@@ -1362,6 +1434,12 @@ function buildBlindGeminiSpeechPrompt(speaker, fallbackMeta) {
     .filter(function (s) { return s.claimedRole && ROLE_DEFS[s.claimedRole]; })
     .map(function (s) { return s.id + "號" + (s.id === pidNow ? "玩家你" : s.name) + "自稱" + ROLE_DEFS[s.claimedRole].name; })
     .join("、") || "目前無人亮明神職身分";
+  if (self.team === "good" && ["seer", "witch", "hunter", "guard", "elder"].indexOf(spEffKey) !== -1 && snap && Array.isArray(snap.seats)) {
+    const impostors = snap.seats.filter(function (s) { return s && s.id !== self.id && s.claimedRole === spEffKey; });
+    if (impostors.length > 0 && spRoleDef) {
+      pitContextNote += "\n【冒名對跳警報】：場上 " + impostors.map(function (x) { return x.id + "號" + (x.alive ? "" : "(已離席)"); }).join("、") + " 公開宣稱了你的「" + spRoleDef.name + "」身分！若你本輪亮牌，務必當場點名拆穿該冒牌者！";
+    }
+  }
 
   let priorRoundsArchive = "（目前為第 1 天，尚無前幾輪歷史紀錄）";
   const voteHist = snap ? snap.voteHistory : (state.match.voteHistory || []);
@@ -1581,7 +1659,9 @@ function buildBlindGeminiSpeechPrompt(speaker, fallbackMeta) {
       ? ("- 真觀察員查殺鎖定：你親查出 " + fallbackMeta.checkedWolfId + "號是酸民狼，本輪必須明確報查殺並把 " + fallbackMeta.checkedWolfId + "號點進狼坑！\n")
       : "") +
     wolfSlipHint +
-    "- 今日尚未發言座位：" + (unspokenNums.length ? unspokenNums.join("、") : "無（你是最後一位）") + "（嚴禁評論未發言者「說過的話」，但可以提及公開的四給／笑僵／護盾線索）。\n" +
+    "- 本輪固定輪流發言順序：" + ((snap && Array.isArray(snap.dayOrder) && snap.dayOrder.length) ? snap.dayOrder.map(function (id) { return id + "號" + (shSeat && shSeat.alive && shSeat.id === id ? "(警長固定壓軸末置位)" : ""); }).join(" → ") : "依序輪流") + "。\n" +
+    "- 今日尚未輪到發言座位：" + (unspokenNums.length ? unspokenNums.join("、") : "無（你是最後一位）") + "（尚未發言是固定座位順序還沒輪到他，尤其警長按規則必定壓軸最後發言！【嚴禁】指責尚未輪到順位的座位或警長『為什麼到現在還沒發言／躲著不講話／發言節奏不對勁』，也嚴禁捏造未發言者說過的話；只能說『等輪到某號發言時重點聽他表水』）。\n" +
+    "- 言標百分之百一致鐵律：JSON 的 accuseId、vouchId、standWithSeerId、wolfPits、goodPits 只能填寫你在 text 台詞裡「實際有點出座號」的對象！台詞沒提到的座號在 JSON 一律填 null 或不放入陣列，嚴禁台詞沒講卻偷塞座號！\n" +
     (!hasVoteArchiveNow ? "- 目前全場尚未進行過任何投票，嚴禁提及「剛剛有人衝票、跟票、看票型」！\n" : "");
 
   const diffPrompt = typeof resolveActiveJargonDifficulty === "function"
@@ -1715,6 +1795,26 @@ async function tryGenerateGeminiAiSpeech(speaker, fallbackMeta) {
   if (!check.ok) {
     tryGenerateGeminiAiSpeech._lastRejectReason = check.reason || "guardrail";
     return null;
+  }
+  if (parsed.parsedJson) {
+    const seatSpoken = function (id) {
+      return doesSpeechTextMentionSeat(parsed.text, id, built.snap);
+    };
+    if (parsed.accuseId && !seatSpoken(parsed.accuseId)) {
+      if (fallbackMeta && fallbackMeta.accuseId) {
+        tryGenerateGeminiAiSpeech._lastRejectReason = "json_accuse_not_in_text";
+        return null;
+      }
+      parsed.accuseId = null;
+    }
+    parsed.vouchId = (parsed.vouchId && seatSpoken(parsed.vouchId)) ? parsed.vouchId : null;
+    parsed.standWithSeerId = (parsed.standWithSeerId && seatSpoken(parsed.standWithSeerId)) ? parsed.standWithSeerId : null;
+    parsed.wolfPits = Array.isArray(parsed.wolfPits)
+      ? parsed.wolfPits.filter(seatSpoken)
+      : (parsed.accuseId ? [parsed.accuseId] : []);
+    parsed.goodPits = Array.isArray(parsed.goodPits)
+      ? parsed.goodPits.filter(seatSpoken)
+      : (parsed.vouchId ? [parsed.vouchId] : []);
   }
   return parsed;
 }

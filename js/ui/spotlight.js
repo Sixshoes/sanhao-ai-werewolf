@@ -480,6 +480,10 @@ function syncSpeakerBannerVisuals(speaker, badge, trait, isTyping) {
         else if (spMood === "happy" || spMood === "laugh" || isWarmVch) pImg.classList.add("portrait-mood-happy");
         else if (spMood === "shock" || spMood === "nervous") pImg.classList.add("portrait-mood-shock");
       }
+      if (switchedSpeaker) {
+        const focalSw = el("focalCenterCard");
+        if (focalSw) focalSw.scrollTop = 0;
+      }
       if (switchedSpeaker && pImg.classList) {
         pImg.classList.remove("vn-portrait-enter");
         if (typeof pImg.offsetWidth === "number") void pImg.offsetWidth;
@@ -612,7 +616,7 @@ function renderInteractiveSpotlightText(rawText, speaker, isPartial) {
 
     if (isContraHit) {
       contraEmitted = true;
-      html += '<span class="clue-token clue-contradiction' + (contraCaught ? ' clue-caught' : '') + '" data-clue-type="contradiction" data-clue-key="' + escapeHtml(contraKey) + '" data-clue-word="' + escapeHtml(tok) + '" data-speaker-id="' + spId + '" title="發現邏輯破綻：「' + escapeHtml(activeContraRec.label) + '」，點擊收入呈堂證供">' + escapeHtml(tok) + (contraCaught ? ' ·已證' : ' ·破綻') + '</span>';
+      html += '<span class="clue-token clue-contradiction' + (contraCaught ? ' clue-caught' : '') + '" data-clue-type="contradiction" data-clue-key="' + escapeHtml(contraKey) + '" data-clue-word="' + escapeHtml(tok) + '" data-speaker-id="' + spId + '" title="發現邏輯破綻：「' + escapeHtml(activeContraRec.label) + '」，點擊收入呈堂證供">' + escapeHtml(tok) + (contraCaught ? ' ·已證' : '') + '</span>';
     } else if (seatMatch) {
       const sid = parseInt(seatMatch[1], 10);
       html += '<span class="clue-token clue-seat" data-clue-type="seat" data-seat-id="' + sid + '" title="點擊查看 ' + fmtSeatNum(sid) + '號情報並鎖定">' + escapeHtml(tok) + '</span>';
@@ -634,7 +638,7 @@ function renderInteractiveSpotlightText(rawText, speaker, isPartial) {
     html += renderPlainChunk(tailSlice);
   }
   html += isPartial ? "" : "」";
-  if (activeContraRec && !contraEmitted && !isPartial && speaker && speaker.id !== getPlayerId()) {
+  if (activeContraRec && !isPartial && speaker && speaker.id !== getPlayerId()) {
     html += ' <span class="clue-token clue-contradiction ml-1' + (contraCaught ? ' clue-caught' : '') + '" data-clue-type="contradiction" data-clue-key="' + escapeHtml(contraKey) + '" data-clue-word="破綻" data-speaker-id="' + spId + '" title="點擊收入「' + escapeHtml(activeContraRec.label) + '」呈堂證供">收證：' + escapeHtml(activeContraRec.label) + (contraCaught ? ' ·已證' : '') + '</span>';
   }
   pEl.innerHTML = html;
@@ -869,6 +873,10 @@ function startSpotlightTypewriter(opts) {
     pEl.classList.remove("typing-cursor", "spotlight-fade-in");
     renderInteractiveSpotlightText(cleanText, speaker, false);
     pEl.scrollTop = 0;
+    const focalCardEl = el("focalCenterCard");
+    if (focalCardEl) focalCardEl.scrollTop = 0;
+    const stanceStripEl = el("speakerStanceStrip");
+    if (stanceStripEl) stanceStripEl.scrollTop = 0;
     if (typeof pEl.offsetWidth === "number") void pEl.offsetWidth;
     pEl.classList.add("spotlight-fade-in");
   }

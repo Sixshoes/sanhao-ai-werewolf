@@ -193,12 +193,14 @@ function applyLastWordsInfluence(seat, rawText, meta) {
   const m = meta || {};
   const strippedClaimLw = clean
     .replace(/(?:不是|非|絕不是|沒有|別信|別投|保護?|相信|力挺).{0,5}(?:預言家|明心觀察員|觀察員|女巫|滴水奉茶師|奉茶師|直心糾察長|糾察長|獵人|護心守衛|守衛|清心長老)/g, " ");
-  const selfClaimLwPrefix = "(?:我(?:才|就)?是|我這(?:真|張)|我(?:跳|拍|亮)|吾(?:乃|實為)|妾身(?:乃|實為)|小生(?:乃|實為)|^)";
-  const claimedSeer = m.claimRole === "seer" || new RegExp(selfClaimLwPrefix + "[^，。！？；;]{0,5}(?:預言家|明心觀察員|觀察員)").test(strippedClaimLw);
-  const claimedWitch = m.claimRole === "witch" || new RegExp(selfClaimLwPrefix + "[^，。！？；;]{0,5}(?:女巫|滴水奉茶師|奉茶師)").test(strippedClaimLw);
-  const claimedHunter = m.claimRole === "hunter" || new RegExp(selfClaimLwPrefix + "[^，。！？；;]{0,5}(?:直心糾察長|糾察長|獵人)").test(strippedClaimLw);
-  const claimedGuard = m.claimRole === "guard" || new RegExp(selfClaimLwPrefix + "[^，。！？；;]{0,5}(?:護心守衛|守衛)").test(strippedClaimLw);
-  const claimedElder = m.claimRole === "elder" || new RegExp(selfClaimLwPrefix + "[^，。！？；;]{0,5}清心長老").test(strippedClaimLw);
+  const isHumanPlayerLw = Boolean(typeof getPlayerId === "function" && seat.id === getPlayerId());
+  const selfClaimLwPrefix = "(?:我(?:才|就)?是(?:這張|本局)?(?:真)?|我這(?:真|張)|我(?:直接)?(?:起跳|跳|拍|亮出|亮明)|身為|吾(?:乃|實為)|妾身(?:乃|實為)|小生(?:乃|實為))";
+  const allowRegexClaimLw = isHumanPlayerLw || Boolean(m.claimRole);
+  const claimedSeer = m.claimRole === "seer" || (allowRegexClaimLw && new RegExp(selfClaimLwPrefix + "(?!覺得|認為|想|幫|保|信|請|求|希望)[^，。！？；;]{0,4}(?:預言家|明心觀察員|觀察員)").test(strippedClaimLw));
+  const claimedWitch = m.claimRole === "witch" || (allowRegexClaimLw && new RegExp(selfClaimLwPrefix + "(?!覺得|認為|想|幫|保|信|請|求|希望)[^，。！？；;]{0,4}(?:女巫|滴水奉茶師|奉茶師)").test(strippedClaimLw));
+  const claimedHunter = m.claimRole === "hunter" || (allowRegexClaimLw && new RegExp(selfClaimLwPrefix + "(?!覺得|認為|想|幫|保|信|請|求|希望)[^，。！？；;]{0,4}(?:直心糾察長|糾察長|獵人)").test(strippedClaimLw));
+  const claimedGuard = m.claimRole === "guard" || (allowRegexClaimLw && new RegExp(selfClaimLwPrefix + "(?!覺得|認為|想|幫|保|信|請|求|希望)[^，。！？；;]{0,4}(?:護心守衛|守衛)").test(strippedClaimLw));
+  const claimedElder = m.claimRole === "elder" || (allowRegexClaimLw && new RegExp(selfClaimLwPrefix + "(?!覺得|認為|想|幫|保|信|請|求|希望)[^，。！？；;]{0,4}清心長老").test(strippedClaimLw));
   if (claimedSeer) seat.claimedRole = "seer";
   else if (claimedWitch) seat.claimedRole = "witch";
   else if (claimedHunter) seat.claimedRole = "hunter";
