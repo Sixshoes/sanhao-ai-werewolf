@@ -2617,14 +2617,19 @@ function buildSheriffElectionCandidates() {
 function parsePublicSeerCheckFromSpeechText(rawText, speakerId) {
   const txt = String(rawText || "");
   if (!txt || !/觀察員|明心|預言家/.test(txt)) return null;
-  const wolfMatch = txt.match(/(?:查出|查驗了?|查了|驗出|驗了|摸到|發給?)\s*0?(\d{1,2})\s*號[^。！？!?,，]{0,10}?(?:酸民狼|查殺|偏狼坑|是狼)/)
-    || txt.match(/0?(\d{1,2})\s*號\s*(?:是|為)?\s*(?:查殺|鐵狼|酸民狼)/);
+  // Strip clauses where ANOTHER seat (not speakerId) is quoted as claiming/checking so quoting a fake seer never misattributes their check!
+  const cleaned = txt.replace(/(?<!\d)0?(\d{1,2})\s*號[^，。！？!?,；;]{0,14}?(?:跳|自稱|假冒|冒充|假觀察員|發給?|報驗?|查殺|查出|查驗了?|查了|驗出|驗過|驗了)[^，。！？!?,；;]{0,18}/g, function (full, sidStr) {
+    const sid = parseInt(sidStr, 10);
+    return (sid && sid !== speakerId) ? " " : full;
+  });
+  const wolfMatch = cleaned.match(/(?:查出|查驗了?|查了|驗出|驗了|摸到|發給?)\s*0?(\d{1,2})\s*號[^。！？!?,，]{0,10}?(?:酸民狼|查殺|偏狼坑|是狼)/)
+    || cleaned.match(/(?<!\d)0?(\d{1,2})\s*號\s*(?:是|為)\s*(?:我的?)?查殺/);
   if (wolfMatch) {
     const tid = parseInt(wolfMatch[1], 10);
     if (tid && tid !== speakerId) return { targetId: tid, isWolf: true };
   }
-  const goodMatch = txt.match(/(?:查出|查驗了?|查了|驗過|驗了|摸到|發給?)\s*0?(\d{1,2})\s*號[^。！？!?,，]{0,10}?(?:金水|偏金水|是好人|清白好人)/)
-    || txt.match(/0?(\d{1,2})\s*號\s*(?:是|為)?\s*(?:金水|鐵金水)/);
+  const goodMatch = cleaned.match(/(?:查出|查驗了?|查了|驗過|驗了|摸到|發給?)\s*0?(\d{1,2})\s*號[^。！？!?,，]{0,10}?(?:金水|偏金水|是好人|清白好人)/)
+    || cleaned.match(/(?<!\d)0?(\d{1,2})\s*號\s*(?:是|為)\s*(?:我的?)?(?:金水|鐵金水)/);
   if (goodMatch) {
     const gid = parseInt(goodMatch[1], 10);
     if (gid && gid !== speakerId) return { targetId: gid, isWolf: false };

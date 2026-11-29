@@ -376,6 +376,7 @@ window.addEventListener("beforeunload", function () { voice.stop(); });
 window.onload = function () {
   initVercelAnalytics();
   loadUserPrefs();
+  if (typeof sound !== "undefined" && typeof sound.loadBgmManifest === "function") sound.loadBgmManifest();
   voice.refreshVoices();
   voice.probeLocalNeuralServer();
   if (typeof probeServerGeminiProxy === "function") probeServerGeminiProxy();

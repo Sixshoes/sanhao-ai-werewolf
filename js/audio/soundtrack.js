@@ -914,6 +914,19 @@ const sound = {
         if (data && typeof data === "object") {
           self._bgmManifest = data;
           self.refreshMusicModalLabels();
+          // Pre-warm initial track raw ArrayBuffer during boot preloader so first click plays Flow Music on beat 0!
+          const initUrl = self.resolveGeneratedBgmUrl(self.currentTrack || "twilight");
+          if (initUrl && typeof fetch === "function") {
+            if (!self._bgmRawBytePromises) self._bgmRawBytePromises = {};
+            if (!self._bgmRawBytePromises[initUrl]) {
+              self._bgmRawBytePromises[initUrl] = fetch(initUrl).then(function (r) {
+                return (r && r.ok) ? r.arrayBuffer() : Promise.reject(new Error("prefetch failed"));
+              }).catch(function (err) {
+                if (self._bgmRawBytePromises) delete self._bgmRawBytePromises[initUrl];
+                throw err;
+              });
+            }
+          }
           if (self.hasGeneratedBgmAvailable() && self.bgmEngineMode === "file" && self.ctx && !self.muted && !self.bgmPaused) {
             self.syncGeneratedBgmPlayback();
           }
@@ -932,11 +945,14 @@ const sound = {
     if (this._bgmLoadingPromises[url]) return this._bgmLoadingPromises[url];
     if (typeof fetch !== "function") return Promise.reject(new Error("fetch unavailable"));
     const self = this;
-    const p = fetch(url)
-      .then(function (r) {
-        if (!r || !r.ok) throw new Error("BGM fetch failed: " + url);
-        return r.arrayBuffer();
-      })
+    const rawPromise = (this._bgmRawBytePromises && this._bgmRawBytePromises[url])
+      ? this._bgmRawBytePromises[url]
+      : fetch(url).then(function (r) {
+          if (!r || !r.ok) throw new Error("BGM fetch failed: " + url);
+          return r.arrayBuffer();
+        });
+    if (this._bgmRawBytePromises) delete this._bgmRawBytePromises[url];
+    const p = rawPromise
       .then(function (ab) {
         return self._decodeAudioArrayBuffer(ab);
       })
@@ -955,6 +971,8 @@ const sound = {
   },
 
   stopGeneratedBgmFile: function (recordPause) {
+    this._bgmSyncToken = (this._bgmSyncToken || 0) + 1;
+    this._bgmSyncPendingUrl = null;
     const oldSrc = this._activeBgmFileSrc;
     const oldGain = this._activeBgmFileGain;
     const oldUrl = this._activeBgmFileUrl;
@@ -983,23 +1001,31 @@ const sound = {
   },
 
   syncGeneratedBgmPlayback: function (opts) {
+    const forceRestart = Boolean(opts && opts.forceRestart);
     const targetUrl = (!this.ctx || this.muted || this.bgmPaused || this.bgmVol <= 0.01)
       ? null
       : this.resolveGeneratedBgmUrl(this.currentTrack);
     if (!targetUrl) {
-      if (this._activeBgmFileSrc) this.stopGeneratedBgmFile(Boolean(this.bgmPaused));
+      if (this._activeBgmFileSrc || this._bgmSyncPendingUrl) this.stopGeneratedBgmFile(Boolean(this.bgmPaused));
       return;
     }
-    if (targetUrl === this._activeBgmFileUrl && this._activeBgmFileSrc && !(opts && opts.forceRestart)) {
+    if (targetUrl === this._activeBgmFileUrl && this._activeBgmFileSrc && !forceRestart) {
       return;
     }
+    if (targetUrl === this._bgmSyncPendingUrl && !forceRestart) {
+      return;
+    }
+    const reqToken = (this._bgmSyncToken = (this._bgmSyncToken || 0) + 1);
+    this._bgmSyncPendingUrl = targetUrl;
     const self = this;
     this._ensureBgmBufferEntry(targetUrl)
       .then(function (entry) {
+        if (self._bgmSyncToken !== reqToken) return;
+        self._bgmSyncPendingUrl = null;
         if (!self.ctx || self.muted || self.bgmPaused || self.bgmVol <= 0.01) return;
         const stillTarget = self.resolveGeneratedBgmUrl(self.currentTrack);
         if (stillTarget !== targetUrl) return;
-        if (targetUrl === self._activeBgmFileUrl && self._activeBgmFileSrc && !(opts && opts.forceRestart)) return;
+        if (targetUrl === self._activeBgmFileUrl && self._activeBgmFileSrc && !forceRestart) return;
 
         // Smoothly crossfade out any previous track over 1.35s
         const prevSrc = self._activeBgmFileSrc;
@@ -1044,6 +1070,7 @@ const sound = {
         self.refreshMusicModalLabels();
       })
       .catch(function () {
+        if (self._bgmSyncToken === reqToken) self._bgmSyncPendingUrl = null;
         // Fallback silently to gentle built-in ambient synth if file fails to decode
         if (self._bgmManifest && targetUrl.indexOf("assets/bgm/") === 0) {
           self.bgmEngineMode = "synth";

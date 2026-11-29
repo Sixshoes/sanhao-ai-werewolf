@@ -944,6 +944,15 @@ function validateGeminiSpeechReality(speaker, fallbackMeta, parsed, snap) {
           return { ok: false, reason: "seer_omitted_checked_wolf" };
         }
       }
+      // Strict 1-Check-Per-Night Cloud Guardrail: Reject Gemini hallucinating a contradictory or 2nd check on the same day!
+      if (fallbackMeta && (fallbackMeta.checkedWolfId || fallbackMeta.checkedGoodId) && typeof parsePublicSeerCheckFromSpeechText === "function") {
+        const expTarget = fallbackMeta.checkedWolfId || fallbackMeta.checkedGoodId;
+        const expIsWolf = Boolean(fallbackMeta.checkedWolfId);
+        const spokenChk = parsePublicSeerCheckFromSpeechText(txt, speaker.id);
+        if (spokenChk && (spokenChk.targetId !== expTarget || Boolean(spokenChk.isWolf) !== expIsWolf)) {
+          return { ok: false, reason: "seer_check_contradicts_ledger" };
+        }
+      }
     }
     // Zero-漏盤: If speaker is actively revealing their role FOR THE FIRST TIME this turn, spoken text MUST mention that role!
     const isFirstTimeReveal = Boolean(
@@ -1055,6 +1064,22 @@ function validateGeminiSpeechReality(speaker, fallbackMeta, parsed, snap) {
   if (/身為警長[^。！？]{0,12}(?:還沒發言|不發言|沒開口)/.test(txt)) {
     return { ok: false, reason: "sheriff_turn_order_blunder" };
   }
+  // Good-Team Ironclad Exposed Fake-Seer Guardrail: Never let Cloud Gemini ignore a 100%-proven exposed Fake Seer!
+  const inPkSelfGuard = Boolean(snap && snap.pkActive && Array.isArray(snap.pkCandidates) && snap.pkCandidates.indexOf(speaker.id) !== -1);
+  if (speaker && speaker.team === "good" && snap && !inPkSelfGuard && typeof computePublicExposedFakeSeers === "function") {
+    const expGuard = computePublicExposedFakeSeers(snap);
+    const aliveExpList = (expGuard && Array.isArray(expGuard.list))
+      ? expGuard.list.filter(function (ef) { return ef && ef.id !== speaker.id && ef.seat && ef.seat.alive; })
+      : [];
+    if (aliveExpList.length > 0) {
+      const hitExposed = aliveExpList.some(function (ef) {
+        return (parsed && parsed.accuseId === ef.id) || doesSpeechTextMentionSeat(txt, ef.id, snap);
+      });
+      if (!hitExposed) {
+        return { ok: false, reason: "ignored_exposed_fake_seer" };
+      }
+    }
+  }
   const requiresConcreteSeat = Boolean(
     (snap && (snap.day || 1) >= 2 && !(fallbackMeta && fallbackMeta.lengthTier === "brief")) ||
     (fallbackMeta && fallbackMeta.accuseId && fallbackMeta.lengthTier !== "brief")
@@ -1086,12 +1111,18 @@ function reconcileGeneratedStanceWithText(speaker, generated, snapArg) {
     return Boolean(id && id !== speaker.id && doesSpeechTextMentionSeat(txt, id, snapArg));
   };
   if (generated.accuseId && !mentioned(generated.accuseId)) {
+    if (generated.checkedWolfId === generated.accuseId) generated.checkedWolfId = null;
     generated.accuseId = null;
-    generated.checkedWolfId = undefined;
   }
   if (generated.vouchId && !mentioned(generated.vouchId)) {
+    if (generated.checkedGoodId === generated.vouchId) generated.checkedGoodId = null;
     generated.vouchId = null;
-    generated.checkedGoodId = undefined;
+  }
+  if (generated.checkedWolfId && !mentioned(generated.checkedWolfId)) {
+    generated.checkedWolfId = null;
+  }
+  if (generated.checkedGoodId && !mentioned(generated.checkedGoodId)) {
+    generated.checkedGoodId = null;
   }
   if (generated.standWithSeerId && !mentioned(generated.standWithSeerId)) {
     generated.standWithSeerId = null;
@@ -1155,31 +1186,28 @@ function syncGeminiSpeechMeta(speaker, generated, liveRes, opts) {
     return (typeof sanitizeSpeechMeta === "function") ? sanitizeSpeechMeta(speaker, generated) : generated;
   }
 
-  const lockedTrueSeerWolf = (speaker.role === "seer" && generated.checkedWolfId && canTarget(generated.checkedWolfId, true))
-    ? generated.checkedWolfId
+  const origCheckedWolf = generated.checkedWolfId || null;
+  const origCheckedGood = generated.checkedGoodId || null;
+  const lockedTrueSeerWolf = (speaker.role === "seer" && origCheckedWolf && canTarget(origCheckedWolf, true))
+    ? origCheckedWolf
     : null;
   if (lockedTrueSeerWolf) {
     generated.accuseId = lockedTrueSeerWolf;
   } else if (liveRes.accuseId !== null && canTarget(liveRes.accuseId, true)) {
-    if (generated.accuseId !== liveRes.accuseId) {
-      generated.checkedWolfId = undefined;
-    }
     generated.accuseId = liveRes.accuseId;
   } else if (liveRes.accuseId === null) {
     // Respect Gemini explicitly outputting null accuseId (never leak stale fallbackMeta.accuseId!)
     generated.accuseId = null;
-    generated.checkedWolfId = undefined;
   }
+  // Preserve locked night-check ledger fields as explicit ID or null (NEVER undefined, which would wrongly turn accuseId into a 2nd check!)
+  generated.checkedWolfId = origCheckedWolf;
 
   if (liveRes.vouchId !== null && canTarget(liveRes.vouchId, false) && liveRes.vouchId !== generated.accuseId) {
-    if (generated.vouchId !== liveRes.vouchId) {
-      generated.checkedGoodId = undefined;
-    }
     generated.vouchId = liveRes.vouchId;
   } else if (liveRes.vouchId === null || generated.vouchId === generated.accuseId) {
     generated.vouchId = null;
-    generated.checkedGoodId = undefined;
   }
+  generated.checkedGoodId = origCheckedGood;
 
   if (generated.accuseId) {
     generated.targetId = generated.accuseId;

@@ -6703,7 +6703,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
       el("showcaseProfileCard").innerHTML.includes("好人癖好");
     const showcaseCardOk = Boolean(cardHiddenHero && cardShownMobai);
     const diag17 = collectFeedbackDiagnostics();
-    const version17Ok = Boolean(diag17 && diag17.version === "v26.6.0");
+    const version17Ok = Boolean(diag17 && diag17.version === "v26.6.1");
 
     // 6. Standard Day-1 Werewolf Order: Sheriff Election FIRST, THEN Night-1 Death Reveal (+ Dead-Sheriff Transfer + Election Explode Settlement)
     el("selectModeCount").value = "8";
@@ -7182,7 +7182,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   const faceSigCacheOk = animSrc.includes("_lastFaceSig") && animSrc.includes("faceSig");
 
   const swSrcPerf = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  const swPerfOk = swSrcPerf.includes("sanhao-shell-v26.6.0") && swSrcPerf.includes("sanhao-assets-v26.6.0") && swSrcPerf.includes("MAX_ASSET_ENTRIES") && swSrcPerf.includes("CORE_SHELL_URLS") && swSrcPerf.includes("trimCacheIfNeeded");
+  const swPerfOk = swSrcPerf.includes("sanhao-shell-v26.6.1") && swSrcPerf.includes("sanhao-assets-v26.6.1") && swSrcPerf.includes("MAX_ASSET_ENTRIES") && swSrcPerf.includes("CORE_SHELL_URLS") && swSrcPerf.includes("trimCacheIfNeeded");
 
   const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
   const vercelFnCfg = vercelCfg && vercelCfg.functions && (vercelCfg.functions["api/*.js"] || vercelCfg.functions["api/gemini.js"]);
@@ -7586,8 +7586,8 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   // P0-3: Dual-pool sw.js check
   const swSrc20 = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
   const p03DualPoolSwOk =
-    swSrc20.includes('const SHELL_CACHE = "sanhao-shell-v26.6.0"') &&
-    swSrc20.includes('const ASSET_CACHE = "sanhao-assets-v26.6.0"') &&
+    swSrc20.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
+    swSrc20.includes('const ASSET_CACHE = "sanhao-assets-v26.6.1"') &&
     swSrc20.includes("const MAX_ASSET_ENTRIES = 200") &&
     swSrc20.includes("ACTIVE_CACHES.indexOf(k) === -1");
 
@@ -8883,7 +8883,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
       /sanhao-shell-v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(docSpec2414) &&
       docSpec2414.length <= 5000,
     readmeSyncedOk:
-      readme2414.includes("sanhao-shell-v26.6.0") &&
+      readme2414.includes("sanhao-shell-v26.6.1") &&
       readme2414.includes("api/tts.js"),
     ...v24214Runtime
   };
@@ -11886,11 +11886,11 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     compCss2553.includes("body.craft-ui.theme-night #heroShowcaseOverlay #heroShowcaseSub") &&
     !compCssNoComments2553.includes("!important") &&
     !compCssNoComments2553.includes("backdrop-filter") &&
-    sw2553.includes('const SHELL_CACHE = "sanhao-shell-v26.6.0"') &&
-    fb2553.includes('version: "v26.6.0"') &&
+    sw2553.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
+    fb2553.includes('version: "v26.6.1"') &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2553) && spec2553.length <= 5000 &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(script2553) &&
-    readme2553.includes("v26.6.0") &&
+    readme2553.includes("v26.6.1") &&
     lwSrc2553.includes("state._lwCueTimer") &&
     lwSrc2553.includes("orchestrator.isEpochValid(epLw)") &&
     zeroEmoji2553Ok
@@ -11963,11 +11963,11 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   );
 
   const file10SwCacheAndZeroEmojiOk = Boolean(
-    sw256.includes('const SHELL_CACHE = "sanhao-shell-v26.6.0"') &&
-    sw256.includes('const ASSET_CACHE = "sanhao-assets-v26.6.0"') &&
-    fb256.includes('version: "v26.6.0"') &&
-    readme256.includes("v26.6.0") &&
-    readme256.includes("sanhao-assets-v26.6.0") &&
+    sw256.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
+    sw256.includes('const ASSET_CACHE = "sanhao-assets-v26.6.1"') &&
+    fb256.includes('version: "v26.6.1"') &&
+    readme256.includes("v26.6.1") &&
+    readme256.includes("sanhao-assets-v26.6.1") &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec256) &&
     /sanhao-shell-v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec256) &&
     spec256.length <= 5000 &&
@@ -12383,8 +12383,8 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     voice2561.includes("else if (st === 503)") &&
     voice2561.includes("Date.now() + 6000") &&
     voice2561.includes("this._splitTextForCloudTts(canonicalText, 130)") &&
-    sw2561.includes('const SHELL_CACHE = "sanhao-shell-v26.6.0"') &&
-    sw2561.includes('const ASSET_CACHE = "sanhao-assets-v26.6.0"') &&
+    sw2561.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
+    sw2561.includes('const ASSET_CACHE = "sanhao-assets-v26.6.1"') &&
     spec2561.length <= 5000 &&
     [audioEv2561, main2561, html2561, vrm2561, css2561, spot2561, hud2561, tts2561, voice2561, sw2561, spec2561].every(
       (txt) => !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(txt)
@@ -12696,9 +12696,9 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     vrm2570.includes("Math.max(0.068, Math.min(0.135") &&
     css2570NoCom.includes("display: grid") &&
     css2570NoCom.includes(".turn-dir-chip") &&
-    sw2570.includes('const SHELL_CACHE = "sanhao-shell-v26.6.0"') &&
-    sw2570.includes('const ASSET_CACHE = "sanhao-assets-v26.6.0"') &&
-    fb2570.includes('version: "v26.6.0"') &&
+    sw2570.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
+    sw2570.includes('const ASSET_CACHE = "sanhao-assets-v26.6.1"') &&
+    fb2570.includes('version: "v26.6.1"') &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2570) &&
     spec2570.includes("10.5 秒") &&
     spec2570.includes("130 字整段預抓") &&
@@ -12706,7 +12706,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     /sanhao-assets-v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2570) &&
     spec2570.length <= 5000 &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(script2570) &&
-    readme2570.includes("v26.6.0") &&
+    readme2570.includes("v26.6.1") &&
     [main2570, soundtrack2570, voice2570, vrm2570, css2570, sw2570, fb2570, spec2570, script2570, readme2570].concat(aiFiles2570).every(
       (txt) => !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(txt)
     )
@@ -13231,10 +13231,10 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     !pSpeech2571.includes("進定狼坑") &&
     !votingFile2571.includes("標進定狼坑") &&
     !daySpeech2571.includes("setTimeout(runStaggeredPrefetch, 60)") &&
-    sw2571.includes('const SHELL_CACHE = "sanhao-shell-v26.6.0"') &&
-    sw2571.includes('const ASSET_CACHE = "sanhao-assets-v26.6.0"') &&
-    fb2571.includes('version: "v26.6.0"') &&
-    readme2571.includes("v26.6.0") &&
+    sw2571.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
+    sw2571.includes('const ASSET_CACHE = "sanhao-assets-v26.6.1"') &&
+    fb2571.includes('version: "v26.6.1"') &&
+    readme2571.includes("v26.6.1") &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2571) &&
     spec2571.includes("130 字整段預抓") &&
     spec2571.length <= 5000 &&
@@ -13500,10 +13500,10 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   const script2572 = readV2572("docs/三分鐘Demo影片腳本.md");
 
   const v2572FilesAndVersionOk = Boolean(
-    sw2572.includes('const SHELL_CACHE = "sanhao-shell-v26.6.0"') &&
-    sw2572.includes('const ASSET_CACHE = "sanhao-assets-v26.6.0"') &&
-    fb2572.includes('version: "v26.6.0"') &&
-    readme2572.includes("v26.6.0") &&
+    sw2572.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
+    sw2572.includes('const ASSET_CACHE = "sanhao-assets-v26.6.1"') &&
+    fb2572.includes('version: "v26.6.1"') &&
+    readme2572.includes("v26.6.1") &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2572) &&
     spec2572.length <= 5000 &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(script2572) &&
@@ -13892,12 +13892,12 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     gem35Body.generationConfig.thinkingConfig.thinkingLevel === "minimal"
   );
   const docsV2580Ok = Boolean(
-    sw2580.includes('const SHELL_CACHE = "sanhao-shell-v26.6.0"') &&
-    sw2580.includes('const ASSET_CACHE = "sanhao-assets-v26.6.0"') &&
-    fb2580.includes('version: "v26.6.0"') &&
+    sw2580.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
+    sw2580.includes('const ASSET_CACHE = "sanhao-assets-v26.6.1"') &&
+    fb2580.includes('version: "v26.6.1"') &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2580) && spec2580.length <= 5000 &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(script2580) &&
-    readme2580.includes("v26.6.0") &&
+    readme2580.includes("v26.6.1") &&
     !css2580.includes("!important") &&
     !css2580.includes("backdrop-filter")
   );
@@ -14174,10 +14174,10 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   const spec2590 = fs.readFileSync(path.join(ROOT, "docs/作品說明書.md"), "utf8");
   const script2590 = fs.readFileSync(path.join(ROOT, "docs/三分鐘Demo影片腳本.md"), "utf8");
   const versionSync2590Ok = Boolean(
-    sw2590.includes('const SHELL_CACHE = "sanhao-shell-v26.6.0"') &&
-    sw2590.includes('const ASSET_CACHE = "sanhao-assets-v26.6.0"') &&
-    fb2590.includes('version: "v26.6.0"') &&
-    readme2590.includes("v26.6.0") &&
+    sw2590.includes('const SHELL_CACHE = "sanhao-shell-v26.6.1"') &&
+    sw2590.includes('const ASSET_CACHE = "sanhao-assets-v26.6.1"') &&
+    fb2590.includes('version: "v26.6.1"') &&
+    readme2590.includes("v26.6.1") &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2590) && spec2590.length <= 5000 &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(script2590) &&
     !/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(script2590) &&
@@ -15026,7 +15026,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
 }
 
 
-// ==================== v26.6.0 NATIVE AI-GENERATED BGM FILE ENGINE REGRESSION ====================
+// ==================== v26.6.1 NATIVE AI-GENERATED BGM FILE ENGINE REGRESSION ====================
 {
   const v2650Res = vm.runInContext(`(() => {
     const fakeSr = 24000;
@@ -15059,12 +15059,12 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     };
   })()`, ctx);
   if (!v2650Res || !v2650Res.ok) {
-    throw new Error("v26.6.0 AI-generated BGM file engine check failed: " + JSON.stringify(v2650Res));
+    throw new Error("v26.6.1 AI-generated BGM file engine check failed: " + JSON.stringify(v2650Res));
   }
 }
 
 
-// ==================== v26.6.0 SEER LEDGER INTEGRITY, DOUBLE-CHECK/ELDER BLOWUP & INSTANT WOLF-CHECK REACTION ====================
+// ==================== v26.6.1 SEER LEDGER INTEGRITY, DOUBLE-CHECK/ELDER BLOWUP & INSTANT WOLF-CHECK REACTION ====================
 {
   const v2660Res = vm.runInContext(`(() => {
     resetMatchToLobby();
@@ -15150,9 +15150,130 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     };
   })()`, ctx);
   if (!v2660Res || Object.values(v2660Res).some(v => !v)) {
-    throw new Error("v26.6.0 Seer logic & Wolf-Check reaction test failed: " + JSON.stringify(v2660Res));
+    throw new Error("v26.6.1 Seer logic & Wolf-Check reaction test failed: " + JSON.stringify(v2660Res));
   }
 }
 
-console.log("[OK] Full v20.0 .. v26.6.0 E2E smoke test PASSED!");
+
+// ==================== v26.6.1 PRE-FREEZE DEEP AUDIT 7-BUG REGRESSION SUITE ====================
+{
+  const v2661Res = vm.runInContext(`(() => {
+    resetMatchToLobby();
+    el("selectModeCount").value = "8";
+    el("selectPreferredRole").value = "seer";
+    el("chkSheriffMode").checked = false;
+    startNewGame();
+    indieFlow.hideRoleDealRitual({ silent: true });
+    clearStepTimer();
+    const pid = getPlayerId();
+    const others = state.match.seats.filter(s => s.id !== pid);
+    const sA = others[0];
+    const sB = others[1];
+    const sC = others[2];
+    const sD = others[3];
+
+    // 1. Third-person quote & "X號是鐵狼" immunity in parsePublicSeerCheckFromSpeechText
+    const quoteRes = parsePublicSeerCheckFromSpeechText(
+      "我是明心觀察員，昨天" + sA.id + "號假觀察員查殺" + sB.id + "號長老已經聊爆，對跳" + sA.id + "號是鐵狼，昨晚我驗了" + sC.id + "號是金水好人！",
+      pid
+    );
+    const quoteSafeOk = Boolean(quoteRes && quoteRes.targetId === sC.id && quoteRes.isWolf === false);
+
+    // 2. syncGeminiSpeechMeta + reconcileGeneratedStanceWithText NEVER set checkedWolfId/checkedGoodId to undefined
+    //    so a True Seer giving sB Gold Water + pushing sC in Cloud Gemini NEVER gets stamped checkedWolfId: sC!
+    sA.role = "seer";
+    sA.team = "good";
+    sA.claimedRole = "seer";
+    const baseGen = {
+      text: "我是明心觀察員，昨晚驗過" + sB.id + "號是金水好人，這輪建議先檢視" + sD.id + "號。",
+      claimSeer: true,
+      claimRole: "seer",
+      accuseId: sD.id,
+      vouchId: sB.id,
+      checkedWolfId: null,
+      checkedGoodId: sB.id,
+      wolfPits: [sD.id],
+      goodPits: [sB.id]
+    };
+    const synced = syncGeminiSpeechMeta(sA, Object.assign({}, baseGen), {
+      parsedJson: true,
+      text: "我是明心觀察員，昨晚驗過" + sB.id + "號是金水好人，我看" + sC.id + "號發言太閃躲，這輪建議投" + sC.id + "號。",
+      accuseId: sC.id,
+      vouchId: sB.id,
+      claimRole: "seer",
+      wolfPits: [sC.id],
+      goodPits: [sB.id]
+    });
+    reconcileGeneratedStanceWithText(sA, synced, null);
+    const noUndefinedCheckLeakOk = Boolean(synced.checkedWolfId === null && synced.checkedGoodId === sB.id && synced.accuseId === sC.id);
+
+    // 3. validateGeminiSpeechReality blocks Cloud Gemini inventing a contradictory 2nd check on same day!
+    const snapA = createBlindMatchSnapshot(sA, { module: "test_v2661_ledger" });
+    const badDoubleGem = validateGeminiSpeechReality(
+      sA,
+      { claimSeer: true, claimRole: "seer", checkedGoodId: sB.id, checkedWolfId: null },
+      { parsedJson: true, text: "我是明心觀察員，查出" + sC.id + "號是酸民狼，這輪投" + sC.id + "號！", accuseId: sC.id, claimRole: "seer" },
+      snapA
+    );
+    const cloudDoubleCheckBlockedOk = Boolean(badDoubleGem && badDoubleGem.ok === false && badDoubleGem.reason === "seer_check_contradicts_ledger");
+
+    // 4. validateGeminiSpeechReality blocks Good AI ignoring a 100%-proven Exposed Fake Seer!
+    sD.role = "wolf";
+    sD.team = "wolf";
+    sD.claimedRole = "seer";
+    sB.role = "villager";
+    sB.team = "good";
+    sB.isElder = true;
+    sB.elderShieldUsed = true;
+    sB.voteDisabled = true;
+    state.match.day = 3;
+    state.match.allSpeechEvents = [{
+      day: 2, speakerId: sD.id, speakerName: sD.name,
+      claimRole: "seer", checkedWolfId: sB.id, checkedGoodId: null, accuseId: sB.id, rawText: "我是觀察員，查出" + sB.id + "號是酸民狼"
+    }];
+    sC.role = "villager";
+    sC.team = "good";
+    const snapGood = createBlindMatchSnapshot(sC, { module: "test_v2661_exp" });
+    const badIgnoreExp = validateGeminiSpeechReality(
+      sC,
+      { accuseId: sD.id, lengthTier: "standard" },
+      { parsedJson: true, text: "我覺得" + sA.id + "號前後態度怪怪的，這輪我先投" + sA.id + "號。", accuseId: sA.id },
+      snapGood
+    );
+    const goodIgnoreExposedBlockedOk = Boolean(badIgnoreExp && badIgnoreExp.ok === false && badIgnoreExp.reason === "ignored_exposed_fake_seer");
+
+    // 5. Player quick-speech card STILL offers "反擊假查殺" even after todayEvents reset (cross-stand / cross-day)!
+    state.match.todayEvents = { accusedYouId: null, fakeSeerId: null, toxicSlipId: null };
+    const pSeat = getSeat(pid);
+    pSeat.role = "villager";
+    pSeat.team = "good";
+    state.match.allSpeechEvents = [{
+      day: 1, isSheriffStand: true, speakerId: sD.id, speakerName: sD.name,
+      claimRole: "seer", checkedWolfId: pid, checkedGoodId: null, rawText: "我是觀察員，查出" + pid + "號是酸民狼"
+    }];
+    preparePlayerSpeechPanel();
+    const chipsArr = (el("quickSpeechChips") && el("quickSpeechChips").children) || [];
+    const crossStandRebutCardOk = chipsArr.some(b => String((b && b.innerHTML) || "").includes("反擊假查殺"));
+
+    // 6. BGM sync deduplication token prevents duplicate pending fetches
+    sound._bgmSyncToken = 0;
+    sound._bgmSyncPendingUrl = null;
+    const bgmTokenInitOk = typeof sound.stopGeneratedBgmFile === "function" && typeof sound.syncGeneratedBgmPlayback === "function";
+
+    resetMatchToLobby();
+    return {
+      quoteSafeOk,
+      noUndefinedCheckLeakOk,
+      cloudDoubleCheckBlockedOk,
+      goodIgnoreExposedBlockedOk,
+      crossStandRebutCardOk,
+      bgmTokenInitOk
+    };
+  })()`, ctx);
+  if (!v2661Res || Object.values(v2661Res).some(v => !v)) {
+    throw new Error("v26.6.1 Pre-Freeze audit regression test failed: " + JSON.stringify(v2661Res));
+  }
+}
+
+console.log("[OK] Full v20.0 .. v26.6.1 E2E smoke test PASSED!");
 

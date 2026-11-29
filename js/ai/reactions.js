@@ -196,6 +196,8 @@ function tryDefendOrCounterClaim(speaker, ctx) {
         relationType: rid ? "suspect" : null,
         claimSeer: speaker.claimedRole === "seer",
         claimRole: speaker.claimedRole || null,
+        checkedWolfId: null,
+        checkedGoodId: null,
         accuseId: rid,
         vouchId: null,
         wolfPits: pkWolfPits,

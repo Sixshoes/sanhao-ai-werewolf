@@ -2398,8 +2398,22 @@ function preparePlayerSpeechPanel() {
         text: "先把話講明，我一路替好人整理節奏、絕對不在狼坑裡！反觀 " + pushLbl + (pushClue ? ("，" + pushClue) : "") + " 一直避重就輕不敢正面表態，我今天票就掛在 " + pushSeat.id + "號，好人跟我一起把這個破綻位出掉！"
       });
     }
-  } else if (evToday.seerFramedYouId && getSeat(evToday.seerFramedYouId) && getSeat(evToday.seerFramedYouId).alive) {
-    const framer = getSeat(evToday.seerFramedYouId);
+  } else if ((function () {
+    const directId = evToday.seerFramedYouId;
+    if (directId && getSeat(directId) && getSeat(directId).alive) return directId;
+    const histHit = (state.match && Array.isArray(state.match.allSpeechEvents))
+      ? state.match.allSpeechEvents.slice().reverse().find(function (ev) {
+          return ev && !ev.isLastWord && ev.checkedWolfId === pid && ev.speakerId !== pid && getSeat(ev.speakerId) && getSeat(ev.speakerId).alive;
+        })
+      : null;
+    return histHit ? histHit.speakerId : null;
+  })()) {
+    const resolvedFramerId = (evToday.seerFramedYouId && getSeat(evToday.seerFramedYouId) && getSeat(evToday.seerFramedYouId).alive)
+      ? evToday.seerFramedYouId
+      : state.match.allSpeechEvents.slice().reverse().find(function (ev) {
+          return ev && !ev.isLastWord && ev.checkedWolfId === pid && ev.speakerId !== pid && getSeat(ev.speakerId) && getSeat(ev.speakerId).alive;
+        }).speakerId;
+    const framer = getSeat(resolvedFramerId);
     const frRoleDef = typeof getSeatRoleDef === "function" ? getSeatRoleDef(player) : ROLE_DEFS[player.role];
     const isGodPlayer = player.team === "good" && (player.role !== "villager" || player.isElder);
     cards.push({
@@ -2741,18 +2755,32 @@ function submitPlayerSpeech() {
     wolfPits: plWolfPits,
     goodPits: plGoodPits,
     standWithSeerId: standSeerId,
-    checkedWolfId: isWolfCheckClaim ? accuseId : null,
-    checkedGoodId: (claimedSeerNow && vouchId) ? vouchId : null,
+    checkedWolfId: null,
+    checkedGoodId: null,
     hasToxicSlip: res.isToxic,
     verbatimAnchor: primaryAnchor || "",
     verbatimAnchorsByTarget: verbatimAnchorsByTarget,
     rawText: text
   };
-  if (plEvObj.claimRole === "seer" && !plEvObj.checkedWolfId && !plEvObj.checkedGoodId && typeof parsePublicSeerCheckFromSpeechText === "function") {
-    const parsedPlChk = parsePublicSeerCheckFromSpeechText(plEvObj.rawText, pid);
-    if (parsedPlChk && parsedPlChk.targetId) {
-      if (parsedPlChk.isWolf) plEvObj.checkedWolfId = parsedPlChk.targetId;
-      else plEvObj.checkedGoodId = parsedPlChk.targetId;
+  if (plEvObj.claimRole === "seer") {
+    const explicitPlChk = typeof parsePublicSeerCheckFromSpeechText === "function"
+      ? parsePublicSeerCheckFromSpeechText(plEvObj.rawText, pid)
+      : null;
+    const priorStandPlChk = Array.isArray(state.match.allSpeechEvents)
+      ? state.match.allSpeechEvents.find(function (ev) {
+          return ev && !ev.isLastWord && ev.speakerId === pid && ev.day === state.match.day && (ev.checkedWolfId || ev.checkedGoodId);
+        })
+      : null;
+    if (explicitPlChk && explicitPlChk.targetId) {
+      if (explicitPlChk.isWolf) plEvObj.checkedWolfId = explicitPlChk.targetId;
+      else plEvObj.checkedGoodId = explicitPlChk.targetId;
+    } else if (priorStandPlChk) {
+      plEvObj.checkedWolfId = priorStandPlChk.checkedWolfId || null;
+      plEvObj.checkedGoodId = priorStandPlChk.checkedGoodId || null;
+    } else if (isWolfCheckClaim && accuseId) {
+      plEvObj.checkedWolfId = accuseId;
+    } else if (vouchId) {
+      plEvObj.checkedGoodId = vouchId;
     }
   }
   state.match.daySpeechEvents.push(plEvObj);

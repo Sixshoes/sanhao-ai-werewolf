@@ -1295,8 +1295,8 @@ async function executeAiTurnSpeech(speaker) {
     wolfPits: Array.isArray(generated.wolfPits) ? generated.wolfPits.slice() : (generated.accuseId ? [generated.accuseId] : []),
     goodPits: Array.isArray(generated.goodPits) ? generated.goodPits.slice() : (generated.vouchId ? [generated.vouchId] : []),
     standWithSeerId: generated.standWithSeerId || null,
-    checkedWolfId: generated.checkedWolfId !== undefined ? generated.checkedWolfId : ((generated.claimSeer && generated.accuseId) ? generated.accuseId : null),
-    checkedGoodId: generated.checkedGoodId !== undefined ? generated.checkedGoodId : ((generated.claimSeer && generated.vouchId) ? generated.vouchId : null),
+    checkedWolfId: generated.checkedWolfId !== undefined ? (generated.checkedWolfId || null) : ((generated.claimSeer && !generated.checkedGoodId && generated.accuseId) ? generated.accuseId : null),
+    checkedGoodId: generated.checkedGoodId !== undefined ? (generated.checkedGoodId || null) : ((generated.claimSeer && !generated.checkedWolfId && generated.vouchId) ? generated.vouchId : null),
     hasToxicSlip: Boolean(generated.hasToxicSlip),
     rawText: generated.text
   };

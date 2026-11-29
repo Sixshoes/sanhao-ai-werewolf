@@ -757,7 +757,14 @@ const voice = {
     }
     const isPkNow = Boolean(typeof state !== "undefined" && state.match && Array.isArray(state.match.pkCandidates) && speaker && state.match.pkCandidates.indexOf(speaker.id) !== -1);
     const isSheriffPkNow = Boolean(typeof state !== "undefined" && state.match && state.match.sheriffElectionCtx && state.match.sheriffElectionCtx.isPkRound && speaker && Array.isArray(state.match.sheriffElectionCtx.candidateIds) && state.match.sheriffElectionCtx.candidateIds.indexOf(speaker.id) !== -1);
-    const isCheckedWolfToday = Boolean(typeof state !== "undefined" && state.match && Array.isArray(state.match.daySpeechEvents) && speaker && state.match.daySpeechEvents.some(function (ev) { return ev && ev.checkedWolfId === speaker.id && ev.speakerId !== speaker.id; }));
+    const isCheckedWolfToday = Boolean(typeof state !== "undefined" && state.match && speaker && (
+      (Array.isArray(state.match.daySpeechEvents) && state.match.daySpeechEvents.some(function (ev) { return ev && ev.checkedWolfId === speaker.id && ev.speakerId !== speaker.id; })) ||
+      (Array.isArray(state.match.allSpeechEvents) && state.match.allSpeechEvents.some(function (ev) {
+        if (!ev || ev.isLastWord || ev.checkedWolfId !== speaker.id || ev.speakerId === speaker.id) return false;
+        const accS = typeof getSeat === "function" ? getSeat(ev.speakerId) : null;
+        return !accS || accS.alive;
+      }))
+    ));
     const isInterjectNow = Boolean(typeof state !== "undefined" && state.lastInterjectAt && (performance.now() - state.lastInterjectAt) < 4200);
     if (m === "panic" || m === "rebut" || isPkNow || isSheriffPkNow || isCheckedWolfToday || isInterjectNow || (opts && opts.underFire)) {
       return { key: "under_fire", rateMul: 1.10, commaPauseMs: 45, periodPauseMs: 75, hesitateBeforeAccuseMs: 0, tailFadeSec: 0, tailVolMul: 1.0 };
