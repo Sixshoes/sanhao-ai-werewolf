@@ -284,10 +284,12 @@ function maybeScheduleAutoAdvanceAfterSpeech() {
   const speedMul = (typeof voice !== "undefined" && typeof voice.getSpeedMultiplier === "function")
     ? Math.max(1.0, voice.getSpeedMultiplier())
     : 1.0;
-  const basePauseMs = voice.canSpeak() ? (state.typewriter.narrativeHoldMs ?? 720) : (state.typewriter.holdMs ?? 2400);
+  const basePauseMs = voice.canSpeak()
+    ? Math.round((state.typewriter.narrativeHoldMs ?? 720) * 0.65)
+    : (state.typewriter.holdMs ?? 2400);
   const pauseMs = ff
-    ? 260
-    : Math.max(voice.canSpeak() ? 260 : 850, Math.round(basePauseMs / speedMul));
+    ? 220
+    : Math.max(voice.canSpeak() ? 180 : 850, Math.round(basePauseMs / speedMul));
   if (!ff && state.typewriter.isBombshellHold && typeof sound !== "undefined" && typeof sound.playSeatFoley === "function") {
     sound.playSeatFoley("cup_set", state.typewriter.speakerId || 0);
   }
@@ -930,6 +932,7 @@ function refreshQuickFreeInputHint() {
   const qIn = el("quickFreeInput");
   const rwBtn = el("btnQuickInlineRewrite");
   refreshSpeechCharCounter();
+  if (typeof schedulePlayerDraftVoicePrewarm === "function") schedulePlayerDraftVoicePrewarm(false);
   if (!qIn || !rwBtn) return;
   const val = qIn.value.trim();
   const tray = el("rephraseChoicesTray");

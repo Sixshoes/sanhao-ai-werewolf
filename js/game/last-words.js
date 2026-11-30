@@ -310,7 +310,14 @@ function prefetchAiLastWords(seatIds, mode) {
     if (!seat) return;
     const pfKey = ep + ":" + normMode + ":" + seat.id;
     if (m._prefetchedLastWords[pfKey]) return;
+    const normLwPrefetchText = function (raw) {
+      let s = String(raw || "").trim();
+      if (s && typeof fixGenderHonorificMismatch === "function") s = fixGenderHonorificMismatch(s);
+      if (s && typeof stripDialogueParentheses === "function") s = stripDialogueParentheses(s);
+      return s;
+    };
     const lwObj = buildAiLastWords(seat, normMode);
+    lwObj.text = normLwPrefetchText(lwObj.text);
     const entry = {
       epoch: ep,
       key: pfKey,
@@ -329,7 +336,7 @@ function prefetchAiLastWords(seatIds, mode) {
     entry.promise = tryGenerateGeminiLastWords(seat, normMode, lwObj)
       .then(function (liveText) {
         if (typeof orchestrator !== "undefined" && !orchestrator.isEpochValid(ep)) return null;
-        const resolved = liveText || lwObj.text;
+        const resolved = normLwPrefetchText(liveText || lwObj.text);
         entry.resolvedText = resolved;
         if (wantNetTts && typeof voice !== "undefined" && typeof voice.prefetchBestTts === "function") {
           voice.prefetchBestTts(seat.name, resolved, "last_words");

@@ -301,12 +301,12 @@ function startDayDiscussion(dawnVoiceLine, opts) {
         clearTimeout(state.stepTimer);
         state.stepTimer = null;
       }
-      state.stepTimer = setTimeout(advanceSpeechQueue, 320);
+      state.stepTimer = setTimeout(advanceSpeechQueue, 80);
     };
     voice.speakHost(dawnVoiceLine, goFirstSpeaker, "host_dawn");
     state.stepTimer = setTimeout(goFirstSpeaker, 22000);
   } else {
-    state.stepTimer = setTimeout(advanceSpeechQueue, ff ? 180 : 750);
+    state.stepTimer = setTimeout(advanceSpeechQueue, ff ? 70 : 220);
   }
 }
 
@@ -376,7 +376,7 @@ function advanceSpeechQueue() {
     (typeof isPrefetchedOrInFlightAiSpeech === "function" && isPrefetchedOrInFlightAiSpeech(speaker.id)) ||
     (typeof isPrefetchedAiSpeechReady === "function" && isPrefetchedAiSpeechReady(speaker.id))
   );
-  const delayMs = ff ? 85 : (hasReadyPrefetch ? 35 : (state.autoPlay ? 220 : 120));
+  const delayMs = ff ? 55 : (hasReadyPrefetch ? 10 : (state.autoPlay ? 65 : 30));
   state.stepTimer = setTimeout(function () {
     executeAiTurnSpeech(speaker);
   }, delayMs);
@@ -688,6 +688,9 @@ function _finalizePrefetchedSpeechText(meta) {
   let txt = String(meta.text || "").trim();
   if (txt && typeof applyDifficultyTerminology === "function") {
     txt = applyDifficultyTerminology(txt, null, null);
+  }
+  if (txt && typeof fixGenderHonorificMismatch === "function") {
+    txt = fixGenderHonorificMismatch(txt);
   }
   if (txt && typeof stripDialogueParentheses === "function") {
     txt = stripDialogueParentheses(txt);

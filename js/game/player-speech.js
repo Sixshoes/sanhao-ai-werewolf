@@ -2715,6 +2715,40 @@ function refreshLiveNlpUI() {
   }
 }
 
+function schedulePlayerDraftVoicePrewarm(immediate) {
+  if (typeof state === "undefined" || !state.match || !state.match.started) return;
+  if (state.match.phase !== "DAY_PLAYER_TURN") return;
+  if (typeof isSpectatorFastForward === "function" && isSpectatorFastForward()) return;
+  if (typeof voice === "undefined" || typeof voice.canSpeak !== "function" || !voice.canSpeak() || typeof voice.prefetchBestTts !== "function") return;
+  if (state._playerDraftTtsTimer) {
+    clearTimeout(state._playerDraftTtsTimer);
+    state._playerDraftTtsTimer = null;
+  }
+  const firePrewarm = function () {
+    state._playerDraftTtsTimer = null;
+    if (!state.match || state.match.phase !== "DAY_PLAYER_TURN") return;
+    const pIn = el("playerSpeechInput");
+    const qIn = el("quickFreeInput");
+    let raw = (pIn && String(pIn.value || "").trim()) || (qIn && String(qIn.value || "").trim()) || "";
+    if (!raw || raw.length < 6 || raw.length > 160) return;
+    if (typeof normalizeSeatRefsInText === "function") raw = normalizeSeatRefsInText(raw);
+    if (typeof applyDifficultyTerminology === "function") raw = applyDifficultyTerminology(raw);
+    if (typeof stripDialogueParentheses === "function") raw = stripDialogueParentheses(raw);
+    const cap = typeof getActiveSpeechCharLimit === "function" ? getActiveSpeechCharLimit() : 0;
+    if (cap > 0 && raw.length > cap) {
+      raw = typeof clampSpeechToCharLimit === "function" ? clampSpeechToCharLimit(raw, cap) : raw.slice(0, cap);
+    }
+    if (!raw || state._lastPlayerPrewarmTtsText === raw) return;
+    state._lastPlayerPrewarmTtsText = raw;
+    voice.prefetchBestTts("你", raw, "normal");
+  };
+  if (immediate) {
+    firePrewarm();
+  } else {
+    state._playerDraftTtsTimer = setTimeout(firePrewarm, 320);
+  }
+}
+
 function submitPlayerSpeech() {
   sound.unlock();
   if (!state.match || !state.match.started) return false;

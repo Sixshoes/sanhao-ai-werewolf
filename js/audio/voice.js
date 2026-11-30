@@ -610,17 +610,19 @@ const voice = {
       const total = ch0 ? ch0.length : 0;
       const sr = audioBuf.sampleRate || 24000;
       if (!total || total < sr * 0.16) return this.normalizeAudioBufferLoudness(audioBuf);
-      const thresh = 0.0038;
+      const headThresh = 0.0068;
+      const tailThresh = 0.0038;
       let start = 0;
-      while (start < total && Math.abs(ch0[start]) < thresh) start++;
+      while (start < total && Math.abs(ch0[start]) < headThresh) start++;
       let end = total - 1;
-      while (end > start && Math.abs(ch0[end]) < thresh) end--;
+      while (end > start && Math.abs(ch0[end]) < tailThresh) end--;
       if (start >= end) return this.normalizeAudioBufferLoudness(audioBuf);
 
-      // Keep a natural 11ms acoustic margin & apply a 5ms cosine micro-fade so splices never click or pop
-      const pad = Math.floor(sr * 0.011);
-      const cutStart = Math.max(0, start - pad);
-      const cutEnd = Math.min(total, end + pad + 1);
+      // Tight 4ms leading margin + 11ms tail margin + 5ms cosine micro-fade so opening syllables speak immediately with zero click/pop
+      const padHead = Math.floor(sr * 0.004);
+      const padTail = Math.floor(sr * 0.011);
+      const cutStart = Math.max(0, start - padHead);
+      const cutEnd = Math.min(total, end + padTail + 1);
       const newLen = cutEnd - cutStart;
       const applyBoundaryMicroFades = function (buf, len, rate) {
         const chTotal = buf.numberOfChannels || 1;
@@ -1321,7 +1323,7 @@ const voice = {
       pKey !== "主持" &&
       !(typeof isSpectatorFastForward === "function" && isSpectatorFastForward())
     );
-    const prepDelayMs = needPrepBeat ? 220 : 0;
+    const prepDelayMs = needPrepBeat ? 16 : 0;
 
     if (opts && typeof opts.onAudioReady === "function" && startOffset === 0) {
       try { opts.onAudioReady((opts.totalDurationHintMs || estPlayMs) + prepDelayMs); } catch (e) {}
@@ -1418,7 +1420,7 @@ const voice = {
       const isMobileClientNow = typeof self._isMobileTtsClient === "function" && self._isMobileTtsClient();
       const wantPitchPreserveEl = Boolean(
         !isMobileClientNow &&
-        Math.abs(pbRate - 1.0) > 0.08 &&
+        Math.abs(pbRate - 1.0) > 0.16 &&
         typeof Audio === "function" &&
         typeof sound.ctx.createMediaElementSource === "function" &&
         audioBuf && typeof audioBuf.getChannelData === "function"
@@ -1704,6 +1706,67 @@ const voice = {
     // Single-pass seamless neural synthesis: preserves natural cross-clause co-articulation with zero pitch/speed seam jumps!
     const ck = effKey + "|" + this.accentMode + "|base|" + (mood || "normal") + "||" + cleanText;
     let audioBuf = this.localNeuralCache[ck] || null;
+    if (!audioBuf && !this.localNeuralPending[ck] && cleanText.length >= 32) {
+      const fastLocalPair = this._splitFirstSentenceForFastStart(cleanText, 32);
+      if (fastLocalPair && fastLocalPair.length === 2) {
+        const selfLocal = this;
+        const moodLoc = mood || "normal";
+        const headTxt = fastLocalPair[0];
+        const tailTxt = fastLocalPair[1];
+        const headCk = effKey + "|" + this.accentMode + "|base|" + moodLoc + "||" + headTxt;
+        const tailCk = effKey + "|" + this.accentMode + "|base|" + moodLoc + "||" + tailTxt;
+        const headP = this.localNeuralCache[headCk]
+          ? Promise.resolve(this.localNeuralCache[headCk])
+          : this._fetchLocalNeuralAudio(headCk, effKey, headTxt, moodLoc, null, "");
+        const tailP = this.localNeuralCache[tailCk]
+          ? Promise.resolve(this.localNeuralCache[tailCk])
+          : this._fetchLocalNeuralAudio(tailCk, effKey, tailTxt, moodLoc, null, "");
+        const headBuf = await headP;
+        if (headBuf && seq === this.utteranceSeq) {
+          const onHeadDone = async function () {
+            if (seq !== selfLocal.utteranceSeq) return;
+            const tailBuf = await tailP;
+            if (!tailBuf || seq !== selfLocal.utteranceSeq) {
+              selfLocal.utteranceSeq += 1;
+              selfLocal.setVisualSpeaking(false);
+              selfLocal.syncPauseButtonUi();
+              if (typeof onDone === "function") onDone();
+              return;
+            }
+            const bridgeLocalMs = /[。！？；]$/.test(headTxt.trim()) ? 28 : 12;
+            await new Promise(function (resolve) { setTimeout(resolve, bridgeLocalMs); });
+            if (seq !== selfLocal.utteranceSeq) return;
+            selfLocal.playBufferedStudioAudio(seq, tailBuf, onDone, {
+              skipRateAdjust: true,
+              skipPreBreath: true,
+              skipPrepBeat: true,
+              skipTypewriterSync: true,
+              skipAudioStartCallback: true,
+              personaKey: effKey,
+              mood: moodLoc,
+              seatId: opts && opts.seatId,
+              sitCfg: opts && opts.sitCfg,
+              charRangeStart: headTxt.length,
+              charRangeEnd: cleanText.length,
+              totalDurationHintMs: Math.round(tailBuf.duration * 1000)
+            });
+          };
+          return this.playBufferedStudioAudio(seq, headBuf, onHeadDone, {
+            keepSeqOpen: true,
+            skipRateAdjust: true,
+            personaKey: effKey,
+            mood: moodLoc,
+            seatId: opts && opts.seatId,
+            sitCfg: opts && opts.sitCfg,
+            onAudioReady: opts && opts.onAudioReady,
+            onAudioStart: opts && opts.onAudioStart,
+            charRangeStart: 0,
+            charRangeEnd: headTxt.length,
+            totalDurationHintMs: Math.round(headBuf.duration * 1000)
+          });
+        }
+      }
+    }
     if (!audioBuf) {
       const controller = typeof AbortController === "function" ? new AbortController() : null;
       let timer = null;
@@ -2381,7 +2444,7 @@ const voice = {
     const fullKey = fullPayload.cacheKey;
     const hasWarmFull = Boolean(this._getCachedCloudAudio(fullKey) || this._getInflightCloudAudio(fullKey));
     let chunks = [canonicalText];
-    if (!hasWarmFull && canonicalText.length > 94) {
+    if (!hasWarmFull && canonicalText.length >= 32) {
       const chunks130 = canonicalText.length > 130 ? this._splitTextForCloudTts(canonicalText, 130) : null;
       const chunk0Key = (chunks130 && chunks130.length > 1)
         ? this._buildGeminiTtsPayload(profile, effKey, chunks130[0], moodNow).cacheKey
@@ -2391,11 +2454,11 @@ const voice = {
         // 100% cache-key alignment with prefetchCloudGeminiTts(130) on >130-char prefetched lines!
         chunks = chunks130;
       } else {
-        const fastPair = this._splitFirstSentenceForFastStart(canonicalText, 95);
+        const fastPair = this._splitFirstSentenceForFastStart(canonicalText, 32);
         if (fastPair && fastPair.length === 2) {
           const tailParts = this._splitTextForCloudTts(fastPair[1], 130);
           chunks = [fastPair[0]].concat(tailParts.length ? tailParts : [fastPair[1]]);
-        } else {
+        } else if (canonicalText.length > 130) {
           chunks = this._splitTextForCloudTts(canonicalText, 130);
         }
       }
@@ -2507,7 +2570,7 @@ const voice = {
               return;
             }
             const prevTxt = chunks[idx].trim();
-            const bridgeMs = /[。！？；]$/.test(prevTxt) ? 75 : 38;
+            const bridgeMs = /[。！？；]$/.test(prevTxt) ? 30 : 12;
             await new Promise(function (resolve) { setTimeout(resolve, bridgeMs); });
             if (seq !== self.utteranceSeq) return;
             if (self.paused) {
@@ -3024,7 +3087,7 @@ const voice = {
       const needPrepBrowser = Boolean(seatIdNow > 0 && pKey !== "主持" && !(typeof isSpectatorFastForward === "function" && isSpectatorFastForward()));
       if (needPrepBrowser) {
         if (typeof state !== "undefined") {
-          state.speechPrepUntil = performance.now() + 220;
+          state.speechPrepUntil = performance.now() + 16;
           state.speechPrepSeatId = seatIdNow;
         }
         if (this.humanBreath && typeof sound.playPreSpeechBreath === "function") {
@@ -3034,7 +3097,7 @@ const voice = {
           sound.playSeatFoley(sitCfg.key === "under_fire" ? "cloth_rustle" : "cup_lift", seatIdNow);
         }
       }
-      const leadDelay = needPrepBrowser ? 220 : (wasBusy ? 55 : (this.mode === "hybrid" ? 90 : 0));
+      const leadDelay = needPrepBrowser ? 16 : (wasBusy ? 22 : (this.mode === "hybrid" ? 12 : 0));
       if (leadDelay > 0) {
         this._resumePendingClause = speakNextClause;
         this.clauseTimer = setTimeout(speakNextClause, leadDelay);
