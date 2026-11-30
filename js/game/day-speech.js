@@ -1358,6 +1358,8 @@ async function executeAiTurnSpeech(speaker) {
   state.match.allSpeechEvents.push(aiEvObj);
   if (aiEvObj.checkedWolfId && typeof triggerInstantWolfCheckReaction === "function") {
     triggerInstantWolfCheckReaction(speaker, aiEvObj.checkedWolfId, "day");
+  } else if (aiEvObj.checkedGoodId && typeof triggerInstantGoldWaterReaction === "function") {
+    triggerInstantGoldWaterReaction(speaker, aiEvObj.checkedGoodId, "day");
   }
 
   const contra = typeof detectSpeechContradictions === "function" ? detectSpeechContradictions(speaker, aiEvObj) : null;

@@ -2416,19 +2416,98 @@ function preparePlayerSpeechPanel() {
     const framer = getSeat(resolvedFramerId);
     const frRoleDef = typeof getSeatRoleDef === "function" ? getSeatRoleDef(player) : ROLE_DEFS[player.role];
     const isGodPlayer = player.team === "good" && (player.role !== "villager" || player.isElder);
-    cards.push({
-      tgKind: "deeds",
-      tgTag: "反擊假查殺",
-      exclusiveGroup: "opening_stance",
-      label: "強勢反擊 " + fmtSeatNum(framer.id) + "號" + framer.name + " 捏造假查殺",
-      draftPatch: {
-        claimRole: isGodPlayer ? (player.isElder ? "elder" : player.role) : null,
-        wolfIds: [framer.id]
-      },
-      text: isGodPlayer
-        ? ("慢著！" + fmtSeatNum(framer.id) + "號" + framer.name + " 竟然冒充明心觀察員發我查殺？！我直接亮出【" + (frRoleDef ? frRoleDef.name : "好人神職") + "】底牌自證清白，他敢憑空捏造查殺直接坐實 " + framer.id + "號 百分之百是悍跳酸民狼，這輪全場集中把 " + framer.id + "號 投出去！")
-        : ("慢著！" + fmtSeatNum(framer.id) + "號" + framer.name + " 竟然冒充明心觀察員亂發我查殺？！我自己最清楚我是純粹的好人夥伴，他連查驗都能睜眼說瞎話，直接證明 " + framer.id + "號 就是悍跳酸民狼，請好人跟我一起反投 " + framer.id + "號！")
-    });
+    const plBetrayal = (evToday.seerBetrayedYouId === framer.id)
+      ? { trusted: true, detail: evToday.seerBetrayedYouDetail || "先前還選擇站邊相信他" }
+      : (typeof didSeatPreviouslyTrustSeer === "function"
+        ? didSeatPreviouslyTrustSeer(pid, framer.id, null, { allowPlayerPrivateUi: true })
+        : { trusted: false });
+    const rivalAliveSeerPl = aliveOthers.find(function (s) {
+      return s && s.id !== framer.id && s.claimedRole === "seer";
+    }) || null;
+    if (plBetrayal && plBetrayal.trusted) {
+      const rivalClausePl = (rivalAliveSeerPl && player.role !== "seer")
+        ? ("我當場清醒反水，回頭改認 " + fmtSeatNum(rivalAliveSeerPl.id) + "號" + rivalAliveSeerPl.name + " 才是真明心觀察員，")
+        : "";
+      cards.push({
+        tgKind: "deeds",
+        tgTag: "痛心反水重錘",
+        exclusiveGroup: "opening_stance",
+        label: "遭信錯的 " + fmtSeatNum(framer.id) + "號" + framer.name + " 背刺查殺・當場反水重錘",
+        draftPatch: {
+          claimRole: isGodPlayer ? (player.isElder ? "elder" : player.role) : null,
+          standSeerId: (rivalAliveSeerPl && player.role !== "seer") ? rivalAliveSeerPl.id : null,
+          goodIds: (rivalAliveSeerPl && player.role !== "seer") ? [rivalAliveSeerPl.id] : [],
+          wolfIds: [framer.id]
+        },
+        text: isGodPlayer
+          ? ("我必須向全場好人痛心認錯！我" + (plBetrayal.detail || "前面還真心站邊信他") + "，結果 " + fmtSeatNum(framer.id) + "號" + framer.name + " 今天竟然恩將仇報反手發我查殺？！我直接拍出【" + (frRoleDef ? frRoleDef.name : "好人神職") + "】底牌自證清白，這百分百鐵證 " + framer.id + "號 是演戲騙票的悍跳假觀察員！" + rivalClausePl + "請全場好人跟我一起把背刺假預 " + framer.id + "號 投出去！")
+          : ("我必須向全場好人痛心認錯！我" + (plBetrayal.detail || "前面還真心站邊信他") + "，結果 " + fmtSeatNum(framer.id) + "號" + framer.name + " 今天竟然反手發我查殺？！我自己最清楚我是鐵好人，這百分百坐實 " + framer.id + "號 就是騙票背刺的悍跳假觀察員！" + rivalClausePl + "這輪我堅決反水把票鎖死在 " + framer.id + "號 身上！")
+      });
+    } else {
+      cards.push({
+        tgKind: "deeds",
+        tgTag: "反擊假查殺",
+        exclusiveGroup: "opening_stance",
+        label: "強勢反擊 " + fmtSeatNum(framer.id) + "號" + framer.name + " 捏造假查殺",
+        draftPatch: {
+          claimRole: isGodPlayer ? (player.isElder ? "elder" : player.role) : null,
+          standSeerId: (rivalAliveSeerPl && player.role !== "seer") ? rivalAliveSeerPl.id : null,
+          wolfIds: [framer.id]
+        },
+        text: isGodPlayer
+          ? ("慢著！" + fmtSeatNum(framer.id) + "號" + framer.name + " 竟然冒充明心觀察員發我查殺？！我直接亮出【" + (frRoleDef ? frRoleDef.name : "好人神職") + "】底牌自證清白，他敢憑空捏造查殺直接坐實 " + framer.id + "號 百分之百是悍跳酸民狼，這輪全場集中把 " + framer.id + "號 投出去！")
+          : ("慢著！" + fmtSeatNum(framer.id) + "號" + framer.name + " 竟然冒充明心觀察員亂發我查殺？！我自己最清楚我是純粹的好人夥伴，他連查驗都能睜眼說瞎話，直接證明 " + framer.id + "號 就是悍跳酸民狼，請好人跟我一起反投 " + framer.id + "號！")
+      });
+    }
+    } else if (player.role !== "seer" && (function () {
+      if (evToday.seerGoldYouId && getSeat(evToday.seerGoldYouId) && getSeat(evToday.seerGoldYouId).alive) return evToday.seerGoldYouId;
+      const gHit = (state.match && Array.isArray(state.match.allSpeechEvents))
+        ? state.match.allSpeechEvents.slice().reverse().find(function (ev) {
+            return ev && !ev.isLastWord && ev.day === state.match.day && ev.checkedGoodId === pid && ev.speakerId !== pid && getSeat(ev.speakerId) && getSeat(ev.speakerId).alive;
+          })
+        : null;
+      return gHit ? gHit.speakerId : null;
+    })()) {
+      const goldGiverId = (evToday.seerGoldYouId && getSeat(evToday.seerGoldYouId) && getSeat(evToday.seerGoldYouId).alive)
+        ? evToday.seerGoldYouId
+        : state.match.allSpeechEvents.slice().reverse().find(function (ev) {
+            return ev && !ev.isLastWord && ev.day === state.match.day && ev.checkedGoodId === pid && ev.speakerId !== pid && getSeat(ev.speakerId) && getSeat(ev.speakerId).alive;
+          }).speakerId;
+      const gGiver = getSeat(goldGiverId);
+      const rivalSeerForGold = aliveOthers.find(function (s) { return s && s.id !== goldGiverId && s.claimedRole === "seer"; }) || null;
+      const wpGoldIds = rivalSeerForGold
+        ? [rivalSeerForGold.id]
+        : ((slotView && slotView.wolfPits && slotView.wolfPits.length > 0)
+          ? slotView.wolfPits.filter(function (s) { return s.id !== goldGiverId; }).slice(0, 2).map(function (s) { return s.id; })
+          : [sampleTarget.id]);
+      const wpGoldLbl = wpGoldIds.map(function (id) {
+        const sObj = getSeat(id);
+        return fmtSeatNum(id) + "號" + (sObj ? sObj.name : "");
+      }).join("、");
+      cards.push({
+        tgKind: "words",
+        tgTag: "接金水站邊",
+        exclusiveGroup: "opening_stance",
+        label: "接下 " + fmtSeatNum(gGiver.id) + "號" + gGiver.name + " 金水認證・站邊排坑",
+        draftPatch: {
+          standSeerId: gGiver.id,
+          goodIds: [gGiver.id],
+          wolfIds: wpGoldIds
+        },
+        text: "收到 " + fmtSeatNum(gGiver.id) + "號" + gGiver.name + " 發給我的金水認證！我自己底牌確實是清白好人，對照目前場上邏輯我正式接水站邊真觀察員 " + gGiver.id + "號，這輪建議好人集中檢視 " + wpGoldLbl + "！"
+      });
+      cards.push({
+        tgKind: "deeds",
+        tgTag: "拒吃假金水",
+        exclusiveGroup: "opening_stance",
+        label: "清醒退回拉票金水・反水質疑 " + fmtSeatNum(gGiver.id) + "號",
+        draftPatch: {
+          standSeerId: rivalSeerForGold ? rivalSeerForGold.id : null,
+          goodIds: rivalSeerForGold ? [rivalSeerForGold.id] : [],
+          wolfIds: [gGiver.id]
+        },
+        text: "雖然 " + fmtSeatNum(gGiver.id) + "號" + gGiver.name + " 發給我一張金水想拉攏我的票，但我是看邏輯不吃人情的清醒好人！" + (rivalSeerForGold ? ("對比雙邊視角我認為 " + fmtSeatNum(rivalSeerForGold.id) + "號 才是真觀察員，") : "他的發言與票型破綻太多，") + "這張拉票假金水我當場退回，這輪反水先投 " + gGiver.id + "號！"
+      });
     } else if (evToday.fakeSeerId && getSeat(evToday.fakeSeerId) && getSeat(evToday.fakeSeerId).alive) {
     const fs = getSeat(evToday.fakeSeerId);
     cards.push({
@@ -2547,6 +2626,7 @@ function preparePlayerSpeechPanel() {
     btn.addEventListener("click", composeToggleFn);
     chipsBox.appendChild(btn);
   });
+  state._lastPreparedSpeechCards = cards.slice();
 
   refreshLiveNlpUI();
 }
@@ -2787,6 +2867,8 @@ function submitPlayerSpeech() {
   state.match.allSpeechEvents.push(plEvObj);
   if (plEvObj.checkedWolfId && typeof triggerInstantWolfCheckReaction === "function") {
     triggerInstantWolfCheckReaction(player, plEvObj.checkedWolfId, "day");
+  } else if (plEvObj.checkedGoodId && typeof triggerInstantGoldWaterReaction === "function") {
+    triggerInstantGoldWaterReaction(player, plEvObj.checkedGoodId, "day");
   }
   if (plEvObj.claimRole === "seer" && typeof computePublicExposedFakeSeers === "function" && typeof createBlindMatchSnapshot === "function") {
     const pubSnapPl = createBlindMatchSnapshot(null, { module: "player_seer_blowup_check" });

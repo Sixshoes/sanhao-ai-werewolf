@@ -726,21 +726,34 @@ def build_bgm_manifest_payload():
     if not files:
         return {"version": 1, "hasGeneratedBgm": False, "files": [], "tracks": {}}
 
-    def pick(pattern):
+    used = set()
+
+    def pick_unused_first(pattern):
         rx = re.compile(pattern, re.I)
         for rel in files:
-            stem = Path(rel).stem
-            if rx.search(stem):
+            if rel not in used and rx.search(Path(rel).stem):
+                used.add(rel)
+                return rel
+        for rel in files:
+            if rx.search(Path(rel).stem):
                 return rel
         return None
 
-    peace = pick(r"twilight|lobby|peace|tea|calm|qingming|茶|清茗|書院|晨|暮|靜") or pick(r"day|白|日|晝") or files[0]
-    day_t = pick(r"day|discussion|talk|品茗|白|日|晝") or peace
-    sheriff_t = pick(r"sheriff|elect|主茗|推舉") or day_t
-    night_t = pick(r"night|dark|moon|mist|夜|暗|霧|月") or pick(r"tension|suspense|vote|緊|懸|疑") or (files[1] if len(files) > 1 else peace)
-    vote_t = pick(r"vote|judge|trial|tension|投|決|審|緊") or night_t
-    mp_t = pick(r"matchpoint|climax|final_battle|賽點|決戰|高潮") or vote_t
-    fin_t = pick(r"finale|end|win|outro|clear|終|勝|圓滿|歸") or peace
+    exact_twilight = pick_unused_first(r"(?:^|[_\-\s])0?1[_\-\s]|twilight|lobby|暮色|迎賓|大廳|^壹")
+    exact_night = pick_unused_first(r"(?:^|[_\-\s])0?2[_\-\s]|night|深夜|天黑|迷霧|^貳")
+    exact_day = pick_unused_first(r"(?:^|[_\-\s])0?3[_\-\s]|(?:^|[^a-z])day(?:[^a-z]|$)|discussion|晨光|論道|品茗|白天|^參")
+    exact_sheriff = pick_unused_first(r"(?:^|[_\-\s])0?4[_\-\s]|sheriff|elect|上警|爭鋒|競選|主茗|推舉|^肆")
+    exact_vote = pick_unused_first(r"(?:^|[_\-\s])0?5[_\-\s]|vote|trial|judge|公投|對決|表決|^伍")
+    exact_mp = pick_unused_first(r"(?:^|[_\-\s])0?6[_\-\s]|matchpoint|climax|final_battle|聽牌|茶涼|賽點|決戰|高潮|^陸")
+    exact_finale = pick_unused_first(r"(?:^|[_\-\s])0?7[_\-\s]|finale|outro|ending|終局|因果|圓滿|謝幕|^柒")
+
+    peace = exact_twilight or pick_unused_first(r"peace|tea|calm|qingming|清茗|書院|暮|靜") or exact_day or files[0]
+    day_t = exact_day or pick_unused_first(r"talk|白|日|晝|晨") or peace
+    sheriff_t = exact_sheriff or day_t
+    night_t = exact_night or pick_unused_first(r"dark|moon|mist|夜|暗|月") or pick_unused_first(r"tension|suspense|緊|懸|疑") or (files[1] if len(files) > 1 else peace)
+    vote_t = exact_vote or pick_unused_first(r"tension|suspense|投|決|審|緊") or night_t
+    mp_t = exact_mp or vote_t
+    fin_t = exact_finale or pick_unused_first(r"end|win|clear|終|勝|歸") or peace
     payload = {
         "version": 1,
         "hasGeneratedBgm": True,

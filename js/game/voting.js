@@ -321,15 +321,31 @@ function chooseAiVoteTarget(voter, opts) {
         divergenceBySeat: vmVote ? vmVote.divergenceBySeat : null,
         flipIds: ledgerVote ? ledgerVote.flipIds : []
       };
+      const sjVote = (slotViewVote && slotViewVote.seerJudgment) ? slotViewVote.seerJudgment : null;
       const computeWorldAlignmentDelta = function (t) {
         let wd = 0;
         if (chosenWorldVote && chosenWorldVote.fakeSeer && chosenWorldVote.trustedSeer) {
           if (t.id === chosenWorldVote.fakeSeer.id) {
-            wd += diff === "pro" ? 28 : (diff === "easy" ? 8 : 18);
+            wd += diff === "pro" ? 32 : (diff === "easy" ? 10 : 22);
           } else if (t.id === chosenWorldVote.trustedSeer.id) {
-            wd -= diff === "pro" ? 24 : (diff === "easy" ? 6 : 16);
+            wd -= diff === "pro" ? 28 : (diff === "easy" ? 8 : 20);
           } else if (Array.isArray(chosenWorldVote.checkedWolfIds) && chosenWorldVote.checkedWolfIds.indexOf(t.id) !== -1) {
-            wd += diff === "pro" ? 18 : (diff === "easy" ? 5 : 12);
+            wd += diff === "pro" ? 24 : (diff === "easy" ? 8 : 16);
+          } else if (Array.isArray(chosenWorldVote.checkedGoodIds) && chosenWorldVote.checkedGoodIds.indexOf(t.id) !== -1 && verifiedWolfIds.indexOf(t.id) === -1) {
+            wd -= diff === "pro" ? 26 : (diff === "easy" ? 10 : 18);
+          }
+        } else if (sjVote && sjVote.hasSeerClaim) {
+          if (sjVote.trustedSeerAlive && sjVote.trustedSeerId === t.id && !exposedFakeMapVote[t.id]) {
+            wd -= sjVote.confidence === "cautious" ? 10 : (diff === "pro" ? 28 : (diff === "easy" ? 10 : 20));
+          }
+          if (Array.isArray(sjVote.fakeSeerIds) && sjVote.fakeSeerIds.indexOf(t.id) !== -1) {
+            wd += diff === "pro" ? 44 : (diff === "easy" ? 16 : 32);
+          }
+          if (Array.isArray(sjVote.trustedWolfIds) && sjVote.trustedWolfIds.indexOf(t.id) !== -1 && verifiedGoodIds.indexOf(t.id) === -1) {
+            wd += diff === "pro" ? 34 : (diff === "easy" ? 12 : 24);
+          }
+          if (Array.isArray(sjVote.trustedGoldIds) && sjVote.trustedGoldIds.indexOf(t.id) !== -1 && verifiedWolfIds.indexOf(t.id) === -1 && !exposedFakeMapVote[t.id]) {
+            wd -= sjVote.confidence === "cautious" ? 12 : (diff === "pro" ? 28 : (diff === "easy" ? 12 : 22));
           }
         } else if (deadNightSeerCount >= 1 && seerClaimants.length === 1 && t.id === seerClaimants[0].id && !(survivingBoostMapVote[t.id] > 0)) {
           wd += diff === "pro" ? 20 : (diff === "easy" ? 6 : 14);
@@ -2648,55 +2664,252 @@ function triggerInstantWolfCheckReaction(accuserSeat, targetId, phaseTag) {
   const targetSeat = typeof getSeat === "function" ? getSeat(targetId) : null;
   if (!targetSeat || !targetSeat.alive) return;
   const pidNow = typeof getPlayerId === "function" ? getPlayerId() : 1;
+  const betrayal = typeof didSeatPreviouslyTrustSeer === "function"
+    ? didSeatPreviouslyTrustSeer(targetId, accuserSeat.id, null, { allowPlayerPrivateUi: targetId === pidNow })
+    : { trusted: false, via: "", detail: "" };
+  const isBetrayal = Boolean(betrayal && betrayal.trusted);
+  const tgtNum = typeof fmtSeatNum === "function" ? fmtSeatNum(targetId) : String(targetId);
 
   if (typeof spawnBeam === "function") {
-    spawnBeam(accuserSeat.id, targetId, "#f43f5e", "clash", 1100);
+    spawnBeam(accuserSeat.id, targetId, "#f43f5e", "clash", isBetrayal ? 1550 : 1100);
   }
   if (typeof spawnFx === "function") {
-    spawnFx(targetId, "遭發查殺!", "#f43f5e", { scale: 1.2, durationMs: 1850 });
+    spawnFx(
+      targetId,
+      isBetrayal ? "信錯假預・遭背刺!" : "遭發查殺!",
+      "#f43f5e",
+      { scale: isBetrayal ? 1.38 : 1.2, durationMs: isBetrayal ? 2500 : 1850 }
+    );
+  }
+  if (isBetrayal) {
+    if (typeof spawnBurst === "function") spawnBurst(targetId, ["#f43f5e", "#fbbf24", "#ffffff"], 26, "slash");
+    if (typeof triggerShake === "function") triggerShake(340);
+    if (typeof stage3d !== "undefined" && stage3d.isActive && stage3d.isActive() && typeof stage3d.triggerCameraPunch === "function") {
+      stage3d.triggerCameraPunch(targetId, { fov: 38, durationMs: 1250 });
+    }
   }
 
   if (targetId === pidNow) {
-    if (!state.match.todayEvents) state.match.todayEvents = { accusedYouId: null, fakeSeerId: null, toxicSlipId: null };
+    if (!state.match.todayEvents) {
+      state.match.todayEvents = { accusedYouId: null, fakeSeerId: null, toxicSlipId: null, seerGoldYouId: null, seerBetrayedYouId: null, seerBetrayedYouDetail: "" };
+    }
     state.match.todayEvents.seerFramedYouId = accuserSeat.id;
     state.match.todayEvents.accusedYouId = accuserSeat.id;
-    state.activeClash = { speakerId: accuserSeat.id, kind: "seer_wolf_on_you", inWolfPit: true, resolved: false };
-    if (typeof triggerShake === "function") triggerShake(260);
+    if (isBetrayal) {
+      state.match.todayEvents.seerBetrayedYouId = accuserSeat.id;
+      state.match.todayEvents.seerBetrayedYouDetail = betrayal.detail || "先前選擇站邊相信他";
+    }
+    state.activeClash = {
+      speakerId: accuserSeat.id,
+      kind: isBetrayal ? "trusted_seer_betrayed_you" : "seer_wolf_on_you",
+      inWolfPit: true,
+      resolved: false
+    };
+    if (!isBetrayal && typeof triggerShake === "function") triggerShake(260);
+    if (typeof renderTargetReactionCard === "function") {
+      renderTargetReactionCard(accuserSeat, null, {
+        seat: targetSeat,
+        kind: "accuse",
+        badge: tgtNum + " 你 · " + (isBetrayal ? "信錯背刺・當場反水" : "遭發查殺"),
+        quote: isBetrayal
+          ? "「我前面還真心信你，你竟反手發我查殺？！鐵假預無疑！」"
+          : "「被發查殺！輪到你時務必正面反擊拆穿！」"
+      });
+    }
     if (typeof triggerCutIn === "function") {
       const accLbl = fmtSeatNum(accuserSeat.id) + "號 " + (accuserSeat.id === pidNow ? "你" : accuserSeat.name);
-      triggerCutIn(
-        "遭發查殺警報！",
-        accLbl + " 跳明心觀察員發你查殺！輪到你時務必正面反擊或亮出底牌拆穿！",
-        "rose",
-        2200
-      );
+      if (isBetrayal) {
+        triggerCutIn(
+          "真心錯付・遭背刺查殺！",
+          accLbl + " 竟反手發一直相信他的你查殺！百分百坐實他是演戲騙票的假觀察員，輪到你立刻反水重錘！",
+          "rose",
+          2900
+        );
+      } else {
+        triggerCutIn(
+          "遭發查殺警報！",
+          accLbl + " 跳明心觀察員發你查殺！輪到你時務必正面反擊或亮出底牌拆穿！",
+          "rose",
+          2200
+        );
+      }
     }
     return;
   }
 
-  // Alive AI target: immediate angry/shocked physical reaction + persona-voiced indignation bubble (100% role-agnostic = Zero Leak!)
-  if (typeof setSeatEmotion === "function") setSeatEmotion(targetId, "angry", 4500);
-  if (typeof nudgeSeat === "function") nudgeSeat(targetId, { scale: 1.15, vy: -5 });
+  // Alive AI target: immediate angry/shocked physical reaction + persona-voiced indignation/betrayal bubble (100% public-history driven = Zero Leak!)
+  if (typeof setSeatEmotion === "function") setSeatEmotion(targetId, "angry", isBetrayal ? 5600 : 4500);
+  if (typeof nudgeSeat === "function") nudgeSeat(targetId, isBetrayal ? { scale: 1.24, vy: -8 } : { scale: 1.15, vy: -5 });
+  if (isBetrayal && typeof voice !== "undefined" && typeof voice.triggerSeatBackchannel === "function") {
+    voice.triggerSeatBackchannel(targetId, "clash", 480);
+  }
+  const personaBetrayalMap = {
+    "阿松": "豈有此理！老松前面還挺你，你竟反咬我查殺？鐵假預！",
+    "阿朗": "荒謬透頂！我剛才還站你邊，你竟敢發我查殺？當場反水電爆你！",
+    "星兒": "太過分了吧！！我本來超信你的耶，發我查殺你百分百是假預啦！",
+    "暖暖": "怎麼這樣！我前面還幫你講話信你，發我查殺我絕對反水投你！",
+    "小澄": "邏輯徹底崩盤！我剛站你邊你卻查殺我？直接反證你是悍跳狼！",
+    "小雲": "筆記全翻案！虧我前面信你，敢發我查殺坐實你是演戲假預！",
+    "阿竹": "真心錯付！小生前番還信你清正，竟反誣我查殺，必反水破賊！",
+    "晨晨": "欸太誇張了吧！我前面鐵站你邊你發我查殺？！我當場反水送你走！",
+    "墨白": "恩將仇報！墨白前番信你之言，今竟誣我查殺，鐵證爾乃冒牌狼！",
+    "晴嵐": "真是看走眼了！晴嵐前番還信你幾分，竟反手誣我查殺，即刻反水！",
+    "柚子": "騙人精！！柚子前面還那麼相信你，發我查殺我馬上反水投爆你！"
+  };
+  const personaRebutMap = {
+    "阿松": "胡扯！敢亂發老松查殺，等輪到我拆穿你！",
+    "阿朗": "等一下！亂發我查殺？等我開口電爆你！",
+    "星兒": "蛤？！你假觀察員亂指我查殺喔！",
+    "暖暖": "欸等等！怎麼亂發我查殺啦，你才是假的吧！",
+    "小澄": "這查殺時間線完全瞎編吧！等我發言反證！",
+    "小雲": "記下來了，敢亂發我查殺等著對帳！",
+    "阿竹": "荒唐！憑空捏造查殺，待小生輪次必破之！",
+    "晨晨": "欸不是吧！假跳亂查殺我？等下正面對決！",
+    "墨白": "荒謬絕倫！竟敢偽造查殺誣我清白！",
+    "晴嵐": "胡言亂語，敢發晴嵐假查殺，待會見真章！",
+    "柚子": "蛤？！你也太敢編了吧，亂發柚子查殺！"
+  };
+  const chosenBubble = targetSeat.voteDisabled
+    ? "我已亮清心長老牌！你查殺我直接聊爆鐵狼！"
+    : (isBetrayal
+      ? (personaBetrayalMap[targetSeat.name] || "虧我前面還站邊信你，竟然反手發我查殺？！我當場反水投爆你！")
+      : (personaRebutMap[targetSeat.name] || "亂發我查殺？！等輪到我一定拆穿你！"));
   if (typeof setSeatBubble === "function") {
-    if (targetSeat.voteDisabled) {
-      setSeatBubble(targetId, "我已亮清心長老牌！你查殺我直接聊爆鐵狼！", "accuse", 4600);
-      return;
+    setSeatBubble(targetId, chosenBubble, "accuse", isBetrayal ? 5400 : 4500);
+  }
+  if (typeof renderTargetReactionCard === "function") {
+    renderTargetReactionCard(accuserSeat, null, {
+      seat: targetSeat,
+      kind: "accuse",
+      badge: tgtNum + " " + targetSeat.name + " · " + (targetSeat.voteDisabled ? "長老鐵牌遭盲查" : (isBetrayal ? "信錯背刺・當場反水" : "遭發查殺")),
+      quote: "「" + chosenBubble + "」"
+    });
+  }
+}
+
+function triggerInstantGoldWaterReaction(seerSeat, targetId, phaseTag) {
+  if (!seerSeat || !targetId || seerSeat.id === targetId) return;
+  if (typeof state === "undefined" || !state.match || !state.match.started) return;
+  const targetSeat = typeof getSeat === "function" ? getSeat(targetId) : null;
+  if (!targetSeat || !targetSeat.alive) return;
+  const pidNow = typeof getPlayerId === "function" ? getPlayerId() : 1;
+  const tgtNum = typeof fmtSeatNum === "function" ? fmtSeatNum(targetId) : String(targetId);
+
+  // Strictly public-state checks for AI bubble selection (Zero hidden-role leak before target's own turn!)
+  const pubSnap = typeof createBlindMatchSnapshot === "function"
+    ? createBlindMatchSnapshot(null, { module: "instant_gold_reaction" })
+    : null;
+  const expInfo = (pubSnap && typeof computePublicExposedFakeSeers === "function")
+    ? computePublicExposedFakeSeers(pubSnap)
+    : null;
+  const giverPubliclyBlown = Boolean(expInfo && expInfo.byId && expInfo.byId[seerSeat.id]);
+  const targetAlreadyPublicSeer = Boolean(targetSeat.claimedRole === "seer");
+  const isPublicReject = Boolean(giverPubliclyBlown || targetAlreadyPublicSeer);
+  const otherPublicSeerExists = (state.match.seats || []).some(function (s) {
+    return s && s.alive && s.id !== seerSeat.id && s.id !== targetId && s.claimedRole === "seer";
+  });
+
+  if (typeof spawnBeam === "function") {
+    spawnBeam(seerSeat.id, targetId, isPublicReject ? "#fbbf24" : "#34d399", isPublicReject ? "clash" : "trust", 1050);
+  }
+  if (typeof spawnFx === "function") {
+    spawnFx(
+      targetId,
+      isPublicReject ? "拒接假金水!" : "獲發金水!",
+      isPublicReject ? "#fbbf24" : "#34d399",
+      { scale: 1.18, durationMs: 1850 }
+    );
+  }
+  if (typeof spawnBurst === "function") {
+    spawnBurst(targetId, isPublicReject ? ["#fbbf24", "#f43f5e", "#ffffff"] : ["#34d399", "#fde68a", "#ffffff"], 16, "ring");
+  }
+
+  if (targetId === pidNow) {
+    if (!state.match.todayEvents) {
+      state.match.todayEvents = { accusedYouId: null, fakeSeerId: null, toxicSlipId: null, seerGoldYouId: null, seerBetrayedYouId: null, seerBetrayedYouDetail: "" };
     }
-    const personaRebutMap = {
-      "阿松": "胡扯！敢亂發老松查殺，等輪到我拆穿你！",
-      "阿朗": "等一下！亂發我查殺？等我開口電爆你！",
-      "星兒": "蛤？！你假觀察員亂指我查殺喔！",
-      "暖暖": "欸等等！怎麼亂發我查殺啦，你才是假的吧！",
-      "小澄": "這查殺時間線完全瞎編吧！等我發言反證！",
-      "小雲": "記下來了，敢亂發我查殺等著對帳！",
-      "阿竹": "荒唐！憑空捏造查殺，待小生輪次必破之！",
-      "晨晨": "欸不是吧！假跳亂查殺我？等下正面對決！",
-      "墨白": "荒謬絕倫！竟敢偽造查殺誣我清白！",
-      "晴嵐": "胡言亂語，敢發晴嵐假查殺，待會見真章！",
-      "柚子": "蛤？！你也太敢編了吧，亂發柚子查殺！"
-    };
-    const bubbleTxt = personaRebutMap[targetSeat.name] || "亂發我查殺？！等輪到我一定拆穿你！";
-    setSeatBubble(targetId, bubbleTxt, "accuse", 4500);
+    state.match.todayEvents.seerGoldYouId = seerSeat.id;
+    const playerSeat = typeof getPlayerSeat === "function" ? getPlayerSeat() : targetSeat;
+    const playerIsTrueSeer = Boolean(playerSeat && playerSeat.role === "seer");
+    const seerLbl = fmtSeatNum(seerSeat.id) + "號 " + (seerSeat.id === pidNow ? "你" : seerSeat.name);
+    if (typeof renderTargetReactionCard === "function") {
+      renderTargetReactionCard(seerSeat, null, {
+        seat: targetSeat,
+        kind: (playerIsTrueSeer || isPublicReject) ? "accuse" : "trust",
+        badge: tgtNum + " 你 · " + (playerIsTrueSeer ? "假預發你金水・準備反水" : (otherPublicSeerExists ? "獲發金水・審慎盤邊" : "獲發金水認證")),
+        quote: playerIsTrueSeer
+          ? "「冒牌觀察員竟發真預言家的你金水！輪到你當場反水拆穿！」"
+          : ("「收到 " + seerLbl + " 金水認證！輪到你可表態接水站邊或盤雙邊真偽」")
+      });
+    }
+    if (typeof triggerCutIn === "function") {
+      if (playerIsTrueSeer) {
+        triggerCutIn(
+          "假觀察員發你金水！",
+          seerLbl + " 竟冒充明心觀察員發真預的你金水想拉攏！輪到你時直接退回假金水起跳拆穿！",
+          "gold",
+          2500
+        );
+      } else {
+        triggerCutIn(
+          "獲發金水認證！",
+          seerLbl + " 跳明心觀察員發你金水認證清白！輪到你時可接下金水排坑，或對照場上真偽表態站邊！",
+          "emerald",
+          2250
+        );
+      }
+    }
+    return;
+  }
+
+  if (typeof setSeatEmotion === "function") setSeatEmotion(targetId, isPublicReject ? "angry" : "happy", 4200);
+  if (typeof nudgeSeat === "function") nudgeSeat(targetId, { scale: 1.12, vy: -4 });
+  const personaGoldAcceptMap = {
+    "阿松": "收到金水認證！老松清清白白，等我幫好人排坑！",
+    "阿朗": "拿到金水證明我的清白了！待會直接幫全場鎖狼坑！",
+    "星兒": "耶拿到金水認證了！等輪到星兒幫大家抓壞人喔！",
+    "暖暖": "謝謝觀察員發我金水還我清白，待會一起穩穩找狼！",
+    "小澄": "金水數據吻合我的好人底牌，待會順著視角推演狼坑！",
+    "小雲": "金水紀錄收下了，輪到我把雙邊時間軸對清楚！",
+    "阿竹": "蒙觀察員金水相證清白，待小生輪次細盤狼坑！",
+    "晨晨": "收到金水啦！我鐵好人認證，等下帶頭幫好人衝狼！",
+    "墨白": "既獲金水明證清白，待墨白發言必助全場辨明是非！",
+    "晴嵐": "謝過這盞金水清茶，待晴嵐輪次再為大家梳理弦外狼坑！",
+    "柚子": "哇是金水耶！柚子本來就是好夥伴，等下幫大家抓狼！"
+  };
+  const personaGoldWeighMap = {
+    "阿松": "收到金水，但場上有對跳，等老松聽完兩邊再定真預！",
+    "阿朗": "發我金水我收著，不過雙邊對跳還是要照證據判誰真預！",
+    "星兒": "拿到金水了耶，但兩邊對跳我要先聽清楚誰才是真預喔！",
+    "暖暖": "謝謝發我金水，不過場上有對跳觀察員，待會仔細對帳！",
+    "小澄": "金水先記下，但雙觀察員並存，輪到我會嚴格驗算誰是真預！",
+    "小雲": "收到金水，但對跳局我不盲信，等輪到我逐條核對真偽！",
+    "阿竹": "雖獲金水相贈，然雙明心並立，小生必先辨明真偽再站邊！",
+    "晨晨": "謝啦發我金水！不過場上有對跳，等我聽完看誰才是真預！",
+    "墨白": "雖蒙金水相許，雙邊對跳仍須權衡真偽，絕不盲從拉票！",
+    "晴嵐": "金水心領了，但場上弦音雙開，待晴嵐辨明誰是真預再定！",
+    "柚子": "收到金水囉，可是有兩位觀察員耶，柚子等下認真比對誰是真的！"
+  };
+  let goldBubble = "";
+  if (targetAlreadyPublicSeer) {
+    goldBubble = "少拿假金水堵我的嘴！我早就亮明真觀察員身分了！";
+  } else if (giverPubliclyBlown) {
+    goldBubble = "你前面驗人帳都穿幫了，這碗拉票假金水我不收！";
+  } else if (otherPublicSeerExists) {
+    goldBubble = personaGoldWeighMap[targetSeat.name] || "收到金水！但場上有對跳，等輪到我盤清誰是真預！";
+  } else {
+    goldBubble = personaGoldAcceptMap[targetSeat.name] || "收到金水認證清白！等輪到我幫好人排清狼坑！";
+  }
+  if (typeof setSeatBubble === "function") {
+    setSeatBubble(targetId, goldBubble, isPublicReject ? "accuse" : "trust", 4300);
+  }
+  if (typeof renderTargetReactionCard === "function") {
+    renderTargetReactionCard(seerSeat, null, {
+      seat: targetSeat,
+      kind: isPublicReject ? "accuse" : "trust",
+      badge: tgtNum + " " + targetSeat.name + " · " + (isPublicReject ? "拒接假金水" : (otherPublicSeerExists ? "獲發金水・審慎盤邊" : "獲發金水認證")),
+      quote: "「" + goldBubble + "」"
+    });
   }
 }
 
@@ -3846,6 +4059,8 @@ function advanceSheriffSpeechTurn() {
         });
         if (effIsWolf && effTargetId) {
           triggerInstantWolfCheckReaction(cand, effTargetId, "sheriff");
+        } else if (!effIsWolf && effTargetId) {
+          triggerInstantGoldWaterReaction(cand, effTargetId, "sheriff");
         }
         if (built.badgeFlow && built.badgeFlow.firstTargetId) {
           setSheriffBadgeFlow(cand.id, built.badgeFlow.firstTargetId, built.badgeFlow.secondTargetId, "election");
@@ -4109,6 +4324,8 @@ function submitPlayerSheriffSpeech(rawText, explicitFlowArg, optsArg) {
     });
     if (plChk && plChk.isWolf && plChk.targetId) {
       triggerInstantWolfCheckReaction(pSeatNow || { id: pid, name: "你" }, plChk.targetId, "sheriff");
+    } else if (plChk && !plChk.isWolf && plChk.targetId) {
+      triggerInstantGoldWaterReaction(pSeatNow || { id: pid, name: "你" }, plChk.targetId, "sheriff");
     }
   }
   if (tone === "clash" && priorSeer) {

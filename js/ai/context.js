@@ -436,6 +436,74 @@ function computePublicExposedFakeSeers(snap) {
   return { list: result, byId: byId };
 }
 
+function didSeatPreviouslyTrustSeer(targetId, seerId, snapArg, optsArg) {
+  const empty = { trusted: false, via: "", detail: "" };
+  if (!targetId || !seerId || targetId === seerId) return empty;
+  const o = optsArg || {};
+  const mFallback = (typeof state !== "undefined" && state.match) ? state.match : null;
+  const allEvs = (snapArg && Array.isArray(snapArg.allSpeechEvents) && snapArg.allSpeechEvents.length > 0)
+    ? snapArg.allSpeechEvents
+    : ((snapArg && Array.isArray(snapArg.daySpeechEvents))
+      ? snapArg.daySpeechEvents
+      : ((mFallback && Array.isArray(mFallback.allSpeechEvents)) ? mFallback.allSpeechEvents : []));
+  const shRec = snapArg
+    ? snapArg.sheriffVoteRecord
+    : (mFallback ? mFallback.sheriffVoteRecord : null);
+
+  // Stop scanning right before the event where seerId Wolf-Checked targetId
+  let cutoffIdx = allEvs.length;
+  for (let i = allEvs.length - 1; i >= 0; i--) {
+    const ev = allEvs[i];
+    if (ev && !ev.isLastWord && ev.speakerId === seerId && ev.checkedWolfId === targetId) {
+      cutoffIdx = i;
+      break;
+    }
+  }
+
+  for (let i = cutoffIdx - 1; i >= 0; i--) {
+    const ev = allEvs[i];
+    if (!ev || ev.speakerId !== targetId) continue;
+    if (ev.accuseId === seerId || (Array.isArray(ev.wolfPits) && ev.wolfPits.indexOf(seerId) !== -1)) {
+      // Later explicit accusation overrides earlier trust before the check
+      return empty;
+    }
+    if (ev.standWithSeerId === seerId) {
+      return { trusted: true, via: "speech_stand", detail: "先前公開發言明確站邊力挺他" };
+    }
+    if (ev.vouchId === seerId) {
+      return { trusted: true, via: "speech_vouch", detail: "先前公開發言力保他進好人坑" };
+    }
+    if (Array.isArray(ev.goodPits) && ev.goodPits.indexOf(seerId) !== -1) {
+      return { trusted: true, via: "speech_good_pit", detail: "先前公開將他排進好人坑信任" };
+    }
+  }
+
+  if (shRec && Array.isArray(shRec.ballots)) {
+    const votedForSeer = shRec.ballots.some(function (b) {
+      return b && b.voterId === targetId && b.targetId === seerId;
+    });
+    if (votedForSeer) {
+      return { trusted: true, via: "sheriff_vote", detail: "警下投票把關鍵警徽票投給他" };
+    }
+  }
+
+  // Strictly UI-only branch for the human player's own screen / quick cards (never used by AI decisions)
+  if (o.allowPlayerPrivateUi && typeof state !== "undefined" && state) {
+    const pid = typeof getPlayerId === "function" ? getPlayerId() : ((mFallback && mFallback.playerSeatId) || state.playerSeatId || 1);
+    if (targetId === pid) {
+      const pMarks = state.playerMarks || (mFallback && mFallback.playerMarks) || null;
+      if (pMarks && pMarks[seerId] === "good") {
+        return { trusted: true, via: "player_mark", detail: "手札原先將他標記為信任好人" };
+      }
+      const sDraft = state.speechDraft || (mFallback && mFallback.speechDraft) || null;
+      if (sDraft && sDraft.standSeerId === seerId) {
+        return { trusted: true, via: "player_draft", detail: "原先立場選擇站邊相信他" };
+      }
+    }
+  }
+  return empty;
+}
+
 function buildTableSlotAndWorldAnalysis(viewerSeat, snapArg) {
   const snap = snapArg || (typeof createBlindMatchSnapshot === "function" ? createBlindMatchSnapshot(viewerSeat, { module: "slot_world" }) : null);
   if (!snap || !snap.started) {
@@ -839,14 +907,22 @@ function buildTableSlotAndWorldAnalysis(viewerSeat, snapArg) {
     const buildWorld = function (trusted, fake) {
       const checkedGoodIds = [];
       const checkedWolfIds = [];
+      const allCheckedGoodIds = [];
+      const allCheckedWolfIds = [];
       allEvs.forEach(function (ev) {
         if (!ev || ev.speakerId !== trusted.id) return;
         if (ev.isSheriffStand && shRec && (!shRec.liveElection || (Array.isArray(shRec.seerClaimIds) && shRec.seerClaimIds.indexOf(trusted.id) === -1))) return;
-        if (ev.checkedGoodId && aliveIds.indexOf(ev.checkedGoodId) !== -1 && ev.checkedGoodId !== fake.id && checkedGoodIds.indexOf(ev.checkedGoodId) === -1) {
-          checkedGoodIds.push(ev.checkedGoodId);
+        if (ev.checkedGoodId && ev.checkedGoodId !== fake.id) {
+          if (allCheckedGoodIds.indexOf(ev.checkedGoodId) === -1) allCheckedGoodIds.push(ev.checkedGoodId);
+          if (aliveIds.indexOf(ev.checkedGoodId) !== -1 && checkedGoodIds.indexOf(ev.checkedGoodId) === -1) {
+            checkedGoodIds.push(ev.checkedGoodId);
+          }
         }
-        if (ev.checkedWolfId && aliveIds.indexOf(ev.checkedWolfId) !== -1 && ev.checkedWolfId !== fake.id && checkedWolfIds.indexOf(ev.checkedWolfId) === -1) {
-          checkedWolfIds.push(ev.checkedWolfId);
+        if (ev.checkedWolfId && ev.checkedWolfId !== fake.id) {
+          if (allCheckedWolfIds.indexOf(ev.checkedWolfId) === -1) allCheckedWolfIds.push(ev.checkedWolfId);
+          if (aliveIds.indexOf(ev.checkedWolfId) !== -1 && checkedWolfIds.indexOf(ev.checkedWolfId) === -1) {
+            checkedWolfIds.push(ev.checkedWolfId);
+          }
         }
       });
       if (self && self.id === trusted.id && self.role === "seer") {
@@ -995,6 +1071,40 @@ function buildTableSlotAndWorldAnalysis(viewerSeat, snapArg) {
         worldScore -= (diffSlot === "pro" ? 50 : (diffSlot === "easy" ? 20 : 42));
         if (!conflictReason) conflictReason = "他竟然把公開自證的關鍵好人打進狼坑";
       }
+      // Legal confirmed-wolf / self-exploded verification & proactive Sheriff stand jump
+      const gaveGoldToConfirmedWolf = allCheckedGoodIds.find(function (gid) {
+        const gSeat = snap.getSeat(gid);
+        return Boolean(legalKnownWolf[gid] || (gSeat && isPublicSelfExplodedSeat(gSeat)));
+      });
+      if (gaveGoldToConfirmedWolf) {
+        worldScore -= 165;
+        conflictReason = "曾發給已坐實酸民狼 " + gaveGoldToConfirmedWolf + "號 假金水（互保穿幫）";
+      }
+      const checkedConfirmedWolfHit = allCheckedWolfIds.some(function (wid) {
+        const wSeat = snap.getSeat(wid);
+        return Boolean(legalKnownWolf[wid] || (wSeat && isPublicSelfExplodedSeat(wSeat)));
+      });
+      if (checkedConfirmedWolfHit) {
+        worldScore += (diffSlot === "pro" ? 48 : (diffSlot === "easy" ? 18 : 34));
+      }
+      if (shRec && Array.isArray(shRec.seerClaimIds) && shRec.seerClaimIds.length > 0) {
+        const tOnStand = shRec.seerClaimIds.indexOf(trusted.id) !== -1;
+        const fOnStand = shRec.seerClaimIds.indexOf(fake.id) !== -1;
+        if (tOnStand && !fOnStand) {
+          worldScore += (diffSlot === "pro" ? 10 : (diffSlot === "easy" ? 3 : 7));
+        }
+      }
+      const betrayedOwnBacker = allCheckedWolfIds.some(function (wid) {
+        const pr = didSeatPreviouslyTrustSeer(wid, trusted.id, snap);
+        if (!pr.trusted) return false;
+        return allEvs.some(function (e2) {
+          return e2 && e2.speakerId === wid && e2.accuseId === trusted.id;
+        });
+      });
+      if (betrayedOwnBacker) {
+        worldScore -= (diffSlot === "pro" ? 24 : (diffSlot === "easy" ? 8 : 16));
+        if (!conflictReason) conflictReason = "竟反手查殺原先站邊挺他的支持者引發當場反水";
+      }
 
       if (self && self.role === "seer") {
         if (trusted.id === self.id) {
@@ -1065,6 +1175,7 @@ function buildTableSlotAndWorldAnalysis(viewerSeat, snapArg) {
     }
 
     dualSeerWorlds = {
+      hasDualSeer: true,
       seerA: seerA,
       seerB: seerB,
       worldA: worldA,
@@ -1074,6 +1185,223 @@ function buildTableSlotAndWorldAnalysis(viewerSeat, snapArg) {
       rivalWorld: preferredSide === "A" ? worldB : worldA,
       goldWaterCounterJumpNote: goldWaterCounterJumpNote
     };
+  }
+
+  // v26.6.6 Unified Board-Wide True-Seer Judgment (100% Blind-View Fair Play across all Seer board states!)
+  const collectPublicChecksBySeer = function (seerSeatId, excludeSeatId) {
+    const goods = [];
+    const wolves = [];
+    const allGoods = [];
+    const allWolves = [];
+    if (!seerSeatId) return { goods: goods, wolves: wolves, allGoods: allGoods, allWolves: allWolves };
+    allEvs.forEach(function (ev) {
+      if (!ev || ev.speakerId !== seerSeatId) return;
+      if (ev.isSheriffStand && shRec && (!shRec.liveElection || (Array.isArray(shRec.seerClaimIds) && shRec.seerClaimIds.indexOf(seerSeatId) === -1))) return;
+      if (ev.checkedGoodId && ev.checkedGoodId !== excludeSeatId) {
+        if (allGoods.indexOf(ev.checkedGoodId) === -1) allGoods.push(ev.checkedGoodId);
+        if (aliveIds.indexOf(ev.checkedGoodId) !== -1 && goods.indexOf(ev.checkedGoodId) === -1) goods.push(ev.checkedGoodId);
+      }
+      if (ev.checkedWolfId && ev.checkedWolfId !== excludeSeatId) {
+        if (allWolves.indexOf(ev.checkedWolfId) === -1) allWolves.push(ev.checkedWolfId);
+        if (aliveIds.indexOf(ev.checkedWolfId) !== -1 && wolves.indexOf(ev.checkedWolfId) === -1) wolves.push(ev.checkedWolfId);
+      }
+    });
+    return { goods: goods, wolves: wolves, allGoods: allGoods, allWolves: allWolves };
+  };
+
+  const allDeadSeerSeats = (snap.seats || []).filter(function (s) {
+    return s && !s.alive && s.claimedRole === "seer";
+  });
+  let seerJudgment = {
+    hasSeerClaim: false,
+    mode: "none",
+    trustedSeerId: null,
+    trustedSeerAlive: false,
+    fakeSeerIds: [],
+    trustedGoldIds: [],
+    trustedWolfIds: [],
+    confidence: "none",
+    reasonSummary: ""
+  };
+
+  if (self && self.role === "seer") {
+    const myAliveGoods = [];
+    const myAliveWolves = [];
+    (self.checkedHistory || []).forEach(function (c) {
+      if (!c || aliveIds.indexOf(c.targetId) === -1) return;
+      if (c.isWolf && myAliveWolves.indexOf(c.targetId) === -1) myAliveWolves.push(c.targetId);
+      if (!c.isWolf && myAliveGoods.indexOf(c.targetId) === -1) myAliveGoods.push(c.targetId);
+    });
+    const fakeAliveIds = seerClaimants.filter(function (s) { return s.id !== self.id; }).map(function (s) { return s.id; });
+    seerJudgment = {
+      hasSeerClaim: Boolean(self.claimedRole === "seer" || seerClaimants.length > 0 || allDeadSeerSeats.length > 0),
+      mode: "self_true_seer",
+      trustedSeerId: self.id,
+      trustedSeerAlive: Boolean(self.alive),
+      fakeSeerIds: fakeAliveIds,
+      trustedGoldIds: myAliveGoods,
+      trustedWolfIds: myAliveWolves,
+      confidence: "ironclad",
+      reasonSummary: "我本人即為全場唯一真正的明心觀察員"
+    };
+  } else if (dualSeerWorlds && dualSeerWorlds.chosenWorld && dualSeerWorlds.rivalWorld) {
+    const cwJ = dualSeerWorlds.chosenWorld;
+    const rwJ = dualSeerWorlds.rivalWorld;
+    const gapJ = Math.abs((cwJ.score || 0) - (rwJ.score || 0));
+    const fakeAliveIds = seerClaimants
+      .filter(function (s) { return s.id !== cwJ.trustedSeer.id; })
+      .map(function (s) { return s.id; });
+    seerJudgment = {
+      hasSeerClaim: true,
+      mode: "dual_alive",
+      trustedSeerId: cwJ.trustedSeer.id,
+      trustedSeerAlive: true,
+      fakeSeerIds: fakeAliveIds,
+      trustedGoldIds: cwJ.checkedGoodIds.slice(),
+      trustedWolfIds: cwJ.checkedWolfIds.slice(),
+      confidence: gapJ >= 28 ? "ironclad" : (gapJ >= 10 ? "leaning" : "cautious"),
+      reasonSummary: rwJ.conflictReason
+        ? ("對跳位 " + rwJ.trustedSeer.id + "號「" + rwJ.conflictReason + "」，邏輯面判定 " + cwJ.trustedSeer.id + "號 才是真明心觀察員")
+        : ("綜合雙邊驗人帳與票型軌跡，判定 " + cwJ.trustedSeer.id + "號 更符合真明心觀察員視角")
+    };
+  } else if (seerClaimants.length === 1 && allDeadSeerSeats.length >= 1) {
+    const loneAlive = seerClaimants[0];
+    const primaryDead = allDeadSeerSeats[0];
+    const aliveChks = collectPublicChecksBySeer(loneAlive.id, primaryDead.id);
+    const deadChks = collectPublicChecksBySeer(primaryDead.id, loneAlive.id);
+    let aliveTrueScore = 50;
+    let deadVsAliveReason = "";
+
+    if (exposedFakeMap[loneAlive.id]) {
+      aliveTrueScore -= 180;
+      deadVsAliveReason = exposedFakeMap[loneAlive.id].reason;
+    }
+    if (isPublicSelfExplodedSeat(primaryDead) || exposedFakeMap[primaryDead.id]) {
+      aliveTrueScore += 145;
+      deadVsAliveReason = "已離席的 " + primaryDead.id + "號 已穿幫或掀席自爆，坐實留場的 " + loneAlive.id + "號 為真明心觀察員";
+    }
+    if (self && self.team === "good") {
+      if (aliveChks.allWolves.indexOf(self.id) !== -1) {
+        aliveTrueScore -= 105;
+        deadVsAliveReason = loneAlive.id + "號 竟把好人底牌的我查進狼坑，必為假觀察員";
+      }
+      if (deadChks.allWolves.indexOf(self.id) !== -1) {
+        aliveTrueScore += 95;
+        deadVsAliveReason = "已離席的 " + primaryDead.id + "號 曾誤查好人底牌的我，故留場的 " + loneAlive.id + "號 才是真觀察員";
+      }
+      if (aliveChks.allGoods.indexOf(self.id) !== -1 && !exposedFakeMap[loneAlive.id]) {
+        aliveTrueScore += 16;
+      }
+    }
+    const aliveGaveGoldToWolf = aliveChks.allGoods.some(function (gid) {
+      const gs = snap.getSeat(gid);
+      return Boolean(legalKnownWolf[gid] || (gs && isPublicSelfExplodedSeat(gs)));
+    });
+    if (aliveGaveGoldToWolf) {
+      aliveTrueScore -= 160;
+      deadVsAliveReason = loneAlive.id + "號 曾發給坐實酸民狼假金水，穿幫定為假觀察員";
+    }
+    if (deadNightSeerIds.indexOf(primaryDead.id) !== -1 && !publicProtectedSeerIds[loneAlive.id]) {
+      aliveTrueScore -= (diffSlot === "pro" ? 26 : (diffSlot === "easy" ? 10 : 18));
+    }
+    if (survivingSeerSuspicionBoost[loneAlive.id]) {
+      aliveTrueScore -= survivingSeerSuspicionBoost[loneAlive.id];
+    }
+    if (toxicMap[loneAlive.id] || contraMap[loneAlive.id]) aliveTrueScore -= 20;
+    if (toxicMap[primaryDead.id] || contraMap[primaryDead.id]) aliveTrueScore += 18;
+    if (self && self.suspicionMap) {
+      aliveTrueScore += Math.round(((self.suspicionMap[primaryDead.id] || 50) - (self.suspicionMap[loneAlive.id] || 50)) * 0.55);
+    }
+
+    if (aliveTrueScore >= 50) {
+      seerJudgment = {
+        hasSeerClaim: true,
+        mode: "alive_vs_dead",
+        trustedSeerId: loneAlive.id,
+        trustedSeerAlive: true,
+        fakeSeerIds: [],
+        trustedGoldIds: aliveChks.goods.filter(function (id) { return !legalKnownWolf[id]; }),
+        trustedWolfIds: aliveChks.wolves.filter(function (id) { return !legalKnownGood[id]; }),
+        confidence: aliveTrueScore >= 75 ? "ironclad" : "leaning",
+        reasonSummary: deadVsAliveReason || ("對照已離席的 " + primaryDead.id + "號，留場的 " + loneAlive.id + "號 驗人帳與邏輯較完整，判定 " + loneAlive.id + "號 為真明心觀察員")
+      };
+    } else {
+      seerJudgment = {
+        hasSeerClaim: true,
+        mode: "alive_vs_dead",
+        trustedSeerId: primaryDead.id,
+        trustedSeerAlive: false,
+        fakeSeerIds: [loneAlive.id],
+        trustedGoldIds: deadChks.goods.filter(function (id) { return !legalKnownWolf[id]; }),
+        trustedWolfIds: deadChks.wolves.filter(function (id) { return !legalKnownGood[id]; }),
+        confidence: aliveTrueScore <= 20 ? "ironclad" : "leaning",
+        reasonSummary: deadVsAliveReason || ("已離席的 " + primaryDead.id + "號 才是真明心觀察員，留場未吃刀且邏輯存疑的 " + loneAlive.id + "號 判定為悍跳假觀察員")
+      };
+    }
+  } else if (seerClaimants.length === 1 && allDeadSeerSeats.length === 0) {
+    const solo = seerClaimants[0];
+    const soloChks = collectPublicChecksBySeer(solo.id, null);
+    const checkedSelfGoodAsWolf = Boolean(self && self.team === "good" && soloChks.allWolves.indexOf(self.id) !== -1);
+    const soloGaveGoldToWolf = soloChks.allGoods.some(function (gid) {
+      const gs = snap.getSeat(gid);
+      return Boolean(legalKnownWolf[gid] || (gs && isPublicSelfExplodedSeat(gs)));
+    });
+    if (exposedFakeMap[solo.id] || checkedSelfGoodAsWolf || soloGaveGoldToWolf) {
+      seerJudgment = {
+        hasSeerClaim: true,
+        mode: "single_uncontested",
+        trustedSeerId: null,
+        trustedSeerAlive: false,
+        fakeSeerIds: [solo.id],
+        trustedGoldIds: [],
+        trustedWolfIds: [],
+        confidence: "ironclad",
+        reasonSummary: exposedFakeMap[solo.id]
+          ? exposedFakeMap[solo.id].reason
+          : (solo.id + "號 雖單邊跳觀察員但查驗與真實好人底牌衝突，判定為悍跳假觀察員")
+      };
+    } else {
+      const soloAnom = (survivingSeerSuspicionBoost[solo.id] || 0) >= 15 || Boolean(toxicMap[solo.id] && self && (self.suspicionMap[solo.id] || 50) >= 62);
+      seerJudgment = {
+        hasSeerClaim: true,
+        mode: "single_uncontested",
+        trustedSeerId: solo.id,
+        trustedSeerAlive: true,
+        fakeSeerIds: [],
+        trustedGoldIds: soloChks.goods.filter(function (id) { return !legalKnownWolf[id]; }),
+        trustedWolfIds: soloChks.wolves.filter(function (id) { return !legalKnownGood[id]; }),
+        confidence: soloAnom ? "cautious" : "leaning",
+        reasonSummary: soloAnom
+          ? ("目前場上僅 " + solo.id + "號 單邊起跳觀察員，暫參考其報驗但須防真預藏牌或久活自導自演")
+          : ("目前全場僅 " + solo.id + "號 起跳明心觀察員且無人對跳，好人陣營判定先認 " + solo.id + "號 為真明心觀察員")
+      };
+    }
+  } else if (seerClaimants.length === 0 && allDeadSeerSeats.length >= 1) {
+    const validDead = allDeadSeerSeats.filter(function (ds) {
+      if (isPublicSelfExplodedSeat(ds) || exposedFakeMap[ds.id]) return false;
+      const dChks = collectPublicChecksBySeer(ds.id, null);
+      if (self && self.team === "good" && dChks.allWolves.indexOf(self.id) !== -1) return false;
+      return true;
+    }).sort(function (a, b) {
+      const sA = (self && self.suspicionMap) ? (self.suspicionMap[a.id] || 50) : 50;
+      const sB = (self && self.suspicionMap) ? (self.suspicionMap[b.id] || 50) : 50;
+      return sA - sB;
+    });
+    const bestDead = validDead[0] || null;
+    if (bestDead) {
+      const bdChks = collectPublicChecksBySeer(bestDead.id, null);
+      seerJudgment = {
+        hasSeerClaim: true,
+        mode: "all_dead",
+        trustedSeerId: bestDead.id,
+        trustedSeerAlive: false,
+        fakeSeerIds: [],
+        trustedGoldIds: bdChks.goods.filter(function (id) { return !legalKnownWolf[id]; }),
+        trustedWolfIds: bdChks.wolves.filter(function (id) { return !legalKnownGood[id]; }),
+        confidence: "leaning",
+        reasonSummary: "已離席的 " + bestDead.id + "號 判定為本局真明心觀察員，好人應延續其留下的金水與查殺線索"
+      };
+    }
   }
 
   // General slot synthesis (goodPits & wolfPits)
@@ -1090,6 +1418,12 @@ function buildTableSlotAndWorldAnalysis(viewerSeat, snapArg) {
   if (dualSeerWorlds) {
     dualSeerWorlds.chosenWorld.goodPits.forEach(function (s) { pushGenGood(s); });
   } else {
+    if (seerJudgment && seerJudgment.hasSeerClaim && (!self || self.team === "good")) {
+      if (seerJudgment.trustedSeerAlive && seerJudgment.trustedSeerId && seerJudgment.confidence !== "cautious") {
+        pushGenGood(snap.getSeat(seerJudgment.trustedSeerId));
+      }
+      seerJudgment.trustedGoldIds.forEach(function (gid) { pushGenGood(snap.getSeat(gid)); });
+    }
     Object.keys(legalKnownGood).forEach(function (k) { pushGenGood(snap.getSeat(parseInt(k, 10))); });
     deadNightSeerGoodIds.forEach(function (id) { pushGenGood(snap.getSeat(id)); });
     silverWaterIds.forEach(function (id) { pushGenGood(snap.getSeat(id)); });
@@ -1122,6 +1456,10 @@ function buildTableSlotAndWorldAnalysis(viewerSeat, snapArg) {
     dualSeerWorlds.chosenWorld.wolfPits.forEach(pushGenWolf);
   } else {
     exposedFakeSeers.forEach(function (ef) { pushGenWolf(ef.seat); });
+    if (seerJudgment && seerJudgment.hasSeerClaim) {
+      seerJudgment.fakeSeerIds.forEach(function (fid) { pushGenWolf(snap.getSeat(fid)); });
+      seerJudgment.trustedWolfIds.forEach(function (wid) { pushGenWolf(snap.getSeat(wid)); });
+    }
     Object.keys(legalKnownWolf).forEach(function (k) { pushGenWolf(snap.getSeat(parseInt(k, 10))); });
     // Ranked spoken + known suspicious candidates
     const sheriffPitDelta = function (seatId) {
@@ -1209,6 +1547,9 @@ function buildTableSlotAndWorldAnalysis(viewerSeat, snapArg) {
   const pushTrustedGold = function (gid) {
     if (gid && trustedGoldIds.indexOf(gid) === -1) trustedGoldIds.push(gid);
   };
+  if (seerJudgment && Array.isArray(seerJudgment.trustedGoldIds)) {
+    seerJudgment.trustedGoldIds.forEach(pushTrustedGold);
+  }
   if (dualSeerWorlds && dualSeerWorlds.chosenWorld && Array.isArray(dualSeerWorlds.chosenWorld.checkedGoodIds)) {
     dualSeerWorlds.chosenWorld.checkedGoodIds.forEach(pushTrustedGold);
   } else if (hasTrustedUncontestedSeer) {
@@ -1255,6 +1596,7 @@ function buildTableSlotAndWorldAnalysis(viewerSeat, snapArg) {
     goodPits: goodPits.slice(0, 5),
     wolfPits: wolfPits.slice(0, aliveWolfSlots),
     dualSeerWorlds: dualSeerWorlds,
+    seerJudgment: seerJudgment,
     deadNightSeers: deadNightSeerIds,
     soleGodIds: soleGodIds,
     soleGodMap: soleGodMap,
@@ -1744,6 +2086,21 @@ function buildSpeechContext(speaker, opts) {
     const spS = getBlindSeat(ev.speakerId);
     return Boolean(spS && spS.alive);
   }) || null;
+  const betrayedByTrustedSeer = seerWolfOnMe
+    ? didSeatPreviouslyTrustSeer(speaker.id, seerWolfOnMe.speakerId, snap)
+    : { trusted: false, via: "", detail: "" };
+  const allEvsForGoldCtx = (snap && Array.isArray(snap.allSpeechEvents))
+    ? snap.allSpeechEvents
+    : ((typeof state !== "undefined" && state.match && Array.isArray(state.match.allSpeechEvents)) ? state.match.allSpeechEvents : []);
+  const seerGoldOnMe = dayEvents.slice().reverse().find(function (ev) {
+    if (!ev || ev.checkedGoodId !== speaker.id || ev.speakerId === speaker.id) return false;
+    const spS = getBlindSeat(ev.speakerId);
+    return Boolean(spS && spS.alive);
+  }) || allEvsForGoldCtx.slice().reverse().find(function (ev) {
+    if (!ev || ev.isLastWord || ev.day !== day || ev.checkedGoodId !== speaker.id || ev.speakerId === speaker.id) return false;
+    const spS = getBlindSeat(ev.speakerId);
+    return Boolean(spS && spS.alive);
+  }) || null;
   const wolfPitCallersOnMe = dayEvents.filter(function (ev) {
     if (!ev || ev.speakerId === speaker.id) return false;
     return ev.accuseId === speaker.id || (Array.isArray(ev.wolfPits) && ev.wolfPits.indexOf(speaker.id) !== -1);
@@ -1925,6 +2282,8 @@ function buildSpeechContext(speaker, opts) {
     sheriffVoteNote: sheriffVoteNote,
     sheriffVoteSuspect: sheriffVoteSuspect,
     seerWolfOnMe: seerWolfOnMe,
+    betrayedByTrustedSeer: betrayedByTrustedSeer,
+    seerGoldOnMe: seerGoldOnMe,
     accuseOnMe: accuseOnMe,
     wolfPitCallersOnMe: wolfPitCallersOnMe,
     wolfPitOnMe: wolfPitOnMe,
@@ -1936,6 +2295,7 @@ function buildSpeechContext(speaker, opts) {
     priorGodClaims: priorGodClaims,
     priorSameRoleSteal: priorSameRoleSteal,
     slotPlan: slotPlan,
+    seerJudgment: slotPlan.seerJudgment,
     dualSeerWorlds: slotPlan.dualSeerWorlds,
     playerAnchorOnMe: playerAnchorOnMe,
     recentTableReactionNote: recentTableReactionNote,
@@ -2021,6 +2381,14 @@ function applySpeechInfluence(speaker, speechMeta) {
       if (!checkedWolf) {
         const vouchDelta = Math.round(11 * styleMul);
         listener.suspicionMap[speechMeta.vouchId] = clamp((listener.suspicionMap[speechMeta.vouchId] || 50) - vouchDelta, 5, 96);
+      }
+    }
+    if ((speechMeta.claimSeer || speechMeta.claimRole === "seer") && speechMeta.checkedGoodId && speechMeta.checkedGoodId !== listener.id) {
+      const checkedWolfGold = (listener.checkedHistory || []).some(function (c) { return c.targetId === speechMeta.checkedGoodId && c.isWolf; });
+      const trustsGiver = (listener.suspicionMap[speaker.id] || 50) < 62;
+      if (!checkedWolfGold && trustsGiver) {
+        const goldDelta = Math.round(14 * styleMul);
+        listener.suspicionMap[speechMeta.checkedGoodId] = clamp((listener.suspicionMap[speechMeta.checkedGoodId] || 50) - goldDelta, 5, 96);
       }
     }
   });

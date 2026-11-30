@@ -6703,7 +6703,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
       el("showcaseProfileCard").innerHTML.includes("好人癖好");
     const showcaseCardOk = Boolean(cardHiddenHero && cardShownMobai);
     const diag17 = collectFeedbackDiagnostics();
-    const version17Ok = Boolean(diag17 && diag17.version === "v26.6.5");
+    const version17Ok = Boolean(diag17 && diag17.version === "v26.6.7");
 
     // 6. Standard Day-1 Werewolf Order: Sheriff Election FIRST, THEN Night-1 Death Reveal (+ Dead-Sheriff Transfer + Election Explode Settlement)
     el("selectModeCount").value = "8";
@@ -7182,7 +7182,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   const faceSigCacheOk = animSrc.includes("_lastFaceSig") && animSrc.includes("faceSig");
 
   const swSrcPerf = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-  const swPerfOk = swSrcPerf.includes("sanhao-shell-v26.6.5") && swSrcPerf.includes("sanhao-assets-v26.6.5") && swSrcPerf.includes("MAX_ASSET_ENTRIES") && swSrcPerf.includes("CORE_SHELL_URLS") && swSrcPerf.includes("trimCacheIfNeeded");
+  const swPerfOk = swSrcPerf.includes("sanhao-shell-v26.6.7") && swSrcPerf.includes("sanhao-assets-v26.6.7") && swSrcPerf.includes("MAX_ASSET_ENTRIES") && swSrcPerf.includes("CORE_SHELL_URLS") && swSrcPerf.includes("trimCacheIfNeeded");
 
   const vercelCfg = JSON.parse(fs.readFileSync(path.join(ROOT, "vercel.json"), "utf8"));
   const vercelFnCfg = vercelCfg && vercelCfg.functions && (vercelCfg.functions["api/*.js"] || vercelCfg.functions["api/gemini.js"]);
@@ -7586,8 +7586,8 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   // P0-3: Dual-pool sw.js check
   const swSrc20 = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
   const p03DualPoolSwOk =
-    swSrc20.includes('const SHELL_CACHE = "sanhao-shell-v26.6.5"') &&
-    swSrc20.includes('const ASSET_CACHE = "sanhao-assets-v26.6.5"') &&
+    swSrc20.includes('const SHELL_CACHE = "sanhao-shell-v26.6.7"') &&
+    swSrc20.includes('const ASSET_CACHE = "sanhao-assets-v26.6.7"') &&
     swSrc20.includes("const MAX_ASSET_ENTRIES = 200") &&
     swSrc20.includes("ACTIVE_CACHES.indexOf(k) === -1");
 
@@ -8883,7 +8883,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
       /sanhao-shell-v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(docSpec2414) &&
       docSpec2414.length <= 5000,
     readmeSyncedOk:
-      readme2414.includes("sanhao-shell-v26.6.5") &&
+      readme2414.includes("sanhao-shell-v26.6.7") &&
       readme2414.includes("api/tts.js"),
     ...v24214Runtime
   };
@@ -9712,6 +9712,9 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     state.match.playerSeatId = 1;
     state.match.seats.forEach(s => {
       s.alive = true;
+      s.isPlayer = (s.id === 1);
+      s.isHuman = (s.id === 1);
+      if (s.id === 1) s.name = "你";
       s.claimedRole = null;
       s.isPlayer = (s.id === 1);
     });
@@ -11886,11 +11889,11 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     compCss2553.includes("body.craft-ui.theme-night #heroShowcaseOverlay #heroShowcaseSub") &&
     !compCssNoComments2553.includes("!important") &&
     !compCssNoComments2553.includes("backdrop-filter") &&
-    sw2553.includes('const SHELL_CACHE = "sanhao-shell-v26.6.5"') &&
-    fb2553.includes('version: "v26.6.5"') &&
+    sw2553.includes('const SHELL_CACHE = "sanhao-shell-v26.6.7"') &&
+    fb2553.includes('version: "v26.6.7"') &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2553) && spec2553.length <= 5000 &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(script2553) &&
-    readme2553.includes("v26.6.5") &&
+    readme2553.includes("v26.6.7") &&
     lwSrc2553.includes("state._lwCueTimer") &&
     lwSrc2553.includes("orchestrator.isEpochValid(epLw)") &&
     zeroEmoji2553Ok
@@ -11963,11 +11966,11 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   );
 
   const file10SwCacheAndZeroEmojiOk = Boolean(
-    sw256.includes('const SHELL_CACHE = "sanhao-shell-v26.6.5"') &&
-    sw256.includes('const ASSET_CACHE = "sanhao-assets-v26.6.5"') &&
-    fb256.includes('version: "v26.6.5"') &&
-    readme256.includes("v26.6.5") &&
-    readme256.includes("sanhao-assets-v26.6.5") &&
+    sw256.includes('const SHELL_CACHE = "sanhao-shell-v26.6.7"') &&
+    sw256.includes('const ASSET_CACHE = "sanhao-assets-v26.6.7"') &&
+    fb256.includes('version: "v26.6.7"') &&
+    readme256.includes("v26.6.7") &&
+    readme256.includes("sanhao-assets-v26.6.7") &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec256) &&
     /sanhao-shell-v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec256) &&
     spec256.length <= 5000 &&
@@ -12383,8 +12386,8 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     voice2561.includes("else if (st === 503)") &&
     voice2561.includes("Date.now() + 6000") &&
     voice2561.includes("this._splitTextForCloudTts(canonicalText, 130)") &&
-    sw2561.includes('const SHELL_CACHE = "sanhao-shell-v26.6.5"') &&
-    sw2561.includes('const ASSET_CACHE = "sanhao-assets-v26.6.5"') &&
+    sw2561.includes('const SHELL_CACHE = "sanhao-shell-v26.6.7"') &&
+    sw2561.includes('const ASSET_CACHE = "sanhao-assets-v26.6.7"') &&
     spec2561.length <= 5000 &&
     [audioEv2561, main2561, html2561, vrm2561, css2561, spot2561, hud2561, tts2561, voice2561, sw2561, spec2561].every(
       (txt) => !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(txt)
@@ -12696,9 +12699,9 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     vrm2570.includes("Math.max(0.068, Math.min(0.135") &&
     css2570NoCom.includes("display: grid") &&
     css2570NoCom.includes(".turn-dir-chip") &&
-    sw2570.includes('const SHELL_CACHE = "sanhao-shell-v26.6.5"') &&
-    sw2570.includes('const ASSET_CACHE = "sanhao-assets-v26.6.5"') &&
-    fb2570.includes('version: "v26.6.5"') &&
+    sw2570.includes('const SHELL_CACHE = "sanhao-shell-v26.6.7"') &&
+    sw2570.includes('const ASSET_CACHE = "sanhao-assets-v26.6.7"') &&
+    fb2570.includes('version: "v26.6.7"') &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2570) &&
     spec2570.includes("10.5 秒") &&
     spec2570.includes("130 字整段預抓") &&
@@ -12706,7 +12709,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     /sanhao-assets-v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2570) &&
     spec2570.length <= 5000 &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(script2570) &&
-    readme2570.includes("v26.6.5") &&
+    readme2570.includes("v26.6.7") &&
     [main2570, soundtrack2570, voice2570, vrm2570, css2570, sw2570, fb2570, spec2570, script2570, readme2570].concat(aiFiles2570).every(
       (txt) => !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(txt)
     )
@@ -13231,10 +13234,10 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     !pSpeech2571.includes("進定狼坑") &&
     !votingFile2571.includes("標進定狼坑") &&
     !daySpeech2571.includes("setTimeout(runStaggeredPrefetch, 60)") &&
-    sw2571.includes('const SHELL_CACHE = "sanhao-shell-v26.6.5"') &&
-    sw2571.includes('const ASSET_CACHE = "sanhao-assets-v26.6.5"') &&
-    fb2571.includes('version: "v26.6.5"') &&
-    readme2571.includes("v26.6.5") &&
+    sw2571.includes('const SHELL_CACHE = "sanhao-shell-v26.6.7"') &&
+    sw2571.includes('const ASSET_CACHE = "sanhao-assets-v26.6.7"') &&
+    fb2571.includes('version: "v26.6.7"') &&
+    readme2571.includes("v26.6.7") &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2571) &&
     spec2571.includes("130 字整段預抓") &&
     spec2571.length <= 5000 &&
@@ -13500,10 +13503,10 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   const script2572 = readV2572("docs/三分鐘Demo影片腳本.md");
 
   const v2572FilesAndVersionOk = Boolean(
-    sw2572.includes('const SHELL_CACHE = "sanhao-shell-v26.6.5"') &&
-    sw2572.includes('const ASSET_CACHE = "sanhao-assets-v26.6.5"') &&
-    fb2572.includes('version: "v26.6.5"') &&
-    readme2572.includes("v26.6.5") &&
+    sw2572.includes('const SHELL_CACHE = "sanhao-shell-v26.6.7"') &&
+    sw2572.includes('const ASSET_CACHE = "sanhao-assets-v26.6.7"') &&
+    fb2572.includes('version: "v26.6.7"') &&
+    readme2572.includes("v26.6.7") &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2572) &&
     spec2572.length <= 5000 &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(script2572) &&
@@ -13892,12 +13895,12 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     gem35Body.generationConfig.thinkingConfig.thinkingLevel === "minimal"
   );
   const docsV2580Ok = Boolean(
-    sw2580.includes('const SHELL_CACHE = "sanhao-shell-v26.6.5"') &&
-    sw2580.includes('const ASSET_CACHE = "sanhao-assets-v26.6.5"') &&
-    fb2580.includes('version: "v26.6.5"') &&
+    sw2580.includes('const SHELL_CACHE = "sanhao-shell-v26.6.7"') &&
+    sw2580.includes('const ASSET_CACHE = "sanhao-assets-v26.6.7"') &&
+    fb2580.includes('version: "v26.6.7"') &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2580) && spec2580.length <= 5000 &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(script2580) &&
-    readme2580.includes("v26.6.5") &&
+    readme2580.includes("v26.6.7") &&
     !css2580.includes("!important") &&
     !css2580.includes("backdrop-filter")
   );
@@ -14174,10 +14177,10 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   const spec2590 = fs.readFileSync(path.join(ROOT, "docs/作品說明書.md"), "utf8");
   const script2590 = fs.readFileSync(path.join(ROOT, "docs/三分鐘Demo影片腳本.md"), "utf8");
   const versionSync2590Ok = Boolean(
-    sw2590.includes('const SHELL_CACHE = "sanhao-shell-v26.6.5"') &&
-    sw2590.includes('const ASSET_CACHE = "sanhao-assets-v26.6.5"') &&
-    fb2590.includes('version: "v26.6.5"') &&
-    readme2590.includes("v26.6.5") &&
+    sw2590.includes('const SHELL_CACHE = "sanhao-shell-v26.6.7"') &&
+    sw2590.includes('const ASSET_CACHE = "sanhao-assets-v26.6.7"') &&
+    fb2590.includes('version: "v26.6.7"') &&
+    readme2590.includes("v26.6.7") &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(spec2590) && spec2590.length <= 5000 &&
     /v2(?:5\.9\.0|6\.\d+(?:\.\d+)?)/.test(script2590) &&
     !/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(script2590) &&
@@ -15026,7 +15029,7 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
 }
 
 
-// ==================== v26.6.5 NATIVE AI-GENERATED BGM FILE ENGINE REGRESSION ====================
+// ==================== v26.6.7 NATIVE AI-GENERATED BGM FILE ENGINE REGRESSION ====================
 {
   const v2650Res = vm.runInContext(`(() => {
     const fakeSr = 24000;
@@ -15059,12 +15062,12 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     };
   })()`, ctx);
   if (!v2650Res || !v2650Res.ok) {
-    throw new Error("v26.6.5 AI-generated BGM file engine check failed: " + JSON.stringify(v2650Res));
+    throw new Error("v26.6.7 AI-generated BGM file engine check failed: " + JSON.stringify(v2650Res));
   }
 }
 
 
-// ==================== v26.6.5 SEER LEDGER INTEGRITY, DOUBLE-CHECK/ELDER BLOWUP & INSTANT WOLF-CHECK REACTION ====================
+// ==================== v26.6.7 SEER LEDGER INTEGRITY, DOUBLE-CHECK/ELDER BLOWUP & INSTANT WOLF-CHECK REACTION ====================
 {
   const v2660Res = vm.runInContext(`(() => {
     resetMatchToLobby();
@@ -15150,12 +15153,12 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     };
   })()`, ctx);
   if (!v2660Res || Object.values(v2660Res).some(v => !v)) {
-    throw new Error("v26.6.5 Seer logic & Wolf-Check reaction test failed: " + JSON.stringify(v2660Res));
+    throw new Error("v26.6.7 Seer logic & Wolf-Check reaction test failed: " + JSON.stringify(v2660Res));
   }
 }
 
 
-// ==================== v26.6.5 PRE-FREEZE DEEP AUDIT 7-BUG REGRESSION SUITE ====================
+// ==================== v26.6.7 PRE-FREEZE DEEP AUDIT 7-BUG REGRESSION SUITE ====================
 {
   const v2661Res = vm.runInContext(`(() => {
     resetMatchToLobby();
@@ -15271,12 +15274,12 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     };
   })()`, ctx);
   if (!v2661Res || Object.values(v2661Res).some(v => !v)) {
-    throw new Error("v26.6.5 Pre-Freeze audit regression test failed: " + JSON.stringify(v2661Res));
+    throw new Error("v26.6.7 Pre-Freeze audit regression test failed: " + JSON.stringify(v2661Res));
   }
 }
 
 
-// ==================== v26.6.5 THREE-PILLAR (LOGIC / UI / BGM) FINAL POLISH SUITE ====================
+// ==================== v26.6.7 THREE-PILLAR (LOGIC / UI / BGM) FINAL POLISH SUITE ====================
 {
   const v2662Res = vm.runInContext(`(() => {
     resetMatchToLobby();
@@ -15339,12 +15342,12 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
     return { logicVoteExposedFakeOk, uiIntelTagsOk, bgmToggleUnpausedOk };
   })()`, ctx);
   if (!v2662Res || Object.values(v2662Res).some(v => !v)) {
-    throw new Error("v26.6.5 Three-Pillar regression failed: " + JSON.stringify(v2662Res));
+    throw new Error("v26.6.7 Three-Pillar regression failed: " + JSON.stringify(v2662Res));
   }
 }
 
 
-// ==================== v26.6.5 GEMINI 3.8 INTERACTIONS TTS & ZERO-DOWNGRADE HARDENING SUITE ====================
+// ==================== v26.6.7 GEMINI 3.8 INTERACTIONS TTS & ZERO-DOWNGRADE HARDENING SUITE ====================
 {
   const apiTts2663 = (await import("../api/tts.js")).default;
   const origFetchNode = globalThis.fetch;
@@ -15562,13 +15565,13 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
   };
   for (const [k, v] of Object.entries(all2663)) {
     if (!v) {
-      throw new Error("v26.6.5 Voice Anti-Downgrade regression failed for " + k + ": " + JSON.stringify(all2663));
+      throw new Error("v26.6.7 Voice Anti-Downgrade regression failed for " + k + ": " + JSON.stringify(all2663));
     }
   }
 }
 
 
-// ==================== v26.6.5 FULL-APP WCAG AA CONTRAST & OFFLINE TAILWIND COMPLETENESS SUITE ====================
+// ==================== v26.6.7 FULL-APP WCAG AA CONTRAST & OFFLINE TAILWIND COMPLETENESS SUITE ====================
 {
   const comp2665 = fs.readFileSync(path.join(ROOT, "css/components.css"), "utf8");
   const tw2665 = fs.readFileSync(path.join(ROOT, "css/tailwind-local.css"), "utf8");
@@ -15586,9 +15589,262 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
                             !fs.readFileSync(path.join(ROOT, "js/core/orchestrator.js"), "utf8").includes("text-[11px]")
   };
   for (const [k, ok] of Object.entries(contrastChecks)) {
-    if (!ok) throw new Error("v26.6.5 Contrast & Visibility regression failed for " + k + ": " + JSON.stringify(contrastChecks));
+    if (!ok) throw new Error("v26.6.7 Contrast & Visibility regression failed for " + k + ": " + JSON.stringify(contrastChecks));
   }
 }
 
-console.log("[OK] Full v20.0 .. v26.6.5 E2E smoke test PASSED!");
+// ==================== v26.6.7 TRUE-SEER JUDGMENT, GOLD-WATER REACTION & BETRAYED WOLF-CHECK SUITE ====================
+{
+  const v2666Res = vm.runInContext(`(function () {
+    el("selectModeCount").value = "8";
+    el("selectAiDifficulty").value = "pro";
+    el("chkSheriffMode").checked = true;
+    startNewGame();
+
+    const m = state.match;
+    m.phase = "DAY_SPEECH";
+    m.day = 2;
+    m.playerSeatId = 1;
+    state.playerSeatId = 1;
+    state.spectatorMode = false;
+    m.spectatorMode = false;
+    m.sheriffElectionPending = false;
+    // Assign deterministic roles on 8-seat board:
+    // 1=Player(villager), 2=RealSeer(seer), 3=GoodVillager(villager, balanced), 4=GoodHunter(hunter),
+    // 5=GoodWitch(witch), 6=FakeSeerWolf(wolf), 7=WolfMate(wolf), 8=GoodVillager2(villager, gullible)
+    const roleMap = {
+      1: { role: "villager", team: "good", isElder: false },
+      2: { role: "seer", team: "good", isElder: false },
+      3: { role: "villager", team: "good", isElder: false, deductionStyle: "balanced" },
+      4: { role: "hunter", team: "good", isElder: false, deductionStyle: "balanced" },
+      5: { role: "witch", team: "good", isElder: false, deductionStyle: "skeptical" },
+      6: { role: "wolf", team: "wolf", isElder: false, fakeSeer: true },
+      7: { role: "wolf", team: "wolf", isElder: false },
+      8: { role: "villager", team: "good", isElder: false, deductionStyle: "gullible" }
+    };
+    m.seats.forEach(function (s) {
+      const cfg = roleMap[s.id];
+      s.alive = true;
+      s.role = cfg.role;
+      s.team = cfg.team;
+      s.isElder = false;
+      s.elderShieldUsed = false;
+      s.voteDisabled = false;
+      s.claimedRole = null;
+      s.fakeSeer = Boolean(cfg.fakeSeer);
+      s.fakeSeerLedger = [];
+      s.checkedHistory = [];
+      if (cfg.deductionStyle) s.deductionStyle = cfg.deductionStyle;
+      s.suspicionMap = {};
+      m.seats.forEach(function (o) { if (o.id !== s.id) s.suspicionMap[o.id] = 50; });
+    });
+
+    // --- Test A: Single Uncontested Seer gives Gold-Water -> Good AI judges who is True Seer & reacts to Gold-Water ---
+    m.seats[1].claimedRole = null;
+    m.seats[1].checkedHistory = [];
+    m.seats[1].alive = true;
+    const realSeer = getSeat(2);
+    const goldRecipient = getSeat(3);
+    const bystanderGood = getSeat(4);
+    realSeer.claimedRole = "seer";
+    realSeer.checkedHistory = [{ day: 1, targetId: 3, isWolf: false }];
+    m.daySpeechEvents = [{
+      day: 2,
+      speakerId: 2,
+      claimRole: "seer",
+      vouchId: 3,
+      checkedGoodId: 3,
+      checkedWolfId: null,
+      rawText: "我是明心觀察員，昨晚查驗 3號 是金水好人！"
+    }];
+    m.allSpeechEvents = m.daySpeechEvents.slice();
+    m.logs = [{ day: 2, kind: "speech", speakerId: 2, text: "我是明心觀察員，昨晚查驗 3號 是金水好人！" }];
+
+    // Stage 1: Instant Gold-Water reaction on AI seat #3 & Player seat #1
+    triggerInstantGoldWaterReaction(realSeer, 3, "day");
+    const reactBadgeAi = el("targetReactBadge").textContent;
+    const instantGoldAiOk = reactBadgeAi.includes("獲發金水");
+
+    triggerInstantGoldWaterReaction(realSeer, 1, "day");
+    const instantGoldPlayerOk = m.todayEvents && m.todayEvents.seerGoldYouId === 2;
+
+    // Stage 2: Recipient #3 speaks -> explicitly reacts to Gold-Water & stands with True Seer #2!
+    const spGoldRecip = buildHeuristicAiSpeech(goldRecipient);
+    const goldRecipReactedOk = Boolean(
+      spGoldRecip &&
+      spGoldRecip.standWithSeerId === 2 &&
+      spGoldRecip.vouchId === 2 &&
+      /金水/.test(spGoldRecip.text) &&
+      /真觀察員|觀察員/.test(spGoldRecip.text)
+    );
+
+    // Bystander Good #4 speaks -> judges #2 is True Seer & protects Gold-Water #3 (never puts #3 in wolfPits!)
+    const snapBystander = createBlindMatchSnapshot(bystanderGood, { module: "test_v2666_single" });
+    const slotBystander = buildTableSlotAndWorldAnalysis(bystanderGood, snapBystander);
+    const spBystander = buildHeuristicAiSpeech(bystanderGood);
+    const singleSeerJudgeOk = Boolean(
+      slotBystander.seerJudgment &&
+      slotBystander.seerJudgment.mode === "single_uncontested" &&
+      slotBystander.seerJudgment.trustedSeerId === 2 &&
+      slotBystander.seerJudgment.trustedGoldIds.indexOf(3) !== -1 &&
+      spBystander &&
+      spBystander.standWithSeerId === 2 &&
+      (!Array.isArray(spBystander.wolfPits) || spBystander.wolfPits.indexOf(3) === -1) &&
+      /真觀察員/.test(spBystander.text) &&
+      /金水/.test(spBystander.text)
+    );
+
+    // --- Test B: Real Seer (#2) receives Fake Gold-Water from Fake Seer (#6) on Day 1 -> NEVER hides, immediately counter-jumps! ---
+    m.day = 1;
+    realSeer.claimedRole = null;
+    realSeer.name = "墨白"; // High godHideBias persona who normally hides on Day 1!
+    realSeer.deductionStyle = "skeptical";
+    realSeer.checkedHistory = [{ day: 1, targetId: 8, isWolf: false }];
+    const fakeSeer = getSeat(6);
+    fakeSeer.claimedRole = "seer";
+    m.daySpeechEvents = [{
+      day: 1,
+      speakerId: 6,
+      claimRole: "seer",
+      vouchId: 2,
+      checkedGoodId: 2,
+      checkedWolfId: null,
+      rawText: "我是明心觀察員，昨晚查驗 2號 是金水好人！"
+    }];
+    m.allSpeechEvents = m.daySpeechEvents.slice();
+    m.logs = [{ day: 1, kind: "speech", speakerId: 6, text: "我是明心觀察員，昨晚查驗 2號 是金水好人！" }];
+
+    const spRealCounterGold = buildHeuristicAiSpeech(realSeer);
+    const realSeerRejectsFakeGoldOk = Boolean(
+      spRealCounterGold &&
+      spRealCounterGold.claimSeer === true &&
+      spRealCounterGold.accuseId === 6 &&
+      /假金水/.test(spRealCounterGold.text) &&
+      /真明心觀察員|真正的明心觀察員/.test(spRealCounterGold.text)
+    );
+
+    // --- Test C: Trusted Seer Betrayal Wolf-Check ("如果自己信的預言家發你查殺反應要很大") ---
+    m.day = 2;
+    realSeer.claimedRole = "seer";
+    fakeSeer.claimedRole = "seer";
+    const betrayedHunter = getSeat(4);
+    betrayedHunter.claimedRole = null;
+    betrayedHunter.hunterAnnounced = false;
+    const betrayedVillager = getSeat(8);
+    betrayedVillager.claimedRole = null;
+
+    // Day 1 history: Both #4 and #8 voted for Fake Seer #6 in Sheriff election AND #8 stood with #6 in Day 1 speech; Player #1 marked #6 good!
+    m.sheriffVoteRecord = {
+      day: 1,
+      liveElection: true,
+      winnerId: 6,
+      candidateIds: [2, 6],
+      withdrawnIds: [],
+      seerClaimIds: [2, 6],
+      ballots: [
+        { voterId: 4, targetId: 6, weight: 1 },
+        { voterId: 8, targetId: 6, weight: 1 },
+        { voterId: 1, targetId: 6, weight: 1 },
+        { voterId: 3, targetId: 2, weight: 1 }
+      ]
+    };
+    state.playerMarks = { 6: "good" };
+    m.allSpeechEvents = [
+      { day: 1, speakerId: 6, claimRole: "seer", checkedGoodId: 7, rawText: "我是觀察員，7號金水" },
+      { day: 1, speakerId: 2, claimRole: "seer", checkedGoodId: 3, rawText: "我才是真觀察員，3號金水" },
+      { day: 1, speakerId: 8, standWithSeerId: 6, vouchId: 6, accuseId: 2, rawText: "我站邊 6號 觀察員！" },
+      // Now on Day 2, #6 turns around and Wolf-Checks #8, #4, and Player #1!
+      { day: 2, speakerId: 6, claimRole: "seer", checkedWolfId: 8, accuseId: 8, rawText: "昨晚我查驗 8號 是酸民狼查殺！" }
+    ];
+    m.daySpeechEvents = [m.allSpeechEvents[3]];
+    m.logs = [{ day: 2, kind: "speech", speakerId: 6, text: "昨晚我查驗 8號 是酸民狼查殺！" }];
+
+    const trustCheck8 = didSeatPreviouslyTrustSeer(8, 6, null);
+    const trustCheck4 = didSeatPreviouslyTrustSeer(4, 6, null);
+    const trustHistoryDetectedOk = Boolean(trustCheck8.trusted && trustCheck8.via === "speech_stand" && trustCheck4.trusted && trustCheck4.via === "sheriff_vote");
+
+    // Instant betrayal reaction on AI #8 & Player #1
+    triggerInstantWolfCheckReaction(fakeSeer, 8, "day");
+    const aiBetrayalBadgeOk = el("targetReactBadge").textContent.includes("信錯背刺・當場反水");
+
+    triggerInstantWolfCheckReaction(fakeSeer, 1, "day");
+    const playerBetrayalFlagOk = Boolean(m.todayEvents.seerBetrayedYouId === 6 && state.activeClash && state.activeClash.kind === "trusted_seer_betrayed_you");
+
+    // Stage 2 Speech Turn: #8 awakens furiously, admits trusting #6 earlier, flips standWithSeerId & vouchId to rival True Seer #2, and locks accuseId = 6!
+    const spBetrayed8 = buildHeuristicAiSpeech(betrayedVillager);
+    const betrayedFlipOk = Boolean(
+      spBetrayed8 &&
+      spBetrayed8.accuseId === 6 &&
+      spBetrayed8.standWithSeerId === 2 &&
+      spBetrayed8.vouchId === 2 &&
+      spBetrayed8.emotion === "urgent" &&
+      betrayedVillager.suspicionMap[6] === 100 &&
+      betrayedVillager.suspicionMap[2] <= 10 &&
+      /痛心認錯/.test(spBetrayed8.text) &&
+      /反水/.test(spBetrayed8.text)
+    );
+
+    // Player Quick Speech Cards check (Betrayed Wolf-Check card & Gold-Water cards)
+    m.allSpeechEvents.push({ day: 2, speakerId: 6, claimRole: "seer", checkedWolfId: 1, accuseId: 1, rawText: "1號查殺" });
+    m.phase = 'DAY_PLAYER_TURN'; preparePlayerSpeechPanel(); const plCardsBetray = state._lastPreparedSpeechCards || [];
+    const hasPlayerBetrayCard = Array.isArray(plCardsBetray) && plCardsBetray.some(c => c && c.tgTag === "痛心反水重錘" && c.draftPatch && c.draftPatch.standSeerId === 2 && c.draftPatch.wolfIds[0] === 6);
+
+    // Also test Player Gold-Water Quick Speech Cards ("接金水站邊" & "拒吃假金水")
+    m.todayEvents.seerFramedYouId = null;
+    m.todayEvents.seerBetrayedYouId = null;
+    m.todayEvents.seerGoldYouId = 2;
+    m.allSpeechEvents = m.allSpeechEvents.filter(ev => ev.checkedWolfId !== 1);
+    m.allSpeechEvents.push({ day: 2, speakerId: 2, claimRole: "seer", checkedGoodId: 1, vouchId: 1, rawText: "1號金水" });
+    m.phase = 'DAY_PLAYER_TURN'; preparePlayerSpeechPanel(); const plCardsGold = state._lastPreparedSpeechCards || []; m.phase = 'DAY_SPEECH';
+    const hasPlayerGoldCards = Array.isArray(plCardsGold) &&
+      plCardsGold.some(c => c && c.tgTag === "接金水站邊" && c.draftPatch && c.draftPatch.standSeerId === 2) &&
+      plCardsGold.some(c => c && c.tgTag === "拒吃假金水" && c.draftPatch && c.draftPatch.wolfIds[0] === 2);
+
+    // --- Test D: Dead Night-Killed Seer (#2) vs Unprotected Surviving Fake Seer (#6) -> Good AI judges #2 True Seer & #6 Fake! ---
+    m.day = 3;
+    realSeer.alive = false;
+    realSeer.outReason = "第2晚遭酸民狼夜襲離席";
+    m.todayEvents = { accusedYouId: null, fakeSeerId: null, toxicSlipId: null, seerGoldYouId: null, seerBetrayedYouId: null };
+    m.daySpeechEvents = [
+      { day: 3, speakerId: 6, claimRole: "seer", checkedGoodId: 7, hasToxicSlip: true, rawText: "我是觀察員，大家別吵！" }
+    ];
+    m.allSpeechEvents.push(m.daySpeechEvents[0]);
+    const snapDeadVsAlive = createBlindMatchSnapshot(goldRecipient, { module: "test_v2666_dead_vs_alive" });
+    const slotDeadVsAlive = buildTableSlotAndWorldAnalysis(goldRecipient, snapDeadVsAlive);
+    const spDeadVsAlive = buildHeuristicAiSpeech(goldRecipient);
+    const deadVsAliveJudgeOk = Boolean(
+      slotDeadVsAlive.seerJudgment &&
+      slotDeadVsAlive.seerJudgment.mode === "alive_vs_dead" &&
+      slotDeadVsAlive.seerJudgment.trustedSeerId === 2 &&
+      slotDeadVsAlive.seerJudgment.fakeSeerIds.indexOf(6) !== -1 &&
+      spDeadVsAlive &&
+      spDeadVsAlive.accuseId === 6 &&
+      /真明心觀察員/.test(spDeadVsAlive.text) &&
+      /假觀察員/.test(spDeadVsAlive.text)
+    );
+
+    return {
+      instantGoldAiOk,
+      instantGoldPlayerOk,
+      goldRecipReactedOk,
+      singleSeerJudgeOk,
+      realSeerRejectsFakeGoldOk,
+      trustHistoryDetectedOk,
+      aiBetrayalBadgeOk,
+      playerBetrayalFlagOk,
+      betrayedFlipOk,
+      hasPlayerBetrayCard,
+      hasPlayerGoldCards,
+      deadVsAliveJudgeOk
+    };
+  })()`, ctx);
+
+  for (const [k, ok] of Object.entries(v2666Res)) {
+    if (!ok) {
+      throw new Error("v26.6.7 Seer Judgment / Gold-Water / Betrayal suite failed at " + k + ": " + JSON.stringify(v2666Res));
+    }
+  }
+}
+
+console.log("[OK] Full v20.0 .. v26.6.7 E2E smoke test PASSED!");
 

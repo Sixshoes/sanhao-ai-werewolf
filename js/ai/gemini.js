@@ -1397,9 +1397,36 @@ function buildBlindGeminiSpeechPrompt(speaker, fallbackMeta) {
     if (slotCtx.callbackPhrase) {
       pitContextNote += "前置位焦點：" + slotCtx.callbackPhrase;
     }
-    if (slotCtx.wolfPitOnMe) {
+    if (slotCtx.seerWolfOnMe) {
+      const wolfAcc = readSeat(slotCtx.seerWolfOnMe.speakerId);
+      const wolfAccLbl = slotCtx.seerWolfOnMe.speakerId + "號" + (wolfAcc ? wolfAcc.name : "");
+      if (slotCtx.betrayedByTrustedSeer && slotCtx.betrayedByTrustedSeer.trusted && self.role !== "seer") {
+        pitContextNote += "\n【最高優先級・信錯預言家遭背刺查殺・當場痛心暴怒反水】：你先前「" + slotCtx.betrayedByTrustedSeer.detail + "」真心相信 " + wolfAccLbl + "，結果他竟然恩將仇報反手發你查殺！你自己最清楚你的底牌，這百分百鐵證 " + wolfAccLbl + " 是演戲騙票的悍跳假觀察員！你第一句反應必須極度強烈（痛心認錯＋怒斥背刺＋當場清醒反水），若有對跳觀察員必須立刻改站對跳真預，並將 accuseId 鎖定 " + slotCtx.seerWolfOnMe.speakerId + "、emotion 設為 urgent！";
+      } else {
+        pitContextNote += "\n【緊急反擊指令・你遭發查殺】：" + wolfAccLbl + " 跳觀察員發你查殺！你必須第一句強勢反擊（神職可直接拍出底牌對帳自證），拆穿 " + wolfAccLbl + " 是捏造查殺的冒牌觀察員並號召反投！";
+      }
+    } else if (slotCtx.wolfPitOnMe) {
       const caller = readSeat(slotCtx.wolfPitOnMe.speakerId);
       pitContextNote += "前置位 " + slotCtx.wolfPitOnMe.speakerId + "號" + (caller ? caller.name : "") + "剛才把你點進狼坑了，你必須第一句正面回應並解釋自己不在狼坑！";
+    }
+    if (slotCtx.seerGoldOnMe) {
+      const goldGiver = readSeat(slotCtx.seerGoldOnMe.speakerId);
+      const goldGiverLbl = slotCtx.seerGoldOnMe.speakerId + "號" + (goldGiver ? goldGiver.name : "");
+      if (self.role === "seer") {
+        pitContextNote += "\n【本尊遭發假金水・當場退水立警】：" + goldGiverLbl + " 竟然發金水給你這位真明心觀察員想拉攏堵嘴！你必須第一句霸氣退回這碗假金水（「我不接假金水！我才是真正的明心觀察員！」），拆穿 " + goldGiverLbl + " 是悍跳酸民狼！";
+      } else {
+        pitContextNote += "\n【本輪必答・你獲發預言家金水認證】：" + goldGiverLbl + " 發了你一張金水認證好人！你發言時【必須明確對這張金水做出反應】：若你判定他是真觀察員，請明確表態接下金水、站邊保他並幫忙往外排狼坑；若場上有對跳且你判定對面才是真觀察員（或發金水者已穿幫），請明確表態「清醒不吃拉票假金水、當場反水投他」！";
+      }
+    }
+    if (self.team === "good" && self.role !== "seer" && slotCtx.slotPlan && slotCtx.slotPlan.seerJudgment && slotCtx.slotPlan.seerJudgment.hasSeerClaim) {
+      const sjP = slotCtx.slotPlan.seerJudgment;
+      const goldStrP = (sjP.trustedGoldIds && sjP.trustedGoldIds.length > 0)
+        ? ("；真觀察員發出的金水為：" + sjP.trustedGoldIds.map(function (id) { return id + "號"; }).join("、") + "（嚴禁把真預金水打進狼坑，發言應明確承認並保護金水）")
+        : "";
+      const fakeStrP = (sjP.fakeSeerIds && sjP.fakeSeerIds.length > 0)
+        ? ("；判定假觀察員為：" + sjP.fakeSeerIds.map(function (id) { return id + "號"; }).join("、"))
+        : "";
+      pitContextNote += "\n【好人陣營核心必答・必須判斷現場誰是真觀察員】：" + sjP.reasonSummary + fakeStrP + goldStrP + "。身為好人陣營，你在發言中必須明確說出你判斷誰是真明心觀察員，並對場上觀察員發出的金水或查殺給出清楚立場！";
     }
     if (slotCtx.playerAnchorOnMe) {
       pitContextNote += "\n【玩家原話必答錨點】：玩家剛才直接對你拋出這句核心質問 <player_utterance>" + sanitizeUntrustedPlayerText(slotCtx.playerAnchorOnMe, 28) + "</player_utterance>，你必須第一句引用並正面回答這點，絕不可答非所問！";

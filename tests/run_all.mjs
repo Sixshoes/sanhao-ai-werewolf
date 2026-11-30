@@ -45,33 +45,60 @@ try {
     .sort()
     .map((f) => `assets/bgm/${f}`);
 
-  const pickTrack = (rx) => audioFiles.find((rel) => rx.test(path.basename(rel, path.extname(rel)))) || null;
+  const stemOf = (rel) => path.basename(rel, path.extname(rel));
   let manifestPayload;
   if (audioFiles.length === 0) {
     manifestPayload = { version: 1, hasGeneratedBgm: false, files: [], tracks: {} };
   } else {
-    const peace = pickTrack(/twilight|lobby|peace|tea|calm|qingming|茶|清茗|書院|晨|暮|靜/i) || pickTrack(/day|白|日|晝/i) || audioFiles[0];
-    const dayT = pickTrack(/day|discussion|talk|品茗|白|日|晝/i) || peace;
-    const sheriffT = pickTrack(/sheriff|elect|主茗|推舉/i) || dayT;
-    const nightT = pickTrack(/night|dark|moon|mist|夜|暗|霧|月/i) || pickTrack(/tension|suspense|vote|緊|懸|疑/i) || (audioFiles[1] || peace);
-    const voteT = pickTrack(/vote|judge|trial|tension|投|決|審|緊/i) || nightT;
-    const mpT = pickTrack(/matchpoint|climax|final_battle|賽點|決戰|高潮/i) || voteT;
-    const finT = pickTrack(/finale|end|win|outro|clear|終|勝|圓滿|歸/i) || peace;
+    const used = new Set();
+    const pickUnusedFirst = (rx) => {
+      const fresh = audioFiles.find((rel) => !used.has(rel) && rx.test(stemOf(rel)));
+      if (fresh) {
+        used.add(fresh);
+        return fresh;
+      }
+      return audioFiles.find((rel) => rx.test(stemOf(rel))) || null;
+    };
+
+    // Pass 1: Exact 7-slot primary keywords & UI movement titles (壹暮色/貳深夜/參晨光/肆上警/伍對決/陸聽牌/柒終局)
+    const exactTwilight = pickUnusedFirst(/(?:^|[_\-\s])0?1[_\-\s]|twilight|lobby|暮色|迎賓|大廳|^壹/i);
+    const exactNight = pickUnusedFirst(/(?:^|[_\-\s])0?2[_\-\s]|night|深夜|天黑|迷霧|^貳/i);
+    const exactDay = pickUnusedFirst(/(?:^|[_\-\s])0?3[_\-\s]|(?:^|[^a-z])day(?:[^a-z]|$)|discussion|晨光|論道|品茗|白天|^參/i);
+    const exactSheriff = pickUnusedFirst(/(?:^|[_\-\s])0?4[_\-\s]|sheriff|elect|上警|爭鋒|競選|主茗|推舉|^肆/i);
+    const exactVote = pickUnusedFirst(/(?:^|[_\-\s])0?5[_\-\s]|vote|trial|judge|公投|對決|表決|^伍/i);
+    const exactMp = pickUnusedFirst(/(?:^|[_\-\s])0?6[_\-\s]|matchpoint|climax|final_battle|聽牌|茶涼|賽點|決戰|高潮|^陸/i);
+    const exactFinale = pickUnusedFirst(/(?:^|[_\-\s])0?7[_\-\s]|finale|outro|ending|終局|因果|圓滿|謝幕|^柒/i);
+
+    // Pass 2: Broad mood fallback when fewer than 7 files are present
+    const peace = exactTwilight || pickUnusedFirst(/peace|tea|calm|qingming|清茗|書院|暮|靜/i) || exactDay || audioFiles[0];
+    const dayT = exactDay || pickUnusedFirst(/talk|白|日|晝|晨/i) || peace;
+    const sheriffT = exactSheriff || dayT;
+    const nightT = exactNight || pickUnusedFirst(/dark|moon|mist|夜|暗|月/i) || pickUnusedFirst(/tension|suspense|緊|懸|疑/i) || (audioFiles[1] || peace);
+    const voteT = exactVote || pickUnusedFirst(/tension|suspense|投|決|審|緊/i) || nightT;
+    const mpT = exactMp || voteT;
+    const finT = exactFinale || pickUnusedFirst(/end|win|clear|終|勝|歸/i) || peace;
+
+    const tracksObj = {
+      twilight: peace,
+      night: nightT,
+      day: dayT,
+      sheriff: sheriffT,
+      vote: voteT,
+      matchpoint: mpT,
+      finale: finT
+    };
+    const uniqueBound = new Set(Object.values(tracksObj).filter(Boolean)).size;
     manifestPayload = {
       version: 1,
       hasGeneratedBgm: true,
       files: audioFiles,
-      tracks: {
-        twilight: peace,
-        day: dayT,
-        sheriff: sheriffT,
-        night: nightT,
-        vote: voteT,
-        matchpoint: mpT,
-        finale: finT
-      }
+      tracks: tracksObj
     };
-    console.log(`[BGM-SYNC] 已自動綁定 ${audioFiles.length} 首 AI 生成配樂檔 -> assets/bgm/manifest.json`);
+    const slotPreview = Object.entries(tracksObj)
+      .map(([k, v]) => `${k}:${path.basename(v)}`)
+      .join(" | ");
+    console.log(`[BGM-SYNC] 已自動綁定 ${audioFiles.length} 首 AI 配樂檔（啟用 ${uniqueBound}/7 獨立槽位） -> assets/bgm/manifest.json`);
+    console.log(`[BGM-SLOTS] ${slotPreview}`);
   }
   fs.writeFileSync(path.join(bgmDir, "manifest.json"), JSON.stringify(manifestPayload, null, 2) + "\n", "utf8");
 } catch (e) {

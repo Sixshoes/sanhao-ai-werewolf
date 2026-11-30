@@ -25,7 +25,7 @@ function shouldWolfEmitToxicSlip(speaker, day, salt, panicBoost) {
 
 function tryDefendOrCounterClaim(speaker, ctx) {
   const {
-    snap, getBlindSeat, aliveOthers, day, seatLabel, pickVoice, seerWolfOnMe, accuseOnMe, wolfPitOnMe,
+    snap, getBlindSeat, aliveOthers, day, seatLabel, pickVoice, seerWolfOnMe, betrayedByTrustedSeer, seerGoldOnMe, accuseOnMe, wolfPitOnMe,
     priorGodClaims, priorSameRoleSteal, slotPlan, dualSeerWorlds,
     spokenOthers, unspokenOthers, spokeToday, playerAnchorOnMe
   } = ctx;
@@ -221,12 +221,26 @@ function tryDefendOrCounterClaim(speaker, ctx) {
     };
   }
 
-  // 0A. HIGHEST PRIORITY: Someone earlier today claimed Seer and called ME a Wolf!
+  // 0A. HIGHEST PRIORITY: Someone earlier claimed Seer and called ME a Wolf! (With Explosive Betrayal Flip when trusted!)
   if (seerWolfOnMe) {
     const accSeat = readSeat(seerWolfOnMe.speakerId);
     const accName = seatLabel(accSeat);
     speaker.suspicionMap[seerWolfOnMe.speakerId] = 100;
-    const wPits0A = mergePits(seerWolfOnMe.speakerId, baseWolfIds, 2, null);
+    const isBetrayed0A = Boolean(betrayedByTrustedSeer && betrayedByTrustedSeer.trusted && speaker.role !== "seer");
+    const expMap0A = (slotPlan && slotPlan.exposedFakeMap) || {};
+    const rivalSeer0A = aliveOthers.find(function (s) {
+      return s && s.id !== seerWolfOnMe.speakerId && s.claimedRole === "seer" && !expMap0A[s.id];
+    }) || null;
+    if (rivalSeer0A && speaker.team === "good" && speaker.role !== "seer") {
+      speaker.suspicionMap[rivalSeer0A.id] = Math.min(speaker.suspicionMap[rivalSeer0A.id] || 50, isBetrayed0A ? 8 : 22);
+    }
+    const rivalFlipClause = rivalSeer0A
+      ? ("我當場清醒反水，回頭認證 " + seatLabel(rivalSeer0A) + " 才是全場唯一的真明心觀察員，")
+      : "";
+    const betrayalLeadClause = isBetrayed0A
+      ? ("我必須向全場好人痛心認錯！我" + (betrayedByTrustedSeer.detail || "前面還真心站邊信他") + "，結果 " + accName + " 竟然恩將仇報反手發我查殺？！")
+      : "";
+    const wPits0A = mergePits(seerWolfOnMe.speakerId, baseWolfIds, 2, rivalSeer0A ? rivalSeer0A.id : null);
 
     if (speaker.team === "good") {
       if (speaker.role === "seer" && speaker.checkedHistory.length > 0) {
@@ -246,29 +260,35 @@ function tryDefendOrCounterClaim(speaker, ctx) {
           claimSeer: true,
           accuseId: seerWolfOnMe.speakerId,
           vouchId: v0A,
+          emotion: "urgent",
           wolfPits: mergePits(seerWolfOnMe.speakerId, myBest.isWolf ? [myBest.targetId].concat(wPits0A) : wPits0A, 2, v0A),
           goodPits: mergePits(v0A, baseGoodIds, 2, seerWolfOnMe.speakerId),
           standWithSeerId: speaker.id,
           checkedWolfId: myBest.isWolf ? myBest.targetId : null,
           checkedGoodId: myBest.isWolf ? null : myBest.targetId,
           hasToxicSlip: false,
-          text: rebutLead + "前置位 " + accName + " 竟然冒充明心觀察員硬把我查進狼坑？！我才是真觀察員，查證過 " + myTarget + " 是" + (myBest.isWolf ? "酸民狼" : "好人") + "！他敢直接污衊我，百分百證明 " + accName + " 才是冒牌狼坑位，大家直接集中投他！" + signoff
+          text: rebutLead + "前置位 " + accName + " 竟然冒充明心觀察員硬把我查進狼坑？！我才是真觀察員，查證過 " + myTarget + " 是" + (myBest.isWolf ? "酸民狼" : "好人") + "！他敢直接污衊真預，百分百證明 " + accName + " 才是冒牌狼坑位，大家直接集中投他！" + signoff
         };
       }
       if (speaker.role === "witch") {
         speaker.claimedRole = "witch";
         speaker.witchAnnouncedSave = true;
         const saveNote = speaker.savedSeatId ? ("我之前還用暖心回甘茶護回過 " + fmtSeatNum(speaker.savedSeatId) + "號，") : "";
+        const vWitch = (speaker.savedSeatId && speaker.savedSeatId !== seerWolfOnMe.speakerId) ? speaker.savedSeatId : (rivalSeer0A ? rivalSeer0A.id : null);
         return {
           targetId: seerWolfOnMe.speakerId,
           relationType: "suspect",
           claimRole: "witch",
           accuseId: seerWolfOnMe.speakerId,
-          vouchId: speaker.savedSeatId || null,
+          vouchId: vWitch,
+          standWithSeerId: rivalSeer0A ? rivalSeer0A.id : null,
+          emotion: "urgent",
           wolfPits: wPits0A,
-          goodPits: mergePits(speaker.savedSeatId || null, baseGoodIds, 2, seerWolfOnMe.speakerId),
+          goodPits: mergePits(vWitch, rivalSeer0A ? [rivalSeer0A.id].concat(baseGoodIds) : baseGoodIds, 2, seerWolfOnMe.speakerId),
           hasToxicSlip: false,
-          text: rebutLead + "前置位 " + accName + " 居然假冒明心觀察員硬把我點進狼坑？！我直接亮出滴水奉茶師底牌給大家看，" + saveNote + "我百分之百是好夥伴，這直接鐵證 " + accName + " 就是冒牌酸民狼，這輪一起投 " + accName + "！" + signoff
+          text: isBetrayed0A
+            ? (rebutLead + betrayalLeadClause + "我直接拍出滴水奉茶師底牌給全場對帳：" + saveNote + "他敢背刺查殺真奉茶師，百分百鐵證 " + accName + " 是演戲騙票的悍跳假觀察員！" + rivalFlipClause + "這輪全場好人跟我一起把背刺狼 " + accName + " 投出去！" + signoff)
+            : (rebutLead + "前置位 " + accName + " 居然假冒明心觀察員硬把我點進狼坑？！我直接亮出滴水奉茶師底牌給大家看，" + saveNote + "我百分之百是好夥伴，這直接鐵證 " + accName + " 就是冒牌酸民狼，" + rivalFlipClause + "這輪一起投 " + accName + "！" + signoff)
         };
       }
       if (speaker.role === "hunter") {
@@ -279,11 +299,15 @@ function tryDefendOrCounterClaim(speaker, ctx) {
           relationType: "suspect",
           claimRole: "hunter",
           accuseId: seerWolfOnMe.speakerId,
-          vouchId: null,
+          vouchId: rivalSeer0A ? rivalSeer0A.id : null,
+          standWithSeerId: rivalSeer0A ? rivalSeer0A.id : null,
+          emotion: "urgent",
           wolfPits: wPits0A,
-          goodPits: mergePits(null, baseGoodIds, 2, seerWolfOnMe.speakerId),
+          goodPits: mergePits(rivalSeer0A ? rivalSeer0A.id : null, baseGoodIds, 2, seerWolfOnMe.speakerId),
           hasToxicSlip: false,
-          text: rebutLead + "前置位 " + accName + " 居然敢假扮觀察員把我點進狼坑？我直接亮出直心糾察長底牌提醒全場：我是正氣好夥伴，這證明 " + accName + " 鐵定在狼坑裡！大家這輪投他，不然我離席一定發動共鳴帶他一起冷靜！"
+          text: isBetrayed0A
+            ? (rebutLead + betrayalLeadClause + "虧我之前還信他，我直接拍出直心糾察長底牌！" + rivalFlipClause + "敢背刺查殺真糾察長，坐實 " + accName + " 鐵狼無疑！這輪全場跟我反水投死 " + accName + "，就算我離席也必定開共鳴帶走他！")
+            : (rebutLead + "前置位 " + accName + " 居然敢假扮觀察員把我點進狼坑？我直接亮出直心糾察長底牌提醒全場：我是正氣好夥伴，" + rivalFlipClause + "這證明 " + accName + " 鐵定在狼坑裡！大家這輪投他，不然我離席一定發動共鳴帶他一起冷靜！")
         };
       }
       if (speaker.role === "guard") {
@@ -292,33 +316,43 @@ function tryDefendOrCounterClaim(speaker, ctx) {
         const gLastId0A = snap ? snap.lastGuardTargetId : state.match.lastGuardTargetId;
         const gLast0A = gLastId0A ? readSeat(gLastId0A) : null;
         const gNote0A = gLast0A ? ("昨晚我才展開護心結界守過 " + seatLabel(gLast0A) + "，") : "";
-        const gVouch0A = (gLast0A && gLast0A.alive && gLast0A.id !== speaker.id && gLast0A.id !== seerWolfOnMe.speakerId) ? gLast0A.id : null;
+        const gVouch0A = (gLast0A && gLast0A.alive && gLast0A.id !== speaker.id && gLast0A.id !== seerWolfOnMe.speakerId)
+          ? gLast0A.id
+          : (rivalSeer0A ? rivalSeer0A.id : null);
         return {
           targetId: seerWolfOnMe.speakerId,
           relationType: "suspect",
           claimRole: "guard",
           accuseId: seerWolfOnMe.speakerId,
           vouchId: gVouch0A,
+          standWithSeerId: rivalSeer0A ? rivalSeer0A.id : null,
+          emotion: "urgent",
           wolfPits: wPits0A,
-          goodPits: mergePits(gVouch0A, baseGoodIds, 2, seerWolfOnMe.speakerId),
+          goodPits: mergePits(gVouch0A, rivalSeer0A ? [rivalSeer0A.id].concat(baseGoodIds) : baseGoodIds, 2, seerWolfOnMe.speakerId),
           hasToxicSlip: false,
-          text: rebutLead + "前置位 " + accName + " 竟然冒充觀察員硬把我查進狼坑？！我直接拍出護心守衛底牌，" + gNote0A + "敢亂查殺守衛直接坐實 " + accName + " 是冒牌酸民狼，這輪全場集中投 " + accName + "！" + signoff
+          text: isBetrayed0A
+            ? (rebutLead + betrayalLeadClause + "我直接拍出護心守衛底牌！" + gNote0A + "敢恩將仇報查殺守衛，百分百坐實 " + accName + " 是騙票假觀察員！" + rivalFlipClause + "這輪全場好人集中把背刺假預 " + accName + " 請離！" + signoff)
+            : (rebutLead + "前置位 " + accName + " 竟然冒充觀察員硬把我查進狼坑？！我直接拍出護心守衛底牌，" + gNote0A + "敢亂查殺守衛直接坐實 " + accName + " 是冒牌酸民狼，" + rivalFlipClause + "這輪全場集中投 " + accName + "！" + signoff)
         };
       }
       if (speaker.isElder) {
         speaker.claimedRole = "elder";
         speaker.elderAnnounced = true;
         const elderFlipText = speaker.elderShieldUsed
-          ? (rebutLead + accName + " 竟然敢自稱觀察員發我查殺？全場昨天都親眼見證我翻出【清心長老】底牌免於離席了，查殺真長老百分百坐實 " + accName + " 就是悍跳假觀察員鐵狼！好人別再分票，這輪全場直接把鐵狼 " + accName + " 投出去！" + signoff)
-          : (rebutLead + accName + " 居然假跳觀察員硬把我查進狼坑？我直接亮出清心長老底牌自證好人，他敢亂發我查殺直接鐵證 " + accName + " 是冒牌酸民狼，這輪一起反投 " + accName + "！" + signoff);
+          ? (rebutLead + betrayalLeadClause + accName + " 竟然敢自稱觀察員發我查殺？全場都親眼見證我翻出【清心長老】底牌免於離席了，查殺真長老百分百坐實 " + accName + " 就是悍跳假觀察員鐵狼！" + rivalFlipClause + "這輪全場直接把鐵狼 " + accName + " 投出去！" + signoff)
+          : (isBetrayed0A
+            ? (rebutLead + betrayalLeadClause + "我直接亮出清心長老底牌自證清白！他敢背刺查殺真長老，百分百鐵證 " + accName + " 是演戲騙票的假觀察員！" + rivalFlipClause + "這輪全場好人跟我一起反投 " + accName + "！" + signoff)
+            : (rebutLead + accName + " 居然假跳觀察員硬把我查進狼坑？我直接亮出清心長老底牌自證好人，他敢亂發我查殺直接鐵證 " + accName + " 是冒牌酸民狼，" + rivalFlipClause + "這輪一起反投 " + accName + "！" + signoff));
         return {
           targetId: seerWolfOnMe.speakerId,
           relationType: "suspect",
           claimRole: "elder",
           accuseId: seerWolfOnMe.speakerId,
-          vouchId: null,
+          vouchId: rivalSeer0A ? rivalSeer0A.id : null,
+          standWithSeerId: rivalSeer0A ? rivalSeer0A.id : null,
+          emotion: "urgent",
           wolfPits: wPits0A,
-          goodPits: mergePits(null, baseGoodIds, 2, seerWolfOnMe.speakerId),
+          goodPits: mergePits(rivalSeer0A ? rivalSeer0A.id : null, baseGoodIds, 2, seerWolfOnMe.speakerId),
           hasToxicSlip: false,
           text: elderFlipText
         };
@@ -327,11 +361,15 @@ function tryDefendOrCounterClaim(speaker, ctx) {
         targetId: seerWolfOnMe.speakerId,
         relationType: "suspect",
         accuseId: seerWolfOnMe.speakerId,
-        vouchId: null,
+        vouchId: rivalSeer0A ? rivalSeer0A.id : null,
+        standWithSeerId: rivalSeer0A ? rivalSeer0A.id : null,
+        emotion: "urgent",
         wolfPits: wPits0A,
-        goodPits: mergePits(null, baseGoodIds, 2, seerWolfOnMe.speakerId),
+        goodPits: mergePits(rivalSeer0A ? rivalSeer0A.id : null, baseGoodIds, 2, seerWolfOnMe.speakerId),
         hasToxicSlip: false,
-        text: rebutLead + "剛剛前置位 " + accName + " 突然跳觀察員硬把我查進狼坑，這完全是睜眼說瞎話！我只是個存好心的好夥伴，他連查驗都能編造，直接證明 " + accName + " 就是冒牌狼！這輪我堅決反投 " + accName + "！" + signoff
+        text: isBetrayed0A
+          ? (rebutLead + betrayalLeadClause + "我自己最清楚我是百分百存好心的鐵好人，虧我前面還替他講話信他，他這一發假查殺直接讓我徹底清醒——" + accName + " 絕對是演戲騙票的悍跳假觀察員！" + rivalFlipClause + "這輪我鐵票反水鎖死 " + accName + "，請全場好人跟我一起投他！" + signoff)
+          : (rebutLead + "剛剛前置位 " + accName + " 突然跳觀察員硬把我查進狼坑，這完全是憑空編造！我只是個存好心的好夥伴，他連查驗都能瞎編，直接證明 " + accName + " 就是冒牌假觀察員！" + rivalFlipClause + "這輪我堅決反投 " + accName + "！" + signoff)
       };
     } else {
       if (speaker.fakeSeer || speaker.claimedRole === "seer") {
@@ -410,6 +448,132 @@ function tryDefendOrCounterClaim(speaker, ctx) {
       hasToxicSlip: false,
       text: stdLead + rolePrefix + primaryExposedFake.reason + "！這種鐵狼破綻完全不用猶豫，請全場好夥伴這輪集中選票，先把冒牌觀察員 " + efName + " 請離茶席！" + signoff
     };
+  }
+
+  // 0A-3. EXPLICIT REACTION TO RECEIVING SEER GOLD-WATER (對於預言家的金水必有明確反應與真預判定!)
+  if (seerGoldOnMe && speaker.role !== "seer" && !speaker.fakeSeer && speaker.claimedRole !== "seer" && !priorSameRoleSteal) {
+    const giverSeat = readSeat(seerGoldOnMe.speakerId);
+    const giverId = seerGoldOnMe.speakerId;
+    const giverLbl = seatLabel(giverSeat);
+    const expMapGold = (slotPlan && slotPlan.exposedFakeMap) || {};
+    const sjGold = (slotPlan && slotPlan.seerJudgment) || null;
+    const giverIsBlown = Boolean(
+      expMapGold[giverId] ||
+      (speaker.role === "witch" && speaker.purifiedSeatId === giverId)
+    );
+    const callerAgainstGold = (wolfPitOnMe || accuseOnMe);
+    const callerSeatG = (callerAgainstGold && callerAgainstGold.speakerId !== giverId) ? readSeat(callerAgainstGold.speakerId) : null;
+    const callerRebutBit = callerSeatG
+      ? ("至於剛才 " + seatLabel(callerSeatG) + " 還想硬踩我進狼坑，現在我有觀察員金水對帳，" + seatLabel(callerSeatG) + " 亂踩好人的嫌疑最大！")
+      : "";
+
+    if (speaker.team === "good") {
+      if (giverIsBlown) {
+        speaker.suspicionMap[giverId] = 100;
+        const rivalTrueG = aliveOthers.find(function (s) { return s && s.id !== giverId && s.claimedRole === "seer" && !expMapGold[s.id]; }) || null;
+        return {
+          targetId: giverId,
+          relationType: "suspect",
+          accuseId: giverId,
+          vouchId: rivalTrueG ? rivalTrueG.id : (baseGoodIds[0] || null),
+          standWithSeerId: rivalTrueG ? rivalTrueG.id : null,
+          emotion: "sharp",
+          wolfPits: mergePits(giverId, baseWolfIds, 2, rivalTrueG ? rivalTrueG.id : null),
+          goodPits: mergePits(rivalTrueG ? rivalTrueG.id : (baseGoodIds[0] || null), baseGoodIds, 2, giverId),
+          hasToxicSlip: false,
+          text: rebutLead + "剛才 " + giverLbl + " 雖然發給我一張金水想拉攏我，但他的驗人邏輯已經公開穿幫，我是講是非的好人，絕不吃這碗拉票假金水！" +
+            (rivalTrueG ? ("場上真正的明心觀察員顯然是 " + seatLabel(rivalTrueG) + "，") : "") +
+            "這輪請好人別被假金水迷惑，跟我一起把冒牌觀察員 " + giverLbl + " 請離茶席！" + signoff
+        };
+      }
+
+      if (dualSeerWorlds && dualSeerWorlds.chosenWorld && dualSeerWorlds.rivalWorld) {
+        const cwG = dualSeerWorlds.chosenWorld;
+        const rwG = dualSeerWorlds.rivalWorld;
+        if (cwG.trustedSeer.id === giverId) {
+          const fakeG = cwG.fakeSeer;
+          const wPitsAcceptDual = mergePits(callerSeatG ? callerSeatG.id : fakeG.id, [fakeG.id].concat(cwG.wolfPits.map(function (s) { return s.id; })), 2, giverId);
+          return {
+            targetId: fakeG.id,
+            relationType: "suspect",
+            accuseId: fakeG.id,
+            vouchId: giverId,
+            standWithSeerId: giverId,
+            emotion: "warm",
+            wolfPits: wPitsAcceptDual,
+            goodPits: mergePits(giverId, cwG.goodPits.map(function (s) { return s.id; }), 2, fakeG.id),
+            hasToxicSlip: false,
+            text: stdLead + "先正面回應 " + giverLbl + " 發給我的金水認證！我自己底牌確實是清白好人，再交叉比對雙邊視角與票型，對跳的 " + seatLabel(fakeG) + (rwG.conflictReason ? ("「" + rwG.conflictReason + "」") : " 狼坑結構明顯不順") + "，所以我正式接下金水、判定 " + giverLbl + " 才是真明心觀察員！" + callerRebutBit + "這輪請全場好人集中出掉假觀察員 " + seatLabel(fakeG) + "！" + signoff
+          };
+        } else {
+          // High-skill Good play: Giver gave me Gold-Water to buy my vote, but rival Seer has much cleaner world score!
+          const trueRival = cwG.trustedSeer;
+          return {
+            targetId: giverId,
+            relationType: "suspect",
+            accuseId: giverId,
+            vouchId: trueRival.id,
+            standWithSeerId: trueRival.id,
+            emotion: "sharp",
+            wolfPits: mergePits(giverId, cwG.wolfPits.map(function (s) { return s.id; }), 2, trueRival.id),
+            goodPits: mergePits(trueRival.id, cwG.goodPits.map(function (s) { return s.id; }), 2, giverId),
+            hasToxicSlip: false,
+            text: rebutLead + "雖然 " + giverLbl + " 發了我一張金水想拉我這張好人票，但我必須替好人陣營講公道話：對比兩邊發言與票型，" + giverLbl + (rwG.conflictReason ? ("「" + rwG.conflictReason + "」") : " 的視角破綻太多") + "，我清醒退回這張拉票假金水！我判定場上真明心觀察員是 " + seatLabel(trueRival) + "，這輪反水先把假預 " + giverLbl + " 請離！" + signoff
+          };
+        }
+      }
+
+      // Single / Uncontested Seer issued Gold-Water to ME!
+      const cautiousSoloG = Boolean(sjGold && sjGold.confidence === "cautious" && speaker.deductionStyle === "skeptical");
+      const pickWolfAfterGold = callerSeatG
+        || (sjGold && sjGold.trustedWolfIds && sjGold.trustedWolfIds[0] ? readSeat(sjGold.trustedWolfIds[0]) : null)
+        || (baseWolfIds.find(function (id) { return id !== giverId; }) ? readSeat(baseWolfIds.find(function (id) { return id !== giverId; })) : null);
+      const wPitsSingleG = mergePits(pickWolfAfterGold ? pickWolfAfterGold.id : null, baseWolfIds, 2, giverId);
+      if (cautiousSoloG) {
+        return {
+          targetId: pickWolfAfterGold ? pickWolfAfterGold.id : giverId,
+          relationType: pickWolfAfterGold ? "suspect" : "trust",
+          accuseId: pickWolfAfterGold ? pickWolfAfterGold.id : null,
+          vouchId: giverId,
+          standWithSeerId: giverId,
+          wolfPits: wPitsSingleG,
+          goodPits: [giverId],
+          hasToxicSlip: false,
+          text: stdLead + "收到 " + giverLbl + " 明心觀察員發給我的金水！我的底牌確實是好人，目前無人對跳我暫認 " + giverLbl + " 為場上觀察員，但身為求證派我也會持續看後置位與後續票型有沒有反常。" + callerRebutBit +
+            (pickWolfAfterGold ? ("目前外置位狼坑我先重點盯 " + seatLabel(pickWolfAfterGold) + "！") : "") + signoff
+        };
+      }
+      return {
+        targetId: pickWolfAfterGold ? pickWolfAfterGold.id : giverId,
+        relationType: pickWolfAfterGold ? "suspect" : "trust",
+        accuseId: pickWolfAfterGold ? pickWolfAfterGold.id : null,
+        vouchId: giverId,
+        standWithSeerId: giverId,
+        emotion: "warm",
+        wolfPits: wPitsSingleG,
+        goodPits: mergePits(giverId, baseGoodIds, 2, pickWolfAfterGold ? pickWolfAfterGold.id : null),
+        hasToxicSlip: false,
+        text: stdLead + "謝謝 " + giverLbl + " 明心觀察員發給我這張金水認證！我自己最清楚我是好人，目前場上就 " + giverLbl + " 起跳且驗人吻合，我明確判定 " + giverLbl + " 是真觀察員並接下金水好人坑！" + callerRebutBit +
+          (pickWolfAfterGold ? ("順著真觀察員視角往外排，這輪狼坑我優先鎖定 " + seatLabel(pickWolfAfterGold) + "！") : "待會聽完後置位表水，我們集中火力把外置位酸民狼找出來！") + signoff
+      };
+    } else {
+      // Wolf recipient received Gold-Water (either from wolf-mate fake Seer or lucky misplay/bus): ride the Gold-Water!
+      const nonWolfPush = spokenOthers.find(function (s) { return !s.isWolfMate && s.id !== giverId; })
+        || aliveOthers.find(function (s) { return !s.isWolfMate && s.id !== giverId; });
+      return {
+        targetId: nonWolfPush ? nonWolfPush.id : giverId,
+        relationType: nonWolfPush ? "suspect" : "trust",
+        accuseId: nonWolfPush ? nonWolfPush.id : null,
+        vouchId: giverId,
+        standWithSeerId: giverId,
+        emotion: "warm",
+        wolfPits: nonWolfPush ? [nonWolfPush.id] : [],
+        goodPits: [giverId],
+        hasToxicSlip: (wolfTactic === "deep_stealth" || wolfTactic === "deep_stealth_bus") ? false : shouldWolfEmitToxicSlip(speaker, day, 2),
+        text: stdLead + "收到 " + giverLbl + " 觀察員發給我的金水認證，總算還我清白了！我接下這張金水站邊 " + giverLbl + "，" + callerRebutBit +
+          (nonWolfPush ? ("以我過驗金水的乾淨視角往外盤，這輪建議大家優先檢視 " + seatLabel(nonWolfPush) + "！") : "") + signoff
+      };
+    }
   }
 
   // 0B. DIRECT REACTION WHEN PUT IN SOMEONE'S WOLF PIT TODAY (accuseId OR wolfPits)!
@@ -688,7 +852,7 @@ function tryRoleSpecificSpeech(speaker, ctx) {
   const {
     snap, getBlindSeat, aliveOthers, day, spokenIdsToday, spokenOthers, unspokenOthers, spokeToday,
     isFirstToday, flv, seatLabel, fill, prevVoteNote, prevVoteSuspect,
-    priorFakeSeerEv, wolfPitOnMe, slotPlan, dualSeerWorlds
+    priorFakeSeerEv, seerGoldOnMe, wolfPitOnMe, slotPlan, dualSeerWorlds
   } = ctx;
   const readSeat = typeof getBlindSeat === "function" ? getBlindSeat : (snap ? snap.getSeat : getSeat);
 
@@ -715,7 +879,9 @@ function tryRoleSpecificSpeech(speaker, ctx) {
     const godHideScore = typeof getPersonaGodHideChance === "function"
       ? getPersonaGodHideChance(speaker)
       : (speaker.deductionStyle === "skeptical" ? 0.7 : 0.3);
-    const shouldHideSeer = (day === 1 && !latest.isWolf && !priorFakeSeerEv && !wolfPitOnMe && speaker.claimedRole !== "seer" && godHideScore >= 0.65);
+    const fakeGoldGiverSeat = (seerGoldOnMe && seerGoldOnMe.speakerId !== speaker.id) ? readSeat(seerGoldOnMe.speakerId) : null;
+    const fakeGoldGiverAlive = Boolean(fakeGoldGiverSeat && fakeGoldGiverSeat.alive);
+    const shouldHideSeer = (day === 1 && !latest.isWolf && !priorFakeSeerEv && !fakeGoldGiverAlive && !wolfPitOnMe && speaker.claimedRole !== "seer" && godHideScore >= 0.65);
     if (shouldHideSeer) {
       const watchSeat = unspokenOthers.find(function (s) { return s.id !== latest.targetId; }) || aliveOthers.find(function (s) { return s.id !== latest.targetId; });
       return {
@@ -741,9 +907,13 @@ function tryRoleSpecificSpeech(speaker, ctx) {
     if (isSpeakerSheriff && nextPlan && typeof setSheriffBadgeFlow === "function") {
       setSheriffBadgeFlow(speaker.id, nextPlan.id, nextPlan2 ? nextPlan2.id : null, "day_speech");
     }
-    const fakeSeerSeat = priorFakeSeerEv ? readSeat(priorFakeSeerEv.speakerId) : null;
+    const fakeSeerSeat = fakeGoldGiverAlive
+      ? fakeGoldGiverSeat
+      : (priorFakeSeerEv ? readSeat(priorFakeSeerEv.speakerId) : null);
     const fakeSeerAlive = Boolean(fakeSeerSeat && fakeSeerSeat.alive && fakeSeerSeat.id !== speaker.id);
-    const fakeCallout = priorFakeSeerEv ? ("剛才前置位 " + seatLabel(fakeSeerSeat) + " 根本是在冒充明心觀察員騙人，") : "";
+    const fakeCallout = fakeGoldGiverAlive
+      ? ("慢著！" + seatLabel(fakeGoldGiverSeat) + " 竟然發我金水想拉攏堵我的嘴？這碗假金水我當場退回！我才是全場唯一真正的明心觀察員，他發真預金水百分百坐實他是悍跳酸民狼，")
+      : (priorFakeSeerEv ? ("剛才前置位 " + seatLabel(fakeSeerSeat) + " 根本是在冒充明心觀察員騙人，") : "");
     const planNote = nextPlan
       ? (isSpeakerSheriff
         ? (nextPlan2
