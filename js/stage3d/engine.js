@@ -2605,7 +2605,7 @@ function draw3DOverlayHud(ctx, f, coords) {
         (typeof stage3d !== "undefined" && stage3d._closeUpSeatId === s.id)
       );
       // In close-up portrait shots during speeches, #focalCenterCard right below already displays the speaker's large name & seat badge — skip redundant head plate so 3D eyes/expressions stay 100% clear!
-      if (isCloseUpFocus && isSpeaking && (p === "DAY_SPEECH" || p === "SHERIFF_ELECTION" || p === "LAST_WORDS_SPEECH")) {
+      if (isCloseUpFocus) {
         return;
       }
       // In compact stage strips (e.g. Player Speech Composer open), skip low-priority subtle plates because #seatButtonStrip right below already lists all seat names!

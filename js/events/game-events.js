@@ -1080,20 +1080,34 @@ function bindSpeechInputEvents() {
   }
 
 
+  if (el("composeTargetSelect")) {
+    el("composeTargetSelect").addEventListener("change", function () {
+      sound.unlock();
+      const pickedId = parseInt(el("composeTargetSelect").value, 10);
+      if (pickedId) {
+        state.selectedSeatId = pickedId;
+        preparePlayerSpeechPanel();
+        if (typeof renderSeatStrip === "function") renderSeatStrip();
+      }
+    });
+  }
+
+  if (el("btnTabRecommendSlips")) {
+    el("btnTabRecommendSlips").addEventListener("click", function () {
+      sound.unlock();
+      if (typeof switchSpeechPanelTab === "function") switchSpeechPanelTab("rec");
+      sound.tone(480, 0.05, "triangle", 0.035, 0);
+    });
+  }
+
   if (el("btnToggleSpicySlips")) {
     el("btnToggleSpicySlips").addEventListener("click", function () {
       sound.unlock();
       const tray = el("spicySlipsTray");
-      if (!tray) return;
-      const willOpen = tray.classList.contains("hidden");
-      if (willOpen) {
-        if (typeof renderSpicySlipsTray === "function") renderSpicySlipsTray();
-        tray.classList.remove("hidden");
-      } else {
-        tray.classList.add("hidden");
+      const willOpen = Boolean(tray && tray.classList.contains("hidden"));
+      if (typeof switchSpeechPanelTab === "function") {
+        switchSpeechPanelTab(willOpen ? "spicy" : "rec");
       }
-      el("btnToggleSpicySlips").classList.toggle("is-active", willOpen);
-      el("btnToggleSpicySlips").textContent = willOpen ? "火藥壞話籤 ▴" : "火藥壞話籤 ▾";
       sound.tone(willOpen ? 510 : 380, 0.05, "triangle", 0.035, 0);
     });
   }
@@ -1109,74 +1123,7 @@ function bindSpeechInputEvents() {
 
   if (el("btnCloseSpicySlips")) {
     el("btnCloseSpicySlips").addEventListener("click", function () {
-      const tray = el("spicySlipsTray");
-      if (tray) tray.classList.add("hidden");
-      if (el("btnToggleSpicySlips")) {
-        el("btnToggleSpicySlips").classList.remove("is-active");
-        el("btnToggleSpicySlips").textContent = "火藥壞話籤 ▾";
-      }
-    });
-  }
-
-  if (el("btnInlineRandomSpice")) {
-    el("btnInlineRandomSpice").addEventListener("click", function () {
-      if (el("btnQuickSpiceDemo")) el("btnQuickSpiceDemo").click();
-    });
-  }
-
-  if (el("btnInlinePitWolf")) {
-    el("btnInlinePitWolf").addEventListener("click", function () {
-      sound.unlock();
-      const t = typeof getActiveComposeTargetSeat === "function" ? getActiveComposeTargetSeat() : null;
-      if (!t || !state.match) return;
-      const d = ensurePlayerDraftPits(false);
-      const isWolf = !state.hidePlayerRole && getPlayerSeat() && getPlayerSeat().role === "wolf";
-      if (isWolf && t.role === "wolf") {
-        showToast("這是你的狼隊同伴，不需要標入狼坑！", "warn");
-        return;
-      }
-      const idx = d.wolfIds.indexOf(t.id);
-      if (idx !== -1) {
-        d.wolfIds.splice(idx, 1);
-      } else {
-        d.goodIds = (d.goodIds || []).filter(function (id) { return id !== t.id; });
-        d.wolfIds.push(t.id);
-        const cap = getPlayerWolfPitCap();
-        if (d.wolfIds.length > cap) d.wolfIds.shift();
-      }
-      syncPlayerMarksFromDraftPits(d);
-      syncDraftSpeechToInput();
-      refreshPitAllSurfaces();
-      sound.tone(440, 0.06, "triangle", 0.04, 0);
-    });
-  }
-
-  if (el("btnInlinePitGood")) {
-    el("btnInlinePitGood").addEventListener("click", function () {
-      sound.unlock();
-      const t = typeof getActiveComposeTargetSeat === "function" ? getActiveComposeTargetSeat() : null;
-      if (!t || !state.match) return;
-      const d = ensurePlayerDraftPits(false);
-      const idx = d.goodIds.indexOf(t.id);
-      if (idx !== -1) {
-        d.goodIds.splice(idx, 1);
-      } else {
-        d.wolfIds = (d.wolfIds || []).filter(function (id) { return id !== t.id; });
-        d.goodIds.push(t.id);
-      }
-      syncPlayerMarksFromDraftPits(d);
-      syncDraftSpeechToInput();
-      refreshPitAllSurfaces();
-      sound.tone(640, 0.06, "sine", 0.04, 0);
-    });
-  }
-
-  if (el("btnInlineClaimSelf")) {
-    el("btnInlineClaimSelf").addEventListener("click", function () {
-      sound.unlock();
-      const p = getPlayerSeat();
-      if (!p || !p.role) return;
-      togglePlayerDraftRoleClaim(p.role);
+      if (typeof switchSpeechPanelTab === "function") switchSpeechPanelTab("rec");
     });
   }
 

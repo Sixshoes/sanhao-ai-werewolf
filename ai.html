@@ -616,91 +616,70 @@
                   </div>
                 </div>
 
-                <!-- 4. STREAMLINED PLAYER TURN DECK -->
-                <div id="panelPlayerSpeech" class="hidden space-y-2">
+                <!-- 4. STREAMLINED PLAYER TURN DECK (v26.7.1 Ultra-Slim 3-Layer Mutual-Exclusive Tabs) -->
+                <div id="panelPlayerSpeech" class="hidden space-y-1.5">
                   <div class="flex items-center justify-between gap-2 flex-wrap gap-y-1">
                     <div class="flex items-center gap-1.5 min-w-0">
                       <span id="playerTurnHeading"
-                        class="font-serif-craft text-[21px] sm:text-[24px] font-bold text-emerald-300 truncate">輪到你發言</span>
-                      <span id="playerSpeechTargetLabel" class="text-[13px] text-slate-400 truncate hidden sm:inline">02號</span>
-                      <button id="btnCycleSpeechTarget" type="button" class="cta-ink text-[13px] px-2 py-0.5 shrink-0"
-                        title="輪換下方點名對象 (快捷鍵 Tab)">換人</button>
+                        class="font-serif-craft text-[19px] sm:text-[21px] font-bold text-emerald-300 truncate">輪到你陳詞</span>
+                      <select id="composeTargetSelect" class="compose-target-select" aria-label="切換點名席位"></select>
+                      <span id="playerSpeechTargetLabel" class="hidden">02號</span>
+                      <button id="btnCycleSpeechTarget" type="button" class="hidden">換人</button>
                       <span id="playerComboBonusHint" class="hidden text-[13px] text-amber-300 shrink-0"></span>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
+                    <div class="speech-mode-tabs flex items-center gap-1 shrink-0">
                       <div id="playerTurnOrderStrip" class="hidden"></div>
-                      <button id="btnToggleCustomSpeech" type="button"
-                        class="speech-adv-toggle speech-pit-cta shrink-0"
-                        title="展開排坑與亮牌組句面板">排坑／亮牌</button>
+                      <button id="btnTabRecommendSlips" type="button" class="speech-tab-btn is-active" title="顯示 3 張推薦發言籤">推薦籤</button>
+                      <button id="btnToggleSpicySlips" type="button" class="speech-tab-btn is-spicy" title="切換 24 張火藥直嗆籤（可直嗆或轉說好話）">壞話籤</button>
+                      <button id="btnToggleCustomSpeech" type="button" class="speech-adv-toggle speech-pit-cta shrink-0" title="切換排坑與亮牌面板">排坑／亮牌</button>
                     </div>
                   </div>
                   <div id="playerTurnStepHint" class="hidden"></div>
-
                   <div id="pinnedCluesTray" class="hidden flex items-center gap-1 flex-wrap"></div>
-                  <div id="tableWindVaneSpeech"
-                    class="hidden wind-vane-strip text-[13px] text-amber-200/90 px-2 py-1 truncate">
-                  </div>
-
-                  <!-- Hidden legacy duplicate dashboard -->
+                  <div id="tableWindVaneSpeech" class="hidden"></div>
                   <div id="roleTurnDashboard" class="hidden"></div>
 
-                  <!-- v26.7.0 Integrated One-Stop Target & Pit Quick-Compose Rail (Zero Drawer Hunting) -->
-                  <div id="integratedComposeRail" class="integrated-compose-rail">
-                    <div id="composeSeatTargetRow" class="compose-seat-row"></div>
-                    <div id="composeQuickMarkRow" class="compose-mark-row">
-                      <button id="btnInlinePitWolf" type="button" class="compose-quick-act is-wolf" title="將目前點名對象加入或移出狼坑草稿">+標狼坑</button>
-                      <button id="btnInlinePitGood" type="button" class="compose-quick-act is-good" title="將目前點名對象加入或移出好人草稿">+保好人</button>
-                      <button id="btnInlineClaimSelf" type="button" class="hidden compose-quick-act is-claim" title="一鍵在草稿亮出或收回本局職能身分">亮明職能</button>
-                    </div>
-                  </div>
-
-                  <!-- Compact Chamfered Speech Slips -->
+                  <!-- Single Mutual-Exclusive Middle Slot (ONLY ONE of the 4 trays below is ever visible at a time!) -->
+                  <!-- Slot A (Default): 3 Smart Tactical Cards -->
                   <div id="quickSpeechChips"></div>
 
-                  <!-- v26.7.0 Expanded 24-Slip Sharp/Blunt ("火藥壞話籤") Picker Tray -->
+                  <!-- Slot B: 3-Card Sharp/Blunt ("壞話籤") Picker cycling 24 templates -->
                   <div id="spicySlipsTray" class="hidden spicy-slips-tray msg-enter">
                     <div class="spicy-tray-head">
-                      <span id="spicyTrayTitle" class="spicy-tray-title">火藥直嗆籤（點選可直嗆，或自動觸發婉轉靈感籤轉說好話）</span>
+                      <span id="spicyTrayTitle" class="spicy-tray-title">火藥壞話籤（點選可直嗆，或自動跳出婉轉靈感籤轉說好話）</span>
                       <div class="flex items-center gap-1.5 shrink-0">
-                        <button id="btnShuffleSpicySlips" type="button" class="spicy-tray-ctrl">換一批 (1/4)</button>
-                        <button id="btnCloseSpicySlips" type="button" class="spicy-tray-ctrl is-close">收起</button>
+                        <button id="btnShuffleSpicySlips" type="button" class="spicy-tray-ctrl">換一批 (1/8)</button>
+                        <button id="btnCloseSpicySlips" type="button" class="spicy-tray-ctrl is-close">返回推薦</button>
                       </div>
                     </div>
                     <div id="spicySlipsGrid" class="spicy-slips-grid"></div>
                   </div>
 
-                  <!-- Collapsible Advanced Pit Builder & Role Claim Drawer -->
-                  <div id="speechAdvancedDrawer" class="hidden speech-adv-drawer space-y-1.5">
-                    <div id="pitTemplateSyncBar" class="hidden pit-template-sync-bar">
-                      <span id="pitTemplateSyncText" class="truncate">已載入立場</span>
-                      <button id="btnRebuildFromPits" type="button"
-                        class="cta-ink cta-quiet px-2 py-0.5 text-[13px] shrink-0"
-                        title="依排坑重組推理句">依坑重組</button>
-                    </div>
-                    <div id="pitSheriffRefStrip" class="hidden pit-sheriff-strip"></div>
-                    <div id="pitBadgeFlowBar" class="hidden badge-flow-bar"></div>
-                    <div id="playerPitBuilder" class="pit-builder-box"></div>
-                    <div class="flex items-center justify-end gap-2 pt-1 text-[13px] text-slate-400">
-                      <button id="btnQuickSpiceDemo" type="button"
-                        class="cta-ink cta-quiet px-2 py-0.5 text-[13px] shrink-0"
-                        title="填入範例句試用婉轉潤飾"><svg class="sh-ico sh-ico-cinnabar" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c2.5 3.4 5.5 6 5.5 10a5.5 5.5 0 0 1-11 0"/></svg>語氣範例</button>
-                    </div>
-                  </div>
-
-                  <!-- Three-Option Diegetic Rephrase Slips Tray -->
+                  <!-- Slot C: 3-Card Tactful Rephrase Slips ("婉轉靈感籤") -->
                   <div id="rephraseChoicesTray" class="hidden rephrase-tray space-y-1 msg-enter">
                     <div class="flex items-center justify-between gap-2 text-[13px]">
-                      <span id="rephraseTrayHint" class="text-amber-200/95 font-medium truncate">婉轉靈感籤</span>
+                      <span id="rephraseTrayHint" class="text-amber-200/95 font-medium truncate">婉轉靈感籤・挑一句轉為說好話</span>
                       <button id="btnCloseRephraseTray" type="button" class="text-[13px] text-slate-400 hover:text-amber-200 shrink-0">維持原句</button>
                     </div>
                     <div id="rephraseSlipsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-1.5"></div>
                   </div>
 
-                  <!-- Frameless Unified Speech Composer -->
+                  <!-- Slot D: Compact Pit Builder & Role Claim Drawer (ONLY opens when clicking 排坑／亮牌 tab!) -->
+                  <div id="speechAdvancedDrawer" class="hidden speech-adv-drawer space-y-1">
+                    <div id="pitTemplateSyncBar" class="hidden pit-template-sync-bar">
+                      <span id="pitTemplateSyncText" class="truncate">已載入立場</span>
+                      <button id="btnRebuildFromPits" type="button" class="cta-ink cta-quiet px-2 py-0.5 text-[13px] shrink-0">依坑重組</button>
+                    </div>
+                    <div id="pitSheriffRefStrip" class="hidden pit-sheriff-strip"></div>
+                    <div id="pitBadgeFlowBar" class="hidden badge-flow-bar"></div>
+                    <div id="playerPitBuilder" class="pit-builder-box"></div>
+                    <button id="btnQuickSpiceDemo" type="button" class="hidden">語氣範例</button>
+                  </div>
+
+                  <!-- Compact Speech Input & 1-Line Toolbar -->
                   <div class="free-speech-bar speech-composer-box">
-                    <div id="composedModulesBar" class="hidden composed-modules-bar"></div>
-                    <textarea id="quickFreeInput" rows="2" placeholder="點上方席位與詞籤快速組裝，或直接輸入陳詞…"
-                      class="speech-composer-textarea w-full px-3 py-2 text-[15px] focus:outline-none"></textarea>
+                    <textarea id="quickFreeInput" rows="2" placeholder="點上方詞籤快速組句，或直接輸入陳詞…"
+                      class="speech-composer-textarea w-full px-3 py-1.5 text-[15px] focus:outline-none"></textarea>
                     <div class="speech-composer-toolbar flex items-center justify-between gap-2 flex-wrap">
                       <div class="flex items-center gap-1.5 flex-wrap min-w-0">
                         <button id="btnMicVoiceSpeech" type="button"
@@ -711,12 +690,6 @@
                           <button type="button" data-stance="vouch" class="composer-pill-btn" title="做好事・推盞力保夥伴">好事力保</button>
                           <button type="button" data-stance="peace" class="composer-pill-btn" title="說好話・溫言緩議凝識">好話緩議</button>
                         </div>
-                        <button id="btnToggleSpicySlips" type="button"
-                          class="composer-pill-btn is-spicy"
-                          title="展開 24 張火藥直嗆壞話籤（可直嗆或體驗轉說好話）">火藥壞話籤 ▾</button>
-                        <button id="btnInlineRandomSpice" type="button"
-                          class="composer-pill-btn is-spicy-sub"
-                          title="隨機填入一句火藥嗆聲詞籤">隨機嗆一句</button>
                         <button id="btnClearSpeechDraft" type="button"
                           class="hidden composer-pill-btn is-muted"
                           title="清空草稿">清空</button>

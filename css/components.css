@@ -22567,159 +22567,88 @@ body.craft-ui.screen-ingame #panelPlayerSpeech:has(#rephraseChoicesTray:not(.hid
   padding-bottom: 4px;
 }
 
-
-/* ==================== v26.7.0 INTEGRATED SPEECH WORKBENCH & 24 SHARP SLIPS TRAY ==================== */
-.integrated-compose-rail {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 5px 8px;
-  border-radius: 5px;
-  background: rgba(24, 19, 14, 0.88);
-  border: 1px solid rgba(212, 166, 87, 0.30);
-}
-
-body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .integrated-compose-rail {
-  background: #f5eddc;
-  border-color: rgba(138, 98, 42, 0.32);
-}
-
-.compose-seat-row,
-.compose-mark-row {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
-}
-
-.compose-rail-label {
-  font-size: 13px;
-  font-weight: 700;
-  color: #e7d7bc;
-}
-
-body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .compose-rail-label {
-  color: #4a351e;
-}
-
-.compose-seat-pill {
+/* ==================== v26.7.1 ULTRA-SLIM 3-LAYER MUTUAL-EXCLUSIVE SPEECH PANEL ==================== */
+/* 1. Compact Target Dropdown & 3-Tab Mode Switcher on Single Header Line */
+.compose-target-select {
   padding: 2px 8px;
   border-radius: 4px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
-  background: rgba(255, 248, 234, 0.08);
-  border: 1px solid rgba(212, 166, 87, 0.32);
-  color: #f3e6cf;
+  background: #241c14;
+  border: 1px solid rgba(212, 166, 87, 0.42);
+  color: #f6e7cb;
 }
 
-body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .compose-seat-pill {
-  background: #fdfaf2;
-  border-color: rgba(132, 94, 42, 0.36);
-  color: #2f2113;
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .compose-target-select {
+  background: #fbf6ea;
+  border-color: rgba(132, 94, 42, 0.42);
+  color: #2f2011;
 }
 
-.compose-seat-pill.is-selected {
-  background: #8e281c;
-  border-color: #f4c97d;
-  color: #fffdf9;
-}
-
-body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .compose-seat-pill.is-selected {
-  background: #92281b;
-  border-color: #6b1a10;
-  color: #fffdf9;
-}
-
-.compose-quick-act {
-  padding: 2px 9px;
+.speech-tab-btn,
+body.craft-ui .speech-mode-tabs .speech-pit-cta {
+  padding: 3px 9px;
   border-radius: 4px;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  border: 1px solid rgba(212, 166, 87, 0.38);
-  background: rgba(34, 27, 20, 0.92);
-  color: #f6e8ce;
+  background: rgba(28, 22, 16, 0.85);
+  border: 1px solid rgba(212, 166, 87, 0.34);
+  color: #e9d9be;
 }
 
-body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .compose-quick-act {
-  background: #fcf7eb;
-  border-color: rgba(126, 90, 40, 0.42);
-  color: #362413;
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .speech-tab-btn,
+body.craft-ui .speech-mode-tabs .speech-pit-cta {
+  background: #f5ecda;
+  border-color: rgba(132, 94, 42, 0.36);
+  color: #3a2816;
 }
 
-.compose-quick-act.is-wolf.is-active {
-  background: #8f2419;
-  border-color: #f7c97e;
-  color: #fffdf9;
-}
-
-.compose-quick-act.is-good.is-active {
+.speech-tab-btn.is-active,
+body.craft-ui .speech-mode-tabs .speech-pit-cta.is-active {
   background: #176349;
   border-color: #8ee8c4;
-  color: #f6fffb;
-}
-
-.compose-quick-act.is-claim.is-active {
-  background: #7c4d12;
-  border-color: #f6d28b;
-  color: #fffdf8;
-}
-
-body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .compose-quick-act.is-wolf.is-active {
-  background: #96261a;
-  border-color: #6b1810;
-  color: #fffdf9;
-}
-
-body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .compose-quick-act.is-good.is-active {
-  background: #176349;
-  border-color: #0e4431;
   color: #f8fffb;
 }
 
-body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .compose-quick-act.is-claim.is-active {
-  background: #7c4a0d;
-  border-color: #543106;
-  color: #fffdf8;
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .speech-tab-btn.is-active,
+body.craft-ui .speech-mode-tabs .speech-pit-cta.is-active {
+  background: #176349;
+  border-color: #0f4633;
+  color: #f8fffb;
 }
 
-.composer-pill-btn.is-spicy {
-  background: #8c2318;
-  border: 1px solid rgba(248, 198, 124, 0.65);
-  color: #fff9f2;
-  font-weight: 700;
-}
-
-body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .composer-pill-btn.is-spicy {
-  background: #96261b;
-  border: 1px solid #6e1911;
+.speech-tab-btn.is-spicy.is-active {
+  background: #92251a;
+  border-color: #f6c67e;
   color: #fffdf9;
 }
 
-.composer-pill-btn.is-spicy-sub {
-  background: rgba(140, 35, 24, 0.22);
-  border: 1px solid rgba(228, 120, 98, 0.52);
-  color: #ffd9cf;
-  font-weight: 700;
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .speech-tab-btn.is-spicy.is-active {
+  background: #92251a;
+  border-color: #68170f;
+  color: #fffdf9;
 }
 
-body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .composer-pill-btn.is-spicy-sub {
-  background: #faebe7;
-  border: 1px solid rgba(154, 44, 32, 0.45);
-  color: #7c1d13;
+/* 2. Mutual-Exclusive Middle Slot: NEVER stack #quickSpeechChips with #spicySlipsTray, #rephraseChoicesTray, or #speechAdvancedDrawer! */
+body.craft-ui.screen-ingame #panelPlayerSpeech:has(:is(#spicySlipsTray, #rephraseChoicesTray, #speechAdvancedDrawer):not(.hidden)) #quickSpeechChips {
+  display: none;
 }
 
+/* 3. Slim 1-Row 3-Card Spicy Slips Tray (Exact same compact height as #quickSpeechChips!) */
 .spicy-slips-tray {
-  padding: 7px 9px;
-  border-radius: 6px;
+  padding: 6px 8px;
+  border-radius: 5px;
   background: #1d1411;
   border: 1px solid rgba(224, 114, 92, 0.48);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
+}
+
+.spicy-slips-tray.hidden {
+  display: none;
 }
 
 body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .spicy-slips-tray {
@@ -22767,12 +22696,12 @@ body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .spicy-tray-ctrl 
 .spicy-slips-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
+  gap: 6px;
 }
 
 @media (max-width: 767px) {
   .spicy-slips-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
   }
 }
 
@@ -22823,54 +22752,27 @@ body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .spicy-slip-tag {
   overflow: hidden;
 }
 
-.composed-modules-bar {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
-  padding: 4px 8px 2px;
-  border-bottom: 1px dashed rgba(212, 166, 87, 0.26);
+/* 4. Slimmer #wolfSelfExplodeBar & Compact Scroll-Capped #speechAdvancedDrawer in 10/12-player games */
+body.craft-ui #wolfSelfExplodeBar:not(.hidden) {
+  padding: 2px 8px;
+  margin-bottom: 2px;
+  min-height: 28px;
 }
 
-.composed-bar-head {
-  font-size: 13px;
-  font-weight: 700;
-  color: #d8c4a0;
-}
 
-body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .composed-bar-head {
-  color: #5a4024;
-}
-
-.composed-tag-chip {
-  padding: 1px 7px;
-  border-radius: 4px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  background: rgba(212, 166, 87, 0.18);
-  border: 1px solid rgba(212, 166, 87, 0.45);
-  color: #fce7bd;
-}
-
-body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .composed-tag-chip {
-  background: #f5ead4;
-  border-color: rgba(138, 96, 38, 0.45);
-  color: #422b12;
-}
-
-body.craft-ui.screen-ingame #panelPlayerSpeech:has(#spicySlipsTray:not(.hidden)) #quickSpeechChips {
+body.craft-ui #panelPlayerSpeech #tableWindVaneSpeech {
   display: none;
 }
 
-.integrated-compose-rail.hidden,
-.compose-quick-act.hidden,
-.spicy-slips-tray.hidden,
-.composed-modules-bar.hidden {
-  display: none;
+body.craft-ui .speech-mode-tabs .speech-pit-cta {
+  width: auto;
+  min-width: 0;
+  padding: 3px 9px;
 }
 
-.integrated-compose-rail.hidden { display: none; }
-.compose-quick-act.hidden { display: none; }
-.spicy-slips-tray.hidden { display: none; }
-.composed-modules-bar.hidden { display: none; }
+body.craft-ui.screen-ingame #speechAdvancedDrawer:not(.hidden) {
+  max-height: 128px;
+  overflow-y: auto;
+  padding: 5px 8px;
+}
+
