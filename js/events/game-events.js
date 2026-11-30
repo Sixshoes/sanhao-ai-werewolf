@@ -1063,14 +1063,12 @@ function bindSpeechInputEvents() {
       const t = (selSpice && selSpice.id !== pid && selSpice.alive && (!isWolfSpice || selSpice.role !== "wolf"))
         ? selSpice
         : (aliveOthers[0] || { id: pid === 1 ? 2 : 1, name: "夥伴" });
-      const roasts = [
-        fmtSeatNum(t.id) + "號好了啦別演了，講那什麼胡說八道的風向！",
-        "笑死，" + fmtSeatNum(t.id) + "號剛那段簡直邏輯死亡，少裝了好不好！",
-        fmtSeatNum(t.id) + "號講完可以下去吧，根本在演給好人看！",
-        fmtSeatNum(t.id) + "號閉嘴啦，亂玩一通還在硬拗帶節奏！"
-      ];
+      const pool24 = typeof getSharpSlipsPoolForSeat === "function"
+        ? getSharpSlipsPoolForSeat(t)
+        : [{ text: fmtSeatNum(t.id) + "號好了啦別演了，講那什麼胡說八道的風向！" }];
+      state._spiceCycleCursor = ((state._spiceCycleCursor || 0) + 1) % pool24.length;
       state.match.rewriteCritReady = false;
-      const pickedRoast = roasts[((state.match.day || 1) + t.id) % roasts.length];
+      const pickedRoast = pool24[state._spiceCycleCursor].text;
       qIn.value = pickedRoast;
       if (el("playerSpeechInput")) el("playerSpeechInput").value = pickedRoast;
       if (typeof autoResizeSpeechTextarea === "function") autoResizeSpeechTextarea(qIn);
@@ -1078,6 +1076,107 @@ function bindSpeechInputEvents() {
       refreshLiveNlpUI();
       sound.tone(420, 0.07, "triangle", 0.045, 0);
       showToast("語氣稍急，不妨從上方三張靈感籤挑一句更婉轉的說法。", "warn");
+    });
+  }
+
+
+  if (el("btnToggleSpicySlips")) {
+    el("btnToggleSpicySlips").addEventListener("click", function () {
+      sound.unlock();
+      const tray = el("spicySlipsTray");
+      if (!tray) return;
+      const willOpen = tray.classList.contains("hidden");
+      if (willOpen) {
+        if (typeof renderSpicySlipsTray === "function") renderSpicySlipsTray();
+        tray.classList.remove("hidden");
+      } else {
+        tray.classList.add("hidden");
+      }
+      el("btnToggleSpicySlips").classList.toggle("is-active", willOpen);
+      el("btnToggleSpicySlips").textContent = willOpen ? "火藥壞話籤 ▴" : "火藥壞話籤 ▾";
+      sound.tone(willOpen ? 510 : 380, 0.05, "triangle", 0.035, 0);
+    });
+  }
+
+  if (el("btnShuffleSpicySlips")) {
+    el("btnShuffleSpicySlips").addEventListener("click", function () {
+      sound.unlock();
+      state._spicySlipPage = (state._spicySlipPage || 0) + 1;
+      if (typeof renderSpicySlipsTray === "function") renderSpicySlipsTray();
+      sound.tone(560, 0.05, "triangle", 0.035, 0);
+    });
+  }
+
+  if (el("btnCloseSpicySlips")) {
+    el("btnCloseSpicySlips").addEventListener("click", function () {
+      const tray = el("spicySlipsTray");
+      if (tray) tray.classList.add("hidden");
+      if (el("btnToggleSpicySlips")) {
+        el("btnToggleSpicySlips").classList.remove("is-active");
+        el("btnToggleSpicySlips").textContent = "火藥壞話籤 ▾";
+      }
+    });
+  }
+
+  if (el("btnInlineRandomSpice")) {
+    el("btnInlineRandomSpice").addEventListener("click", function () {
+      if (el("btnQuickSpiceDemo")) el("btnQuickSpiceDemo").click();
+    });
+  }
+
+  if (el("btnInlinePitWolf")) {
+    el("btnInlinePitWolf").addEventListener("click", function () {
+      sound.unlock();
+      const t = typeof getActiveComposeTargetSeat === "function" ? getActiveComposeTargetSeat() : null;
+      if (!t || !state.match) return;
+      const d = ensurePlayerDraftPits(false);
+      const isWolf = !state.hidePlayerRole && getPlayerSeat() && getPlayerSeat().role === "wolf";
+      if (isWolf && t.role === "wolf") {
+        showToast("這是你的狼隊同伴，不需要標入狼坑！", "warn");
+        return;
+      }
+      const idx = d.wolfIds.indexOf(t.id);
+      if (idx !== -1) {
+        d.wolfIds.splice(idx, 1);
+      } else {
+        d.goodIds = (d.goodIds || []).filter(function (id) { return id !== t.id; });
+        d.wolfIds.push(t.id);
+        const cap = getPlayerWolfPitCap();
+        if (d.wolfIds.length > cap) d.wolfIds.shift();
+      }
+      syncPlayerMarksFromDraftPits(d);
+      syncDraftSpeechToInput();
+      refreshPitAllSurfaces();
+      sound.tone(440, 0.06, "triangle", 0.04, 0);
+    });
+  }
+
+  if (el("btnInlinePitGood")) {
+    el("btnInlinePitGood").addEventListener("click", function () {
+      sound.unlock();
+      const t = typeof getActiveComposeTargetSeat === "function" ? getActiveComposeTargetSeat() : null;
+      if (!t || !state.match) return;
+      const d = ensurePlayerDraftPits(false);
+      const idx = d.goodIds.indexOf(t.id);
+      if (idx !== -1) {
+        d.goodIds.splice(idx, 1);
+      } else {
+        d.wolfIds = (d.wolfIds || []).filter(function (id) { return id !== t.id; });
+        d.goodIds.push(t.id);
+      }
+      syncPlayerMarksFromDraftPits(d);
+      syncDraftSpeechToInput();
+      refreshPitAllSurfaces();
+      sound.tone(640, 0.06, "sine", 0.04, 0);
+    });
+  }
+
+  if (el("btnInlineClaimSelf")) {
+    el("btnInlineClaimSelf").addEventListener("click", function () {
+      sound.unlock();
+      const p = getPlayerSeat();
+      if (!p || !p.role) return;
+      togglePlayerDraftRoleClaim(p.role);
     });
   }
 

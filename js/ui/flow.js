@@ -677,7 +677,7 @@ const indieFlow = {
       const slug = (typeof stage3dVrm !== "undefined" && s) ? stage3dVrm.getSeatModelSlug(s) : ("seat" + sid);
       const pProfShow = (s && typeof getPersonaProfile === "function") ? getPersonaProfile(s) : null;
       if (titleEl) {
-        titleEl.textContent = fmtSeatNum(sid) + "號 " + (s ? s.name : "") + (pProfShow && s && s.name !== "你" ? (" · " + pProfShow.registerBadge) : ("（可放入 " + slug + ".vrm）"));
+        titleEl.textContent = fmtSeatNum(sid) + "號 " + (s ? s.name : "") + (pProfShow && s && s.name !== "你" ? (" · " + pProfShow.registerBadge) : " · 青嵐書院茶友");
       }
       if (bioEl) {
         bioEl.textContent = (pProfShow && s && s.name !== "你")

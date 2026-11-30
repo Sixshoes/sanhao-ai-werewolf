@@ -6,14 +6,36 @@
 function spawnFx(seatId, text, color, opts) {
   const node = state.seatCoords.find(function (c) { return c.id === seatId; });
   const mul = typeof getFxPacingMul === "function" ? getFxPacingMul() : 1.0;
-  const baseDur = (opts && opts.durationMs) ? Math.max(opts.durationMs, 1750) : 1950;
+  const baseDur = (opts && opts.durationMs) ? Math.max(opts.durationMs, 1650) : 1750;
   const cleanText = typeof shStripCanvasEmoji === "function" ? shStripCanvasEmoji(text) : String(text || "");
+  const now = performance.now();
+  if (!Array.isArray(state.fxPopups)) state.fxPopups = [];
+  // Deduplicate identical recent popup on same seat & cap per-seat stack to 2 so text never piles up illegibly!
+  let sameSeatCount = 0;
+  for (let i = state.fxPopups.length - 1; i >= 0; i--) {
+    const p = state.fxPopups[i];
+    if (!p || (now - p.born) >= (p.duration || 1650)) {
+      state.fxPopups.splice(i, 1);
+      continue;
+    }
+    if (p.seatId === seatId) {
+      if (p.text === cleanText && (now - p.born) < 900) return;
+      sameSeatCount += 1;
+      if (sameSeatCount >= 2) {
+        state.fxPopups.splice(i, 1);
+        sameSeatCount -= 1;
+      }
+    }
+  }
+  const baseX = node ? node.x : 220;
+  const baseY = node ? Math.max(72, node.y - 22 - sameSeatCount * 26) : (140 - sameSeatCount * 26);
   state.fxPopups.push({
-    x: node ? node.x : 220,
-    y: node ? (node.y + 18) : 140,
+    seatId: seatId || 0,
+    x: baseX,
+    y: baseY,
     text: cleanText,
     color: color || "#fde68a",
-    born: performance.now(),
+    born: now,
     duration: Math.round(baseDur * mul),
     scale: (opts && opts.scale) || 1
   });

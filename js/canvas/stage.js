@@ -129,7 +129,7 @@ function compute3DOverlaySignature(f, coords) {
     const hv = compute3DOverlaySignature._hostVec || (compute3DOverlaySignature._hostVec = new THREE.Vector3());
     const hp = stage3d.hero.root.position;
     const hostQ = isLobbyTitle ? (8 * dpr) : qStep;
-    hv.set(hp.x, hp.y + 2.28, hp.z).project(stage3d.camera);
+    hv.set(hp.x, hp.y + 2.60, hp.z).project(stage3d.camera);
     if (hv.z > -1 && hv.z < 1) {
       sig += "|H:" + Math.round(((hv.x * 0.5 + 0.5) * f.w) / hostQ) + "," + Math.round(((-hv.y * 0.5 + 0.5) * f.h) / hostQ);
     } else {
@@ -258,6 +258,7 @@ function drawStageOverlays(ctx, f, coords, skipBeams) {
   }
 
   // 7.5 Live Multi-Seat Canvas Speech Bubbles (Wolf whispers, 4G secrets, Lobby greetings & AI reactions!)
+  const activeBubbleList = [];
   Object.keys(state.seatBubbles).forEach(function (k) {
     const b = state.seatBubbles[k];
     if (!b) return;
@@ -266,12 +267,20 @@ function drawStageOverlays(ctx, f, coords, skipBeams) {
       delete state.seatBubbles[k];
       return;
     }
-    // Skip redundant full-speech bubble on active speaker during DAY_SPEECH (already shown in center Spotlight!)
-    if (p === "DAY_SPEECH" && state.activeSpeakerId === b.seatId) {
-      return;
-    }
+    if (p === "DAY_SPEECH" && state.activeSpeakerId === b.seatId) return;
+    activeBubbleList.push({ key: k, b: b, age: age });
+  });
+  // In 3D mode, show at most 2 freshest reaction bubbles simultaneously so 5 bubbles never crowd the pavilion
+  if (skipBeams && activeBubbleList.length > 2) {
+    activeBubbleList.sort(function (a, b) { return a.age - b.age; });
+    activeBubbleList.length = 2;
+  }
+  const drawnBubbleRects = [];
+  activeBubbleList.forEach(function (entry) {
+    const b = entry.b;
+    const age = entry.age;
     const node = coords.find(function (c) { return c.id === b.seatId; });
-    if (!node) return;
+    if (!node || node.visibleInView === false) return;
 
     const fadeIn = clamp(age / 180, 0, 1);
     const fadeOut = age > (b.ttl - 420) ? clamp((b.ttl - age) / 420, 0, 1) : 1;
@@ -279,37 +288,87 @@ function drawStageOverlays(ctx, f, coords, skipBeams) {
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.font = "800 " + Math.round(10.5 * dpr) + "px 'Noto Sans TC', sans-serif";
-    const txt = b.text;
+    ctx.font = "700 " + Math.round(13 * dpr) + "px 'Noto Sans TC', sans-serif";
+    const rawTxt = String(b.text || "");
+    const txt = (skipBeams && rawTxt.length > 18) ? (rawTxt.slice(0, 17) + "…") : rawTxt;
     const textW = ctx.measureText(txt).width;
-    const padX = 10 * dpr;
-    const bh = 24 * dpr;
-    const bw = Math.min(w * 0.44, textW + padX * 2);
+    const padX = 11 * dpr;
+    const bh = 26 * dpr;
+    const bw = Math.min(skipBeams ? Math.min(w * 0.28, 280 * dpr) : (w * 0.44), textW + padX * 2);
 
-    // Track 1: Anchor micro-reaction badges cleanly below-left of avatar (clear of overhead nameplate & center speech card!)
     const is3dOverlay = Boolean(skipBeams);
-    let bx = is3dOverlay ? (node.x - bw * 0.68) : (node.x - bw * 0.5);
-    let by = is3dOverlay ? (node.y + node.r * 0.34) : (node.y - node.r - bh - 12 * dpr);
-    if (is3dOverlay && by + bh > h - 96 * dpr) {
-      by = node.y - node.r * 0.25 - bh;
-    } else if (!is3dOverlay && by < 8 * dpr) {
-      by = node.y + node.r + 14 * dpr;
+    const fx = (typeof node.faceX === "number" && node.faceX > -900) ? node.faceX : node.x;
+    const fy = (typeof node.faceY === "number" && node.faceY > -900) ? node.faceY : (node.y + node.r * 0.5);
+    const safeTopB = (typeof draw3DOverlayHud === "function" && draw3DOverlayHud._safeCache) ? draw3DOverlayHud._safeCache.top : (54 * dpr);
+    const safeBotB = (typeof draw3DOverlayHud === "function" && draw3DOverlayHud._safeCache) ? draw3DOverlayHud._safeCache.bottom : (h - 96 * dpr);
+    let bx;
+    let by;
+    if (is3dOverlay) {
+      if (fx < w * 0.43) {
+        bx = fx - node.r * 0.98 - bw - 8 * dpr;
+        by = fy + 16 * dpr;
+      } else if (fx > w * 0.57) {
+        bx = fx + node.r * 0.98 + 8 * dpr;
+        by = fy + 16 * dpr;
+      } else {
+        bx = fx - bw * 0.5;
+        by = node.y - bh - 34 * dpr;
+        if (by < safeTopB) {
+          bx = fx + node.r * 1.08 + 8 * dpr;
+          by = fy + 12 * dpr;
+        }
+      }
+      bx = clamp(bx, 8 * dpr, Math.max(8 * dpr, w - bw - 8 * dpr));
+      by = clamp(by, safeTopB, Math.max(safeTopB, safeBotB - bh));
+      const fBoxes = state._last3DFaceBoxes || [];
+      const pBoxes = state._last3DPlateBoxes || [];
+      for (let pass = 0; pass < 3; pass++) {
+        for (let fi = 0; fi < fBoxes.length; fi++) {
+          const fb = fBoxes[fi];
+          const ox = (bw * 0.5 + fb.hw) - Math.abs((bx + bw * 0.5) - fb.x);
+          const oy = (bh * 0.5 + fb.hh) - Math.abs((by + bh * 0.5) - fb.y);
+          if (ox > 0 && oy > 0) {
+            by = (fb.y - fb.hh - bh - 6 * dpr >= safeTopB)
+              ? (fb.y - fb.hh - bh - 6 * dpr)
+              : clamp(fb.y + fb.hh + 6 * dpr, safeTopB, Math.max(safeTopB, safeBotB - bh));
+          }
+        }
+        for (let pi = 0; pi < pBoxes.length; pi++) {
+          const pl = pBoxes[pi];
+          const ox = (bw + pl.w) * 0.5 + 4 * dpr - Math.abs((bx + bw * 0.5) - pl.x);
+          const oy = (bh + pl.h) * 0.5 + 4 * dpr - Math.abs((by + bh * 0.5) - (pl.y + pl.h * 0.5));
+          if (ox > 0 && oy > 0) {
+            by = clamp(pl.y + pl.h + 5 * dpr, safeTopB, Math.max(safeTopB, safeBotB - bh));
+          }
+        }
+        for (let di = 0; di < drawnBubbleRects.length; di++) {
+          const dr = drawnBubbleRects[di];
+          const ox = (bw + dr.w) * 0.5 + 4 * dpr - Math.abs((bx + bw * 0.5) - (dr.x + dr.w * 0.5));
+          const oy = (bh + dr.h) * 0.5 + 4 * dpr - Math.abs((by + bh * 0.5) - (dr.y + dr.h * 0.5));
+          if (ox > 0 && oy > 0) {
+            by = clamp(dr.y + dr.h + 6 * dpr, safeTopB, Math.max(safeTopB, safeBotB - bh));
+          }
+        }
+      }
+      drawnBubbleRects.push({ x: bx, y: by, w: bw, h: bh });
+    } else {
+      bx = clamp(node.x - bw * 0.5, 8 * dpr, w - bw - 8 * dpr);
+      by = (node.y - node.r - bh - 12 * dpr) < 8 * dpr ? (node.y + node.r + 14 * dpr) : (node.y - node.r - bh - 12 * dpr);
+      by = clamp(by, 8 * dpr, h - bh - 8 * dpr);
     }
-    bx = clamp(bx, 8 * dpr, w - bw - 8 * dpr);
-    by = clamp(by, 8 * dpr, h - bh - 8 * dpr);
 
     const isWolfMood = b.mood === "wolf" || b.mood === "suspect";
     const isTrustMood = b.mood === "trust";
     drawRoundedRect(ctx, bx, by, bw, bh, 5 * dpr);
-    ctx.fillStyle = isWolfMood ? "rgba(24, 13, 13, 0.88)" : (isTrustMood ? "rgba(13, 24, 20, 0.88)" : "rgba(14, 12, 10, 0.88)");
+    ctx.fillStyle = isWolfMood ? "rgba(32, 14, 14, 0.94)" : (isTrustMood ? "rgba(12, 30, 24, 0.94)" : "rgba(16, 13, 10, 0.94)");
     ctx.fill();
-    ctx.lineWidth = 1.0 * dpr;
-    ctx.strokeStyle = isWolfMood ? "rgba(208, 92, 80, 0.55)" : (isTrustMood ? "rgba(92, 169, 141, 0.55)" : "rgba(216, 185, 124, 0.48)");
+    ctx.lineWidth = 1.4 * dpr;
+    ctx.strokeStyle = isWolfMood ? "rgba(251, 146, 138, 0.78)" : (isTrustMood ? "rgba(110, 231, 183, 0.78)" : "rgba(242, 206, 134, 0.74)");
     ctx.stroke();
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#f2eadb";
+    ctx.fillStyle = "#fffaf0";
     ctx.fillText(txt, bx + bw * 0.5, by + bh * 0.52, bw - 10 * dpr);
     ctx.restore();
   });
@@ -325,9 +384,9 @@ function drawStageOverlays(ctx, f, coords, skipBeams) {
         tip = (p === "DAY_VOTE") ? ("對你:" + att + " · 點兩下秒投") : ("對你:" + att + " · 點擊看情報");
       }
       ctx.save();
-      ctx.font = "800 " + Math.round(9.5 * dpr) + "px 'Noto Sans TC', sans-serif";
-      const tw = ctx.measureText(tip).width + 14 * dpr;
-      const th = 18 * dpr;
+      ctx.font = "800 " + Math.round(13 * dpr) + "px 'Noto Sans TC', sans-serif";
+      const tw = ctx.measureText(tip).width + 18 * dpr;
+      const th = 24 * dpr;
       let tx = clamp(hNode.x - tw * 0.5, 6 * dpr, w - tw - 6 * dpr);
       let ty;
       if (skipBeams && hNode.r >= 42 * dpr) {
@@ -431,7 +490,7 @@ function drawStageOverlays(ctx, f, coords, skipBeams) {
       state.pointerTrail.length = pw;
       for (let pi = 0; pi < state.pointerTrail.length; pi++) {
         const pt = state.pointerTrail[pi];
-        const pProg = (nowMs - pt.born) / 420;
+        const pProg = clamp((nowMs - pt.born) / 420, 0, 1);
         ctx.save();
         ctx.globalAlpha = (1 - pProg) * 0.65;
         ctx.beginPath();
@@ -452,11 +511,11 @@ function drawStageOverlays(ctx, f, coords, skipBeams) {
     state.ripples.length = rw;
     for (let ri = 0; ri < state.ripples.length; ri++) {
       const rp = state.ripples[ri];
-      const prog = (nowMs - rp.born) / rp.ttl;
+      const prog = clamp((nowMs - rp.born) / Math.max(1, rp.ttl), 0, 1);
       ctx.save();
       ctx.globalAlpha = (1 - prog) * 0.72;
       ctx.beginPath();
-      ctx.arc(rp.x, rp.y, (8 + prog * rp.maxR) * dpr, 0, Math.PI * 2);
+      ctx.arc(rp.x, rp.y, Math.max(1, (8 + prog * rp.maxR) * dpr), 0, Math.PI * 2);
       ctx.strokeStyle = rp.color;
       ctx.lineWidth = (2.6 * (1 - prog) + 0.6) * dpr;
       ctx.stroke();
@@ -475,7 +534,7 @@ function drawStageOverlays(ctx, f, coords, skipBeams) {
     state.burstParticles.length = bpw;
     for (let bi = 0; bi < state.burstParticles.length; bi++) {
       const bp = state.burstParticles[bi];
-      const prog = (nowMs - bp.born) / bp.ttl;
+      const prog = clamp((nowMs - bp.born) / Math.max(1, bp.ttl), 0, 1);
       bp.x += bp.vx * dpr * dt60;
       bp.y += bp.vy * dpr * dt60;
       bp.vx *= bpDrag;
@@ -486,7 +545,7 @@ function drawStageOverlays(ctx, f, coords, skipBeams) {
       ctx.rotate(bp.rot);
       ctx.globalAlpha = 1 - prog;
       ctx.fillStyle = bp.color;
-      const sz = bp.size * dpr * (1 - prog * 0.35);
+      const sz = Math.max(0.5, bp.size * dpr * (1 - prog * 0.35));
       if (bp.style === "petal") {
         ctx.beginPath();
         ctx.ellipse(0, 0, sz * 1.25, sz * 0.58, 0, 0, Math.PI * 2);
@@ -543,13 +602,13 @@ function drawStageOverlays(ctx, f, coords, skipBeams) {
         : (progress < 0.22 ? (1.17 - ((progress - 0.10) / 0.12) * 0.17) : 1.0);
       ctx.save();
       ctx.globalAlpha = progress < 0.72 ? 1 : clamp((1 - progress) / 0.28, 0, 1);
-      ctx.font = "600 " + Math.round(13 * sc * popEase * dpr) + "px 'Noto Serif TC', 'Noto Sans TC', serif";
+      ctx.font = "800 " + Math.round(15 * sc * popEase * dpr) + "px 'Noto Serif TC', 'Noto Sans TC', serif";
       ctx.textAlign = "center";
-      ctx.lineWidth = (2.6 * sc) * dpr;
-      ctx.strokeStyle = "rgba(10, 9, 8, 0.84)";
+      ctx.lineWidth = (3.6 * sc) * dpr;
+      ctx.strokeStyle = "rgba(10, 8, 6, 0.94)";
       const py = fx.y - Math.pow(progress, 0.78) * 34 * dpr;
       ctx.strokeText(fx.text, fx.x, py);
-      ctx.fillStyle = (fx.color === "#fde68a" || fx.color === "#fbbf24") ? "#eed49b" : fx.color;
+      ctx.fillStyle = (fx.color === "#fde68a" || fx.color === "#fbbf24") ? "#fff3c4" : fx.color;
       ctx.fillText(fx.text, fx.x, py);
       ctx.restore();
     }

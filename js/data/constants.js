@@ -1437,7 +1437,46 @@ const TOXIC_PATTERNS = [
   { word: "亂玩", weight: 22 }, { word: "瞎子", weight: 30 }, { word: "蠢", weight: 25 },
   { word: "好了啦", weight: 18 }, { word: "下去吧", weight: 20 }, { word: "笑死", weight: 18 },
   { word: "邏輯死亡", weight: 24 }, { word: "少裝了", weight: 22 }, { word: "別演了", weight: 22 },
-  { word: "根本在演", weight: 22 }, { word: "胡說八道", weight: 24 }
+  { word: "根本在演", weight: 22 }, { word: "胡說八道", weight: 24 },
+  { word: "鬼話", weight: 24 }, { word: "瞎話", weight: 22 }, { word: "瞎掰", weight: 22 },
+  { word: "硬拗", weight: 20 }, { word: "狡辯", weight: 20 }, { word: "爛藉口", weight: 24 },
+  { word: "少裝", weight: 20 }, { word: "裝無辜", weight: 20 }, { word: "裝好人", weight: 20 },
+  { word: "騙人", weight: 20 }, { word: "亂帶風向", weight: 22 }, { word: "亂帶節奏", weight: 22 },
+  { word: "亂踩", weight: 20 }, { word: "亂扣帽子", weight: 22 }, { word: "洗地", weight: 20 },
+  { word: "甩鍋", weight: 20 }, { word: "聽不下去", weight: 20 }, { word: "睜眼說瞎話", weight: 24 },
+  { word: "前後打臉", weight: 22 }
+];
+
+// 24 Contextual Sharp/Blunt ("說壞話／火藥嗆聲") Speech Slips (4 pages x 6 slips)
+// Every template hits TOXIC_PATTERNS so players can either fire it directly OR trigger 3-way 婉轉靈感籤!
+const SHARP_SPEECH_SLIP_TEMPLATES = [
+  { tag: "直嗆別演", tpl: "{num}號{name}好了啦別演了，講那什麼胡說八道的風向，直接投出去！" },
+  { tag: "吐槽打臉", tpl: "{num}號{name}剛那段根本前後打臉，少在那邊硬拗騙人了！" },
+  { tag: "抓帶風向", tpl: "{num}號{name}整場都在亂帶風向亂扣帽子，裝好人裝得有夠心虛！" },
+  { tag: "嗆票穿幫", tpl: "睜眼說瞎話喔？{num}號{name}昨天亂投票，今天還敢出來洗地！" },
+  { tag: "聽不下去", tpl: "真的聽不下去 {num}號{name} 這種爛藉口，大家別猶豫直接出 {raw}號！" },
+  { tag: "反嗆甩鍋", tpl: "{num}號{name}少在那邊亂踩甩鍋啦，自己邏輯死亡還敢點我進狼坑！" },
+
+  { tag: "拆穿裝傻", tpl: "{num}號{name}少裝無辜了啦，從頭到尾都在瞎掰拖時間，超明顯是狼！" },
+  { tag: "嗆鬼話連篇", tpl: "{num}號{name}這段鬼話連篇誰信啊？根本在演給好人看，快投 {raw}號！" },
+  { tag: "抓硬拗洗白", tpl: "笑死，{num}號{name}破綻那麼大還在狡辯洗地，當全場都沒看紀錄喔？" },
+  { tag: "嗆亂帶節奏", tpl: "{num}號{name}別再亂帶節奏混淆視聽了，講完可以下去吧！" },
+  { tag: "狠批瞎話", tpl: "{num}號{name}講那什麼瞎話騙人，立場變來變去根本心虛到不行！" },
+  { tag: "正面回嗆", tpl: "{num}號{name}少亂扣帽子栽贓我，你那套爛藉口早就被看穿了！" },
+
+  { tag: "嗆演技太假", tpl: "{num}號{name}這波根本在演戲騙票，少裝了好不好，這輪必投 {raw}號！" },
+  { tag: "吐槽邏輯亡", tpl: "聽完 {num}號{name} 差點笑死，整段邏輯死亡還在硬拗，直接送他離席！" },
+  { tag: "抓包洗風向", tpl: "{num}號{name}一直在幫狼坑洗地亂帶風向，閉嘴別再誤導好人了！" },
+  { tag: "嗆前後瞎扯", tpl: "{num}號{name}前面講一套現在又瞎掰另一套，前後打臉成這樣還敢狡辯！" },
+  { tag: "不演直接票", tpl: "{num}號{name}別演了啦，全場就你最心虛還在裝好人，今天鐵投 {raw}號！" },
+  { tag: "嗆亂咬好人", tpl: "{num}號{name}到處亂踩好人甩鍋，這種胡說八道的節奏誰要跟啊！" },
+
+  { tag: "戳破假清高", tpl: "{num}號{name}少裝無辜講空話了，睜眼說瞎話不臉紅喔？先出 {raw}號！" },
+  { tag: "嗆硬洗票型", tpl: "{num}號{name}票型早穿幫了還在硬拗爛藉口，聽不下去直接歸票 {raw}號！" },
+  { tag: "痛批鬼扯", tpl: "{num}號{name}整輪都在鬼話連篇亂帶節奏，再信他真的會被騙慘！" },
+  { tag: "嗆心虛甩鍋", tpl: "{num}號{name}被抓包就急著甩鍋亂扣帽子，根本在演，快把 {raw}號 投走！" },
+  { tag: "直批瞎攪和", tpl: "{num}號{name}別在那邊亂玩瞎掰了啦，講半天沒一句真話，下去吧！" },
+  { tag: "強勢鎖定嗆", tpl: "{num}號{name}少狡辯拖時間了，全場看破你手腳，這輪直接把 {raw}號 送出去！" }
 ];
 
 const KIND_PATTERNS = [

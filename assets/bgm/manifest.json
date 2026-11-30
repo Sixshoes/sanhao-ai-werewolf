@@ -12,9 +12,9 @@
   ],
   "tracks": {
     "twilight": "assets/bgm/01_twilight.mp3",
-    "night": "assets/bgm/02_night.mp3",
     "day": "assets/bgm/03_day.mp3",
     "sheriff": "assets/bgm/04_sheriff.mp3",
+    "night": "assets/bgm/02_night.mp3",
     "vote": "assets/bgm/05_vote.mp3",
     "matchpoint": "assets/bgm/06_matchpoint.mp3",
     "finale": "assets/bgm/07_finale.mp3"

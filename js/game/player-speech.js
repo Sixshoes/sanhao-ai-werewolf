@@ -170,6 +170,46 @@ function buildRephraseChoiceSlips(rawText) {
     ];
   }
 
+  if (/甩鍋|栽贓|扣帽子|亂踩/.test(text)) {
+    return [
+      {
+        angle: "直指矛盾",
+        desc: "溫和拆解誤會指控",
+        text: "大家先冷靜聽我梳理由來，" + targetLabel + " 剛才把焦點推到我身上可能有些誤會，我們對照前後票型，建議優先檢視 " + fmtSeatNum(targetNum) + "號。"
+      },
+      {
+        angle: "溫言請教",
+        desc: "請對方提出具體線索",
+        text: "我想心平氣和請教 " + targetLabel + "，點我進狼坑的具體票型依據是什麼？若只靠臆測帶風向，這輪我會先留意 " + fmtSeatNum(targetNum) + "號。"
+      },
+      {
+        angle: "留白觀望",
+        desc: "避免好人陣營互咬",
+        text: "好人夥伴先別被急躁情緒帶偏，" + targetLabel + " 剛才急著貼標籤反而有點可疑，等後置位講完我們再一起公投比對。"
+      }
+    ];
+  }
+
+  if (/風向|節奏|洗地|騙/.test(text)) {
+    return [
+      {
+        angle: "直指矛盾",
+        desc: "理性點出帶節奏跡象",
+        text: "想溫和提醒大家，" + targetLabel + " 剛才試圖把討論焦點往外帶，跟場上已知線索不太吻合，這輪建議重點檢視 " + fmtSeatNum(targetNum) + "號。"
+      },
+      {
+        angle: "溫言請教",
+        desc: "請對方說明保人理由",
+        text: "先別急著跟風，我想請教 " + targetLabel + " 剛才替人緩頰的理由是什麼？若交代不清，這輪我會先把票留在 " + fmtSeatNum(targetNum) + "號 身上。"
+      },
+      {
+        angle: "留白觀望",
+        desc: "呼籲回歸公開紀錄",
+        text: "我們不被情緒字眼牽著走，單純攤開公開發言紀錄來看，" + targetLabel + " 的推論確實有落差，建議大家多留心。"
+      }
+    ];
+  }
+
   return [
     {
       angle: "直指矛盾",
@@ -492,6 +532,7 @@ function syncDraftPitFromPlayerMark(seatId, markVal) {
 
 function refreshPitAllSurfaces(slotView, dualWorlds) {
   renderPlayerPitBuilder(slotView, dualWorlds);
+  if (typeof renderIntegratedComposeWorkbench === "function") renderIntegratedComposeWorkbench();
   if (typeof renderListenPitBar === "function") renderListenPitBar();
   if (typeof invalidate3DOverlayCache === "function") invalidate3DOverlayCache();
   if (typeof renderSeatStrip === "function") renderSeatStrip();
@@ -1224,6 +1265,7 @@ function loadQuickCardIntoAdvancedEditor(item, cardBtn, slotView, dualWorlds) {
     } catch (e) { }
   }
   updateQuickFreeSendLabel(d, player);
+  if (typeof renderIntegratedComposeWorkbench === "function") renderIntegratedComposeWorkbench();
   refreshQuickFreeInputHint();
   refreshLiveNlpUI();
   return { added: added, count: d.composedModules.length };
@@ -2627,6 +2669,8 @@ function preparePlayerSpeechPanel() {
     chipsBox.appendChild(btn);
   });
   state._lastPreparedSpeechCards = cards.slice();
+  if (typeof renderIntegratedComposeWorkbench === "function") renderIntegratedComposeWorkbench();
+  if (typeof renderSpicySlipsTray === "function" && el("spicySlipsTray") && !el("spicySlipsTray").classList.contains("hidden")) renderSpicySlipsTray();
 
   refreshLiveNlpUI();
 }
@@ -3159,3 +3203,250 @@ function submitPlayerSpeech() {
     state._submittingPlayerSpeech = false;
   }
 }
+
+
+// ==================== v26.7.0 INTEGRATED ONE-STOP SPEECH WORKBENCH & 24 SHARP SLIPS ====================
+function getActiveComposeTargetSeat() {
+  const pid = typeof getPlayerId === "function" ? getPlayerId() : 1;
+  const player = typeof getPlayerSeat === "function" ? getPlayerSeat() : null;
+  const isWolf = Boolean(!state.hidePlayerRole && player && player.role === "wolf");
+  const aliveOthers = (typeof getAliveSeats === "function" ? getAliveSeats() : []).filter(function (s) {
+    return s.id !== pid && (!isWolf || s.role !== "wolf");
+  });
+  const picked = state.selectedSeatId ? getSeat(state.selectedSeatId) : null;
+  if (picked && picked.alive && picked.id !== pid) return picked;
+  return aliveOthers[0] || { id: pid === 1 ? 2 : 1, name: "夥伴" };
+}
+
+function getSharpSlipsPoolForSeat(targetSeat) {
+  const rawId = targetSeat ? targetSeat.id : 2;
+  const numStr = typeof fmtSeatNum === "function" ? fmtSeatNum(rawId) : String(rawId);
+  const nameStr = targetSeat && targetSeat.name ? targetSeat.name : "";
+  const basePool = (typeof SHARP_SPEECH_SLIP_TEMPLATES !== "undefined" && Array.isArray(SHARP_SPEECH_SLIP_TEMPLATES))
+    ? SHARP_SPEECH_SLIP_TEMPLATES
+    : [
+      { tag: "直嗆別演", tpl: "{num}號{name}好了啦別演了，講那什麼胡說八道的風向！" },
+      { tag: "吐槽打臉", tpl: "{num}號{name}剛那段根本前後打臉，少在那邊硬拗騙人了！" }
+    ];
+  return basePool.map(function (item, idx) {
+    const filled = String(item.tpl || "")
+      .replace(/\{num\}/g, numStr)
+      .replace(/\{raw\}/g, String(rawId))
+      .replace(/\{name\}/g, nameStr);
+    return { idx: idx, tag: item.tag, text: filled };
+  });
+}
+
+function applySharpSpicySlipText(text, closeSpicyAfter) {
+  const qIn = el("quickFreeInput");
+  if (!qIn || !text) return;
+  state.match.rewriteCritReady = false;
+  qIn.value = text;
+  if (el("playerSpeechInput")) el("playerSpeechInput").value = text;
+  if (closeSpicyAfter && el("spicySlipsTray")) {
+    el("spicySlipsTray").classList.add("hidden");
+    const tBtn = el("btnToggleSpicySlips");
+    if (tBtn) {
+      tBtn.classList.remove("is-active");
+      tBtn.textContent = "火藥壞話籤 ▾";
+    }
+  }
+  if (typeof autoResizeSpeechTextarea === "function") autoResizeSpeechTextarea(qIn);
+  if (typeof refreshQuickFreeInputHint === "function") refreshQuickFreeInputHint();
+  if (typeof refreshLiveNlpUI === "function") refreshLiveNlpUI();
+  if (typeof renderIntegratedComposeWorkbench === "function") renderIntegratedComposeWorkbench();
+}
+
+function renderSpicySlipsTray() {
+  const tray = el("spicySlipsTray");
+  const grid = el("spicySlipsGrid");
+  const shufBtn = el("btnShuffleSpicySlips");
+  const titleEl = el("spicyTrayTitle");
+  if (!tray || !grid) return [];
+  const tSeat = getActiveComposeTargetSeat();
+  const pool = getSharpSlipsPoolForSeat(tSeat);
+  const pageSize = 6;
+  const totalPages = Math.max(1, Math.ceil(pool.length / pageSize));
+  const curPage = ((state._spicySlipPage || 0) % totalPages + totalPages) % totalPages;
+  state._spicySlipPage = curPage;
+  if (shufBtn) shufBtn.textContent = "換一批 (" + (curPage + 1) + "/" + totalPages + ")";
+  if (titleEl && tSeat) {
+    titleEl.textContent = "火藥直嗆籤・點名 " + fmtSeatNum(tSeat.id) + "號 " + (tSeat.name || "") + "（點選可直嗆，或自動展開婉轉靈感籤轉說好話）";
+  }
+  const slice = pool.slice(curPage * pageSize, curPage * pageSize + pageSize);
+  grid.innerHTML = "";
+  slice.forEach(function (item) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "spicy-slip-btn text-left";
+    btn.title = item.text;
+    btn.innerHTML =
+      '<span class="spicy-slip-tag">' + escapeHtml(item.tag) + '</span>' +
+      '<span class="spicy-slip-body">' + escapeHtml(item.text) + '</span>';
+    btn.addEventListener("click", function () {
+      if (typeof sound !== "undefined" && typeof sound.tone === "function") {
+        sound.unlock();
+        sound.tone(410, 0.06, "triangle", 0.045, 0);
+      }
+      applySharpSpicySlipText(item.text, true);
+    });
+    grid.appendChild(btn);
+  });
+  return slice;
+}
+
+function renderIntegratedComposeWorkbench() {
+  if (!state.match || !state.match.started) return;
+  const player = typeof getPlayerSeat === "function" ? getPlayerSeat() : null;
+  if (!player) return;
+  const pid = typeof getPlayerId === "function" ? getPlayerId() : 1;
+  const d = ensurePlayerDraftPits(false);
+  const activeTarget = getActiveComposeTargetSeat();
+
+  // 1. Render Instant 1-Click Seat Target Pills (#composeSeatTargetRow)
+  const seatRow = el("composeSeatTargetRow");
+  if (seatRow) {
+    seatRow.innerHTML = "";
+    const lbl = document.createElement("span");
+    lbl.className = "compose-rail-label shrink-0";
+    lbl.textContent = "點名席位：";
+    seatRow.appendChild(lbl);
+
+    const aliveOthers = (typeof getAliveSeats === "function" ? getAliveSeats() : []).filter(function (s) {
+      return s.id !== pid;
+    });
+    aliveOthers.forEach(function (s) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const isSel = Boolean(activeTarget && activeTarget.id === s.id);
+      const inWolf = Array.isArray(d.wolfIds) && d.wolfIds.indexOf(s.id) !== -1;
+      const inGood = Array.isArray(d.goodIds) && d.goodIds.indexOf(s.id) !== -1;
+      btn.className = "compose-seat-pill" + (isSel ? " is-selected" : "") + (inWolf ? " is-wolf" : (inGood ? " is-good" : ""));
+      const badgeTxt = inWolf ? " 狼" : (inGood ? " 好" : "");
+      btn.textContent = fmtSeatNum(s.id) + " " + s.name + badgeTxt;
+      btn.addEventListener("click", function () {
+        if (typeof sound !== "undefined") sound.unlock();
+        state.selectedSeatId = s.id;
+        preparePlayerSpeechPanel();
+        if (typeof renderSeatStrip === "function") renderSeatStrip();
+      });
+      seatRow.appendChild(btn);
+    });
+  }
+
+  // 2. Sync Quick Pit & Role Claim Buttons (#btnInlinePitWolf / #btnInlinePitGood / #btnInlineClaimSelf)
+  const wBtn = el("btnInlinePitWolf");
+  const gBtn = el("btnInlinePitGood");
+  const cBtn = el("btnInlineClaimSelf");
+  if (wBtn && activeTarget) {
+    const inWolf = Array.isArray(d.wolfIds) && d.wolfIds.indexOf(activeTarget.id) !== -1;
+    wBtn.classList.toggle("is-active", inWolf);
+    wBtn.textContent = (inWolf ? "已標狼坑 " : "+標狼坑 ") + fmtSeatNum(activeTarget.id) + "號";
+  }
+  if (gBtn && activeTarget) {
+    const inGood = Array.isArray(d.goodIds) && d.goodIds.indexOf(activeTarget.id) !== -1;
+    gBtn.classList.toggle("is-active", inGood);
+    gBtn.textContent = (inGood ? "已保好人 " : "+保好人 ") + fmtSeatNum(activeTarget.id) + "號";
+  }
+  if (cBtn) {
+    const canClaim = !state.hidePlayerRole && player.role && player.role !== "villager" && player.role !== "wolf";
+    if (canClaim && typeof ROLE_DEFS !== "undefined" && ROLE_DEFS[player.role]) {
+      const rName = ROLE_DEFS[player.role].name;
+      const claimed = d.claimRole === player.role;
+      cBtn.classList.remove("hidden");
+      cBtn.classList.toggle("is-active", claimed);
+      cBtn.textContent = (claimed ? "已亮 " : "亮出 ") + rName;
+    } else {
+      cBtn.classList.add("hidden");
+    }
+  }
+
+  // 3. Render 1-Click Removable Assembled Clause Tags (#composedModulesBar) right above textarea
+  const modBar = el("composedModulesBar");
+  if (modBar) {
+    modBar.innerHTML = "";
+    const tags = [];
+    if (Array.isArray(d.composedModules)) {
+      d.composedModules.forEach(function (m) {
+        if (!m || !m.key) return;
+        const tagTitle = m.key.split("::")[0] || "詞條";
+        tags.push({
+          label: tagTitle,
+          kind: "mod",
+          onRemove: function () {
+            const qIn = el("quickFreeInput");
+            if (qIn && m.clauseText) {
+              const nextVal = removeSpeechClause(qIn.value, m.clauseText);
+              qIn.value = nextVal;
+              if (el("playerSpeechInput")) el("playerSpeechInput").value = nextVal;
+            }
+            d.composedModules = d.composedModules.filter(function (x) { return x && x.key !== m.key; });
+            syncQuickSpeechCardLoadStates(d);
+            updateQuickFreeSendLabel(d, player);
+            refreshQuickFreeInputHint();
+            refreshLiveNlpUI();
+            renderIntegratedComposeWorkbench();
+          }
+        });
+      });
+    }
+    (d.wolfIds || []).forEach(function (wid) {
+      const ws = getSeat(wid);
+      tags.push({
+        label: "狼坑：" + fmtSeatNum(wid) + (ws ? ws.name : "號"),
+        kind: "wolf",
+        onRemove: function () {
+          d.wolfIds = d.wolfIds.filter(function (x) { return x !== wid; });
+          syncPlayerMarksFromDraftPits(d);
+          syncDraftSpeechToInput();
+          refreshPitAllSurfaces();
+        }
+      });
+    });
+    (d.goodIds || []).forEach(function (gid) {
+      const gs = getSeat(gid);
+      tags.push({
+        label: "好人：" + fmtSeatNum(gid) + (gs ? gs.name : "號"),
+        kind: "good",
+        onRemove: function () {
+          d.goodIds = d.goodIds.filter(function (x) { return x !== gid; });
+          syncPlayerMarksFromDraftPits(d);
+          syncDraftSpeechToInput();
+          refreshPitAllSurfaces();
+        }
+      });
+    });
+    if (d.claimRole && typeof ROLE_DEFS !== "undefined" && ROLE_DEFS[d.claimRole]) {
+      tags.push({
+        label: "亮牌：" + ROLE_DEFS[d.claimRole].name,
+        kind: "claim",
+        onRemove: function () {
+          togglePlayerDraftRoleClaim(d.claimRole);
+        }
+      });
+    }
+
+    if (tags.length > 0) {
+      modBar.classList.remove("hidden");
+      const head = document.createElement("span");
+      head.className = "composed-bar-head";
+      head.textContent = "已組裝：";
+      modBar.appendChild(head);
+      tags.forEach(function (tg) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "composed-tag-chip is-" + tg.kind;
+        chip.title = "點擊移除此組裝段落";
+        chip.textContent = tg.label + " ×";
+        chip.addEventListener("click", function () {
+          if (typeof sound !== "undefined") sound.unlock();
+          tg.onRemove();
+        });
+        modBar.appendChild(chip);
+      });
+    } else {
+      modBar.classList.add("hidden");
+    }
+  }
+}
+

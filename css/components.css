@@ -22093,3 +22093,784 @@ body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .virtue-fourg-chi
 body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #spotlightText {
   color: #241b14;
 }
+
+
+/* ==================== v26.6.8 POPUP, CUT-IN, TOAST & REACTION CARD CONTRAST HARDENING ==================== */
+/* 1. All 8 Theatrical Cut-In Themes (tea / gold / amber / emerald / celadon / crimson / rose / violet) */
+body.craft-ui #dramaticCutIn .cutin-band,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #dramaticCutIn .cutin-band {
+  background: linear-gradient(90deg, rgba(24, 19, 14, 0.96) 0%, rgba(46, 35, 23, 0.98) 50%, rgba(24, 19, 14, 0.96) 100%);
+  border-top: 2px solid rgba(242, 206, 134, 0.88);
+  border-bottom: 2px solid rgba(242, 206, 134, 0.88);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.62);
+  color: #fffaf0;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #dramaticCutIn.cutin-tea .cutin-band {
+  background: linear-gradient(90deg, rgba(26, 20, 14, 0.96) 0%, rgba(56, 42, 25, 0.98) 50%, rgba(26, 20, 14, 0.96) 100%);
+  border-top-color: rgba(242, 206, 134, 0.88);
+  border-bottom-color: rgba(242, 206, 134, 0.88);
+  color: #fffaf0;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #dramaticCutIn:is(.cutin-gold, .cutin-amber) .cutin-band {
+  background: linear-gradient(90deg, rgba(64, 40, 12, 0.96) 0%, rgba(118, 76, 20, 0.98) 50%, rgba(64, 40, 12, 0.96) 100%);
+  border-top-color: rgba(253, 224, 142, 0.90);
+  border-bottom-color: rgba(253, 224, 142, 0.90);
+  color: #fffdf7;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #dramaticCutIn:is(.cutin-emerald, .cutin-celadon) .cutin-band {
+  background: linear-gradient(90deg, rgba(12, 48, 36, 0.96) 0%, rgba(26, 84, 63, 0.98) 50%, rgba(12, 48, 36, 0.96) 100%);
+  border-top-color: rgba(167, 243, 208, 0.86);
+  border-bottom-color: rgba(167, 243, 208, 0.86);
+  color: #fffdf7;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #dramaticCutIn:is(.cutin-crimson, .cutin-rose) .cutin-band {
+  background: linear-gradient(90deg, rgba(74, 16, 16, 0.96) 0%, rgba(134, 32, 28, 0.98) 50%, rgba(74, 16, 16, 0.96) 100%);
+  border-top-color: rgba(253, 186, 174, 0.86);
+  border-bottom-color: rgba(253, 186, 174, 0.86);
+  color: #fffdf7;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #dramaticCutIn.cutin-violet .cutin-band {
+  background: linear-gradient(90deg, rgba(38, 16, 72, 0.96) 0%, rgba(84, 38, 142, 0.98) 50%, rgba(38, 16, 72, 0.96) 100%);
+  border-top-color: rgba(221, 214, 254, 0.86);
+  border-bottom-color: rgba(221, 214, 254, 0.86);
+  color: #fffdf7;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #dramaticCutIn #cutInTitle,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #dramaticCutIn.cutin-tea #cutInTitle {
+  color: #fffaf0;
+  font-size: clamp(19px, 1.85vw, 24px);
+  font-weight: 800;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.92);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #dramaticCutIn #cutInSub,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #dramaticCutIn.cutin-tea #cutInSub {
+  color: #fde8bc;
+  font-size: clamp(14px, 1.25vw, 16px);
+  font-weight: 600;
+  opacity: 1;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.88);
+}
+
+/* 2. High-Visibility Toasts, Target Reaction Cards, Popovers, PK Badge & Director Bar */
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .craft-toast {
+  background: #fcf8ef;
+  border: 1px solid rgba(116, 88, 52, 0.42);
+  border-left: 4px solid #1d7858;
+  color: #1f1710;
+  font-weight: 700;
+  box-shadow: 0 12px 30px rgba(28, 18, 8, 0.24);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .craft-toast.toast-gold {
+  border-left-color: #a86f1c;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .craft-toast.toast-warn {
+  border-left-color: #b42c20;
+}
+
+body.craft-ui.theme-night .craft-toast {
+  background: rgba(18, 15, 12, 0.96);
+  border: 1px solid rgba(226, 192, 122, 0.48);
+  border-left: 4px solid #34d399;
+  color: #fff9ee;
+  font-weight: 700;
+}
+
+body.craft-ui.theme-night .craft-toast.toast-gold {
+  border-left-color: #fbbf24;
+}
+
+body.craft-ui.theme-night .craft-toast.toast-warn {
+  border-left-color: #fb7185;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .target-react-card {
+  background: #fdf9f0;
+  border: 1px solid rgba(124, 92, 52, 0.40);
+  color: #241b14;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .target-react-card .target-react-badge {
+  color: #693e08;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .target-react-card.is-trust .target-react-badge {
+  color: #0f543d;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .target-react-card.is-accuse .target-react-badge {
+  color: #8f1d18;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .target-react-card .target-react-quote {
+  color: #241b14;
+  font-weight: 600;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#roleGuidePopover, #seatIntelPopover, .jargon-tooltip-popover) {
+  background: #fcf8ef;
+  border: 1px solid rgba(116, 88, 52, 0.40);
+  color: #231a12;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #roleGuidePopover :is(#roleGuideBadge, .guide-tool-status.is-ready) {
+  background-color: #e3f3eb;
+  border-color: rgba(24, 92, 67, 0.48);
+  color: #0d4a35;
+  font-weight: 700;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#btnCloseRoleGuide, #btnCloseIntel) {
+  color: #3d2f22;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #directorEventChoiceBar.director-choice-bar {
+  background: #eff7f3;
+  border: 1px solid rgba(28, 98, 72, 0.44);
+  color: #123d2e;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #directorEventChoiceBar.director-choice-bar > span {
+  color: #123d2e;
+}
+
+body.craft-ui #pkDuelBanner #pkDuelMidLabel,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #pkDuelBanner #pkDuelMidLabel {
+  background: #962118;
+  border-color: rgba(253, 224, 142, 0.65);
+  color: #fffdf7;
+}
+
+/* 3. Complete 4-Theme Popup/Modal/Banner Parity (#voteFlightBanner, #modalJournal tabs & harmony bar, #hopeConfrontationModal, #judgeShowcaseGuideBanner, #beginnerCoachBanner & night .cta-ink) */
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#controlDeck, #interjectPopover, #candlelitReviewCard, .craft-modal-box, .setup-drawer-sheet, #spectatorGuessBar) :is(.bg-slate-900\/40, .bg-slate-900\/50, .bg-slate-800\/40, .bg-slate-800\/50, .bg-slate-800\/60) {
+  background-color: #efe5d2;
+  border-color: rgba(126, 98, 64, 0.30);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #voteFlightBanner {
+  background: #fcf7eb;
+  border: 1.5px solid rgba(154, 104, 35, 0.56);
+  color: #2b1f14;
+  box-shadow: 0 10px 26px rgba(48, 32, 12, 0.20);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #voteFlightBanner :is(#voteFlightText, span) {
+  color: #2b1f14;
+}
+
+body.craft-ui.theme-night #voteFlightBanner {
+  background: rgba(22, 17, 13, 0.96);
+  border: 1.5px solid rgba(232, 192, 114, 0.58);
+  color: #fff8ea;
+}
+
+body.craft-ui.theme-night #voteFlightBanner :is(#voteFlightText, span) {
+  color: #fff8ea;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(.craft-modal-box, #modalJournal, #modalMusic) :is(.journal-tab-btn, .track-btn, .timbre-btn, .voice-rate-btn) {
+  background: #faf5ea;
+  border: 1px solid rgba(124, 94, 56, 0.38);
+  color: #2e2217;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(.craft-modal-box, #modalJournal, #modalMusic) :is(.journal-tab-btn, .track-btn, .timbre-btn, .voice-rate-btn).is-active {
+  background: #f6e7c6;
+  border: 1px solid rgba(146, 94, 24, 0.68);
+  color: #4a2904;
+  font-weight: 700;
+}
+
+body.craft-ui.theme-night :is(.craft-modal-box, #modalJournal, #modalMusic) :is(.journal-tab-btn, .track-btn, .timbre-btn, .voice-rate-btn) {
+  background: rgba(34, 27, 21, 0.94);
+  border: 1px solid rgba(212, 166, 87, 0.34);
+  color: #f2e8d7;
+}
+
+body.craft-ui.theme-night :is(.craft-modal-box, #modalJournal, #modalMusic) :is(.journal-tab-btn, .track-btn, .timbre-btn, .voice-rate-btn).is-active {
+  background: rgba(92, 62, 18, 0.88);
+  border: 1px solid rgba(246, 208, 132, 0.78);
+  color: #fff6dc;
+  font-weight: 700;
+}
+
+body.craft-ui.theme-night :is(.craft-modal-box, #hopeConfrontationModal, #judgeShowcaseGuideBanner, #beginnerCoachBanner, #interjectPopover, #roleGuidePopover, #seatIntelPopover) .cta-ink:not(:disabled) {
+  background: rgba(38, 30, 23, 0.95);
+  border: 1px solid rgba(214, 174, 102, 0.46);
+  color: #f6ecda;
+  opacity: 1;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) :is(#judgeShowcaseGuideBanner, #beginnerCoachBanner) {
+  background: #faf4e6;
+  border: 1px solid rgba(138, 100, 48, 0.42);
+  color: #2b2016;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) #beginnerCoachBanner #beginnerCoachText {
+  color: #2b2016;
+}
+
+body.craft-ui.theme-night #judgeShowcaseGuideBanner {
+  background: rgba(22, 17, 13, 0.95);
+  border: 1px solid rgba(214, 174, 102, 0.44);
+  color: #f4ead8;
+}
+
+body.craft-ui.theme-night #judgeShowcaseGuideBanner .judge-guide-step {
+  background: rgba(38, 30, 23, 0.92);
+  border: 1px solid rgba(214, 174, 102, 0.28);
+  color: #dfd1bc;
+}
+
+body.craft-ui.theme-night #judgeShowcaseGuideBanner .judge-guide-step.is-active {
+  background: rgba(88, 58, 18, 0.90);
+  border: 1px solid rgba(246, 208, 132, 0.76);
+  color: #fff6dc;
+  font-weight: 700;
+}
+
+body.craft-ui.theme-night #judgeShowcaseGuideBanner #btnDismissJudgeGuide {
+  background: rgba(38, 30, 23, 0.94);
+  border: 1px solid rgba(214, 174, 102, 0.40);
+  color: #f3e7d3;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .journal-harmony-bar {
+  background: #f5ecdb;
+  border-bottom: 1px solid rgba(126, 98, 64, 0.28);
+  color: #2b2016;
+}
+
+/* ==================== v26.6.9 ANTI-OVERLAP LAYOUT, CLASSICAL EAVE CUT-IN & DE-AI VISUAL POLISH ==================== */
+/* 1. Hide VRM preload pill during 360 Character Showcase so it never floats beside character cards */
+body.craft-ui:has(#heroShowcaseOverlay:not(.hidden)) #vrmLoadPill {
+  display: none;
+}
+
+/* 2. Clean Opaque Xuan-Paper Setup Drawer Footer (eliminates dark gradient smudge over role/variant cards) */
+body.craft-ui .setup-drawer-sheet #setupVariantsGrid {
+  padding-bottom: 14px;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .setup-drawer-sheet .setup-drawer-footer {
+  background: #faf5e9;
+  border-top: 1px solid rgba(126, 98, 64, 0.28);
+  bottom: -24px;
+  padding-top: 12px;
+}
+
+body.craft-ui.theme-night .setup-drawer-sheet .setup-drawer-footer {
+  background: #17120e;
+  border-top: 1px solid rgba(212, 166, 87, 0.28);
+  bottom: -24px;
+  padding-top: 12px;
+}
+
+/* 3. Refined Classical Horizontal Tea-Scroll Cut-In Plaque at Upper Eave (0px face occlusion, 0px HUD touch, zero slanted AI slash) */
+@keyframes cutInPlaqueReveal {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -8px) scale(0.97);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  84% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -5px) scale(0.98);
+  }
+}
+
+body.craft-ui:not(.screen-gameover) #dramaticCutIn {
+  position: fixed;
+  top: 58px;
+  left: 50%;
+  right: auto;
+  width: max-content;
+  min-width: min(320px, calc(100vw - 32px));
+  max-width: min(560px, calc(100vw - 32px));
+  transform: translate(-50%, 0);
+  z-index: 38;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+body.craft-ui:not(.screen-gameover) #dramaticCutIn.is-active {
+  animation: cutInPlaqueReveal 1.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+body.craft-ui:not(.screen-gameover) #dramaticCutIn.is-active.cutin-hold {
+  animation: cutInPlaqueReveal 2.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+body.craft-ui #dramaticCutIn .cutin-band,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #dramaticCutIn .cutin-band {
+  padding: 8px 22px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(242, 206, 134, 0.85);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.44);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #dramaticCutIn #cutInTitle,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #dramaticCutIn.cutin-tea #cutInTitle {
+  font-size: clamp(17px, 1.45vw, 20px);
+  line-height: 1.28;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #dramaticCutIn #cutInSub,
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight, .theme-night) #dramaticCutIn.cutin-tea #cutInSub {
+  font-size: clamp(13px, 1.05vw, 14.5px);
+  line-height: 1.32;
+}
+
+body.craft-ui:has(#dramaticCutIn.is-active) #voteFlightBanner {
+  opacity: 0;
+}
+
+/* 4. Mathematically Zero-Overlap 3-Column Bottom Command Row & Right-Column 2x2 Four-Givings Popover (1024px .. 2560px) */
+@media (min-width: 1024px) {
+  body.craft-ui.screen-ingame:not(.screen-gameover) #bottomUnifiedRow,
+  body.craft-ui.screen-ingame.phase-mode-speak:not(.screen-gameover) #bottomUnifiedRow {
+    display: grid;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    grid-template-columns: 208px minmax(0, 1fr) 280px;
+    column-gap: 12px;
+    align-items: end;
+  }
+
+  body.craft-ui.screen-ingame:not(.screen-gameover) #focalCenterCard,
+  body.craft-ui.screen-ingame.phase-mode-speak:not(.screen-gameover) #focalCenterCard {
+    grid-column: 2;
+    width: 100%;
+    max-width: min(860px, 100%);
+    justify-self: center;
+  }
+
+  body.craft-ui.screen-ingame:not(.screen-gameover) #seatButtonStrip:not(.hidden) {
+    max-width: min(860px, calc(100vw - 548px));
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  body.craft-ui.screen-ingame:not(.screen-gameover) #virtueQuickDeck.is-folded:not(.hidden) {
+    right: 16px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: auto;
+    max-width: 272px;
+    border: 1px solid var(--v25-hairline-strong);
+    border-radius: 4px;
+    padding: 5px 9px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+  }
+
+  body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-ingame:not(.screen-gameover) #virtueQuickDeck.is-folded:not(.hidden) {
+    background: #fbf6eb;
+  }
+
+  body.craft-ui.theme-night.screen-ingame:not(.screen-gameover) #virtueQuickDeck.is-folded:not(.hidden) {
+    background: #18130e;
+  }
+
+  /* Unfolded Four-Givings Deck stays strictly inside the 272px right column as an opaque 2x2 tray — NEVER overlaps center buttons or seat strip! */
+  body.craft-ui.screen-ingame:not(.screen-gameover) #virtueQuickDeck:not(.hidden):not(.is-folded) {
+    position: fixed;
+    right: 16px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: 272px;
+    max-width: 272px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 8px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--v25-hairline-strong);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.34);
+    z-index: 33;
+  }
+
+  body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight).screen-ingame:not(.screen-gameover) #virtueQuickDeck:not(.hidden):not(.is-folded) {
+    background: #fbf6eb;
+  }
+
+  body.craft-ui.theme-night.screen-ingame:not(.screen-gameover) #virtueQuickDeck:not(.hidden):not(.is-folded) {
+    background: #19140f;
+  }
+
+  body.craft-ui.screen-ingame:not(.screen-gameover) #virtueQuickDeck:not(.hidden):not(.is-folded) .vq-cards-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    width: 100%;
+  }
+
+  body.craft-ui.screen-ingame:not(.screen-gameover) #virtueQuickDeck:not(.hidden):not(.is-folded) .vq-card-btn {
+    width: 100%;
+    justify-content: space-between;
+    padding: 5px 7px;
+  }
+
+  body.craft-ui.screen-ingame:not(.screen-gameover) #virtueQuickDeck:not(.hidden):not(.is-folded) .vq-right-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+  }
+
+  body.craft-ui.screen-ingame:not(.screen-gameover) #directorEventChoiceBar:not(.hidden) {
+    right: 16px;
+    bottom: 56px;
+    width: 272px;
+    max-width: 272px;
+    border-radius: 5px;
+  }
+
+  body.craft-ui.screen-ingame:has(#virtueQuickDeck:not(.hidden):not(.is-folded)):not(.screen-gameover) #directorEventChoiceBar:not(.hidden),
+  body.craft-ui.screen-ingame.virtue-deck-open:not(.screen-gameover) #directorEventChoiceBar:not(.hidden) {
+    bottom: 258px;
+  }
+}
+
+@media (min-width: 1280px) {
+  body.craft-ui.screen-ingame:not(.screen-gameover) #bottomUnifiedRow,
+  body.craft-ui.screen-ingame.phase-mode-speak:not(.screen-gameover) #bottomUnifiedRow {
+    grid-template-columns: 244px minmax(0, 1fr) 284px;
+    column-gap: 14px;
+  }
+
+  body.craft-ui.screen-ingame:not(.screen-gameover) #seatButtonStrip:not(.hidden) {
+    max-width: min(880px, calc(100vw - 592px));
+  }
+}
+
+/* Keep 3D stage breathable when Player Speech Rephrase Slips are open simultaneously with Quick Speech Chips */
+body.craft-ui.screen-ingame #panelPlayerSpeech:has(#rephraseChoicesTray:not(.hidden)) #quickSpeechChips .play-card-btn {
+  min-height: 54px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+
+/* ==================== v26.7.0 INTEGRATED SPEECH WORKBENCH & 24 SHARP SLIPS TRAY ==================== */
+.integrated-compose-rail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: rgba(24, 19, 14, 0.88);
+  border: 1px solid rgba(212, 166, 87, 0.30);
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .integrated-compose-rail {
+  background: #f5eddc;
+  border-color: rgba(138, 98, 42, 0.32);
+}
+
+.compose-seat-row,
+.compose-mark-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.compose-rail-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #e7d7bc;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .compose-rail-label {
+  color: #4a351e;
+}
+
+.compose-seat-pill {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  background: rgba(255, 248, 234, 0.08);
+  border: 1px solid rgba(212, 166, 87, 0.32);
+  color: #f3e6cf;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .compose-seat-pill {
+  background: #fdfaf2;
+  border-color: rgba(132, 94, 42, 0.36);
+  color: #2f2113;
+}
+
+.compose-seat-pill.is-selected {
+  background: #8e281c;
+  border-color: #f4c97d;
+  color: #fffdf9;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .compose-seat-pill.is-selected {
+  background: #92281b;
+  border-color: #6b1a10;
+  color: #fffdf9;
+}
+
+.compose-quick-act {
+  padding: 2px 9px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid rgba(212, 166, 87, 0.38);
+  background: rgba(34, 27, 20, 0.92);
+  color: #f6e8ce;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .compose-quick-act {
+  background: #fcf7eb;
+  border-color: rgba(126, 90, 40, 0.42);
+  color: #362413;
+}
+
+.compose-quick-act.is-wolf.is-active {
+  background: #8f2419;
+  border-color: #f7c97e;
+  color: #fffdf9;
+}
+
+.compose-quick-act.is-good.is-active {
+  background: #176349;
+  border-color: #8ee8c4;
+  color: #f6fffb;
+}
+
+.compose-quick-act.is-claim.is-active {
+  background: #7c4d12;
+  border-color: #f6d28b;
+  color: #fffdf8;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .compose-quick-act.is-wolf.is-active {
+  background: #96261a;
+  border-color: #6b1810;
+  color: #fffdf9;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .compose-quick-act.is-good.is-active {
+  background: #176349;
+  border-color: #0e4431;
+  color: #f8fffb;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .compose-quick-act.is-claim.is-active {
+  background: #7c4a0d;
+  border-color: #543106;
+  color: #fffdf8;
+}
+
+.composer-pill-btn.is-spicy {
+  background: #8c2318;
+  border: 1px solid rgba(248, 198, 124, 0.65);
+  color: #fff9f2;
+  font-weight: 700;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .composer-pill-btn.is-spicy {
+  background: #96261b;
+  border: 1px solid #6e1911;
+  color: #fffdf9;
+}
+
+.composer-pill-btn.is-spicy-sub {
+  background: rgba(140, 35, 24, 0.22);
+  border: 1px solid rgba(228, 120, 98, 0.52);
+  color: #ffd9cf;
+  font-weight: 700;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .composer-pill-btn.is-spicy-sub {
+  background: #faebe7;
+  border: 1px solid rgba(154, 44, 32, 0.45);
+  color: #7c1d13;
+}
+
+.spicy-slips-tray {
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: #1d1411;
+  border: 1px solid rgba(224, 114, 92, 0.48);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .spicy-slips-tray {
+  background: #fbf2ee;
+  border-color: rgba(158, 52, 38, 0.38);
+}
+
+.spicy-tray-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.spicy-tray-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffd8ce;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .spicy-tray-title {
+  color: #7a1e14;
+}
+
+.spicy-tray-ctrl {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  background: #33211c;
+  border: 1px solid rgba(236, 152, 132, 0.48);
+  color: #fff3ee;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .spicy-tray-ctrl {
+  background: #fffaf8;
+  border-color: rgba(150, 48, 34, 0.42);
+  color: #6e1b12;
+}
+
+.spicy-slips-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+@media (max-width: 767px) {
+  .spicy-slips-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.spicy-slip-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 7px;
+  border-radius: 4px;
+  cursor: pointer;
+  background: #281b17;
+  border: 1px solid rgba(226, 130, 108, 0.36);
+  color: #fdf0eb;
+}
+
+.spicy-slip-btn:hover {
+  border-color: #f6b99d;
+  background: #36231d;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .spicy-slip-btn {
+  background: #fffdfb;
+  border-color: rgba(156, 56, 42, 0.34);
+  color: #2f1814;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .spicy-slip-btn:hover {
+  background: #fff4ef;
+  border-color: #8f2519;
+}
+
+.spicy-slip-tag {
+  font-size: 13px;
+  font-weight: 800;
+  color: #fda48b;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .spicy-slip-tag {
+  color: #8f2216;
+}
+
+.spicy-slip-body {
+  font-size: 13px;
+  line-height: 1.32;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.composed-modules-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 4px 8px 2px;
+  border-bottom: 1px dashed rgba(212, 166, 87, 0.26);
+}
+
+.composed-bar-head {
+  font-size: 13px;
+  font-weight: 700;
+  color: #d8c4a0;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .composed-bar-head {
+  color: #5a4024;
+}
+
+.composed-tag-chip {
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  background: rgba(212, 166, 87, 0.18);
+  border: 1px solid rgba(212, 166, 87, 0.45);
+  color: #fce7bd;
+}
+
+body.craft-ui:is(.theme-day, .theme-daylight, .theme-twilight) .composed-tag-chip {
+  background: #f5ead4;
+  border-color: rgba(138, 96, 38, 0.45);
+  color: #422b12;
+}
+
+body.craft-ui.screen-ingame #panelPlayerSpeech:has(#spicySlipsTray:not(.hidden)) #quickSpeechChips {
+  display: none;
+}
+
+.integrated-compose-rail.hidden,
+.compose-quick-act.hidden,
+.spicy-slips-tray.hidden,
+.composed-modules-bar.hidden {
+  display: none;
+}
+
+.integrated-compose-rail.hidden { display: none; }
+.compose-quick-act.hidden { display: none; }
+.spicy-slips-tray.hidden { display: none; }
+.composed-modules-bar.hidden { display: none; }

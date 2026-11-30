@@ -2376,8 +2376,13 @@ const stage3d = {
 function draw3DOverlayHud(ctx, f, coords) {
   const { dpr, p } = f;
   const roleDealEl = typeof el === "function" ? el("roleDealOverlay") : null;
-  if (roleDealEl && !roleDealEl.classList.contains("hidden")) {
+  if (
+    (roleDealEl && !roleDealEl.classList.contains("hidden")) ||
+    (typeof stage3d !== "undefined" && stage3d.showcaseMode)
+  ) {
     state.fpGlanceButtons = [];
+    state._last3DFaceBoxes = [];
+    state._last3DPlateBoxes = [];
     return;
   }
   const isOver = p === "GAME_OVER";
@@ -2593,15 +2598,59 @@ function draw3DOverlayHud(ctx, f, coords) {
       const padH = Math.round((isSpeaking ? 12 : 9) * dpr);
       const tW = numW + gapX + nameW + padH * 2;
       const tH = Math.round((isNarrowFont ? 21 : (isSpeaking ? 30 : 25)) * dpr);
-      const closeUpLift = drawR > 58 * dpr ? 0.68 : 0.46;
-      const rawY = sy - drawR * closeUpLift - tH - 4 * dpr;
-      // Hide low-priority subtle nameplates whose character sits buried behind the bottom #controlDeck so zero labels bleed through chips!
-      if (isSubtleNameplate && prio <= 1 && rawY > bottomSafeY + 24 * dpr) return;
+      const faceX = typeof node.faceX === "number" && node.faceX > -900 ? node.faceX : sx;
+      const faceY = typeof node.faceY === "number" && node.faceY > -900 ? node.faceY : (sy + drawR * 0.55);
+      const isCloseUpFocus = Boolean(
+        drawR > 50 * dpr ||
+        (typeof stage3d !== "undefined" && stage3d._closeUpSeatId === s.id)
+      );
+      // In close-up portrait shots during speeches, #focalCenterCard right below already displays the speaker's large name & seat badge — skip redundant head plate so 3D eyes/expressions stay 100% clear!
+      if (isCloseUpFocus && isSpeaking && (p === "DAY_SPEECH" || p === "SHERIFF_ELECTION" || p === "LAST_WORDS_SPEECH")) {
+        return;
+      }
+      // In compact stage strips (e.g. Player Speech Composer open), skip low-priority subtle plates because #seatButtonStrip right below already lists all seat names!
+      const availStageH = bottomSafeY - topSafeY;
+      if (isSubtleNameplate && prio <= 1 && (availStageH < 275 * dpr || faceY > bottomSafeY + 12 * dpr)) {
+        return;
+      }
+
       const maxPlateY = Math.max(topSafeY, bottomSafeY - tH);
-      const baseX = clamp(sx, tW * 0.5 + 6 * dpr, Math.max(tW * 0.5 + 6 * dpr, f.w - tW * 0.5 - 6 * dpr));
+      const minX = tW * 0.5 + 8 * dpr;
+      const maxX = Math.max(minX, f.w - tW * 0.5 - 8 * dpr);
+      let rawX = sx;
+      let rawY = sy - tH - 8 * dpr;
+
+      if (isCloseUpFocus) {
+        // Place beside the shoulder cleanly outside the close-up face!
+        const sideDir = sx <= f.w * 0.52 ? 1 : -1;
+        rawX = faceX + sideDir * (drawR * 1.15 + tW * 0.5 + 10 * dpr);
+        rawY = faceY + drawR * 0.22 - tH * 0.5;
+      } else if (sx < f.w * 0.42) {
+        // Left-side seats: float outward into open left aisle so plates never stack over characters behind them!
+        rawX = faceX - drawR * 0.98 - tW * 0.5 - 8 * dpr;
+        rawY = faceY - tH * 0.48;
+      } else if (sx > f.w * 0.58) {
+        // Right-side seats: float outward into open right aisle!
+        rawX = faceX + drawR * 0.98 + tW * 0.5 + 8 * dpr;
+        rawY = faceY - tH * 0.48;
+      } else if (faceY >= f.h * 0.48) {
+        // Front-bottom seat (01 你): float beside right shoulder so center table & hair stay completely clear!
+        rawX = faceX + drawR * 1.06 + tW * 0.5 + 8 * dpr;
+        rawY = faceY + drawR * 0.14 - tH * 0.5;
+      } else {
+        // Back-center seat (e.g. 05 星兒): float above hair crown; if crown is near top HUD, place beside head instead of clamping onto face!
+        rawY = sy - tH - 8 * dpr;
+        if (rawY < topSafeY) {
+          const sideBack = sx <= f.w * 0.5 ? -1 : 1;
+          rawX = faceX + sideBack * (drawR * 1.02 + tW * 0.5 + 8 * dpr);
+          rawY = Math.max(topSafeY, faceY - tH * 0.45);
+        }
+      }
+
+      const baseX = clamp(rawX, minX, maxX);
       const baseY = clamp(rawY, topSafeY, maxPlateY);
       plates.push({
-        seatId: s.id, anchorX: sx, anchorY: sy - drawR * 0.35,
+        seatId: s.id, anchorX: faceX, anchorY: sy,
         x: baseX, y: baseY, origY: baseY, w: tW, h: tH,
         numLabel: numLabel, numW: numW, gapX: gapX, padH: padH,
         topTag: topTag, topBg: topBg, topBorder: topBorder, topFg: topFg, numFg: numFg,
@@ -2610,29 +2659,56 @@ function draw3DOverlayHud(ctx, f, coords) {
     }
   });
 
-  // Subtle identity nameplate for standing Academy Tea Host「清茗」so players immediately recognize her even in settled overview!
-  if (typeof stage3d !== "undefined" && stage3d.hero && stage3d.hero.root && stage3d.hero.root.visible && !stage3d.showcaseMode && stage3d.camera && typeof THREE !== "undefined") {
+  // Build strict 3D Face Exclusion Boxes so NO nameplate or speech bubble ever covers a character's face!
+  const faceBoxes = [];
+  coords.forEach(function (node) {
+    if (!node || node.visibleInView === false || !node.seat) return;
+    const fx = typeof node.faceX === "number" && node.faceX > -900 ? node.faceX : node.x;
+    const fy = typeof node.faceY === "number" && node.faceY > -900 ? node.faceY : (node.y + node.r * 0.52);
+    faceBoxes.push({
+      seatId: node.id,
+      x: fx,
+      y: fy,
+      hw: Math.max(22 * dpr, node.r * 0.92),
+      hh: Math.max(26 * dpr, node.r * 1.12)
+    });
+  });
+
+  // Standing Academy Tea Host「清茗」: keep Title Screen 100% pure key-art without floating tag; in-match place strictly above hair ornament!
+  if (inMatch && typeof stage3d !== "undefined" && stage3d.hero && stage3d.hero.root && stage3d.hero.root.visible && !stage3d.showcaseMode && stage3d.camera && typeof THREE !== "undefined") {
     const hp = stage3d.hero.root.position;
     const hostHead = draw3DOverlayHud._hostHeadVec || (draw3DOverlayHud._hostHeadVec = new THREE.Vector3());
-    hostHead.set(hp.x, hp.y + 2.28, hp.z);
+    hostHead.set(hp.x, hp.y + 2.60, hp.z);
     hostHead.project(stage3d.camera);
-    if (hostHead.z > -1 && hostHead.z < 1 && Math.abs(hostHead.x) < 0.96 && hostHead.y > -0.95 && hostHead.y < 1.14) {
+    const hostFace = draw3DOverlayHud._hostFaceVec || (draw3DOverlayHud._hostFaceVec = new THREE.Vector3());
+    hostFace.set(hp.x, hp.y + 2.18, hp.z);
+    hostFace.project(stage3d.camera);
+    if (hostFace.z > -1 && hostFace.z < 1) {
+      faceBoxes.push({
+        seatId: 0,
+        x: (hostFace.x * 0.5 + 0.5) * f.w,
+        y: (-hostFace.y * 0.5 + 0.5) * f.h,
+        hw: 24 * dpr,
+        hh: 30 * dpr
+      });
+    }
+    if (hostHead.z > -1 && hostHead.z < 1 && Math.abs(hostHead.x) < 0.96 && hostHead.y > -0.95 && hostHead.y < 1.12) {
       const hx = (hostHead.x * 0.5 + 0.5) * f.w;
       const hy = (-hostHead.y * 0.5 + 0.5) * f.h;
       const hFont = "700 " + Math.round(13 * dpr) + "px 'Noto Serif TC', 'Noto Sans TC', serif";
       const hTag = "清茗";
       const hW = measureCachedText(hFont, hTag) + 18 * dpr;
       const hH = 22 * dpr;
-      const clampedHy = clamp(hy - hH * 0.5, topSafeY, Math.max(topSafeY, bottomSafeY - hH));
-      if (hy <= bottomSafeY + 12 * dpr) {
+      const rawHostY = hy - hH - 6 * dpr;
+      if (rawHostY >= topSafeY && rawHostY + hH <= bottomSafeY) {
         plates.push({
-          seatId: 0, anchorX: hx, anchorY: Math.max(topSafeY + hH, hy + hH),
-          x: clamp(hx, hW * 0.5 + 6 * dpr, Math.max(hW * 0.5 + 6 * dpr, f.w - hW * 0.5 - 6 * dpr)),
-          y: clampedHy,
-          origY: clampedHy,
+          seatId: 0, anchorX: hx, anchorY: hy,
+          x: clamp(hx + 28 * dpr, hW * 0.5 + 8 * dpr, Math.max(hW * 0.5 + 8 * dpr, f.w - hW * 0.5 - 8 * dpr)),
+          y: rawHostY,
+          origY: rawHostY,
           w: hW, h: hH,
           topTag: hTag,
-          topBg: "rgba(38, 28, 16, 0.80)",
+          topBg: "rgba(38, 28, 16, 0.82)",
           topBorder: "rgba(212, 166, 87, 0.62)",
           topFg: "#f5dfac",
           font: hFont, isSubtle: true, prio: 0
@@ -2641,10 +2717,34 @@ function draw3DOverlayHud(ctx, f, coords) {
     }
   }
 
-  // 3-pass Screen-Space AABB Anti-Overlap Solver (vertical + horizontal nudge when clamped near topSafeY!)
-  const padX = 4 * dpr;
-  const padY = 3 * dpr;
-  for (let iter = 0; iter < 3; iter++) {
+  // 5-pass Face-Exclusion + Plate-to-Plate Anti-Overlap Solver (guarantees 0px face occlusion!)
+  const padX = 5 * dpr;
+  const padY = 4 * dpr;
+  for (let iter = 0; iter < 5; iter++) {
+    // Pass A: Push any plate out of every character's faceBox
+    for (let i = 0; i < plates.length; i++) {
+      const pl = plates[i];
+      const minX = pl.w * 0.5 + 6 * dpr;
+      const maxX = Math.max(minX, f.w - pl.w * 0.5 - 6 * dpr);
+      for (let fi = 0; fi < faceBoxes.length; fi++) {
+        const fb = faceBoxes[fi];
+        const pyCenter = pl.y + pl.h * 0.5;
+        const ox = (pl.w * 0.5 + fb.hw) - Math.abs(pl.x - fb.x);
+        const oy = (pl.h * 0.5 + fb.hh) - Math.abs(pyCenter - fb.y);
+        if (ox > 0 && oy > 0) {
+          const outDir = fb.x < f.w * 0.46 ? -1 : (fb.x > f.w * 0.54 ? 1 : (pl.x >= fb.x ? 1 : -1));
+          const candX = clamp(fb.x + outDir * (fb.hw + pl.w * 0.5 + 6 * dpr), minX, maxX);
+          if (Math.abs(candX - fb.x) >= fb.hw + pl.w * 0.5 - 2 * dpr) {
+            pl.x = candX;
+          } else {
+            const aboveY = fb.y - fb.hh - pl.h - 4 * dpr;
+            const belowY = fb.y + fb.hh + 4 * dpr;
+            pl.y = (aboveY >= topSafeY) ? aboveY : clamp(belowY, topSafeY, Math.max(topSafeY, bottomSafeY - pl.h));
+          }
+        }
+      }
+    }
+    // Pass B: Resolve plate-vs-plate collisions without pushing back onto faces
     for (let i = 0; i < plates.length; i++) {
       for (let j = i + 1; j < plates.length; j++) {
         const a = plates[i];
@@ -2652,26 +2752,21 @@ function draw3DOverlayHud(ctx, f, coords) {
         const overlapX = (a.w + b.w) * 0.5 + padX - Math.abs(a.x - b.x);
         const overlapY = (a.h + b.h) * 0.5 + padY - Math.abs((a.y + a.h * 0.5) - (b.y + b.h * 0.5));
         if (overlapX > 0 && overlapY > 0) {
-          const pushUp = (a.prio >= b.prio) ? b : a;
-          const fixed = (pushUp === b) ? a : b;
-          const nearTop = pushUp.y <= topSafeY + 6 * dpr && fixed.y <= topSafeY + 6 * dpr;
-          if (nearTop && overlapX < overlapY * 2.8) {
-            const dirX = (pushUp.x <= fixed.x) ? -1 : 1;
-            pushUp.x = clamp(pushUp.x + dirX * (overlapX * 0.6 + 2 * dpr), pushUp.w * 0.5 + 4 * dpr, Math.max(pushUp.w * 0.5 + 4 * dpr, f.w - pushUp.w * 0.5 - 4 * dpr));
-            pushUp.y = clamp(pushUp.y + (overlapY + 2 * dpr), topSafeY, Math.max(topSafeY, bottomSafeY - pushUp.h));
-          } else {
-            const dirY = (pushUp.y <= fixed.y && !nearTop) ? -1 : 1;
-            pushUp.y = clamp(pushUp.y + dirY * (overlapY + 2 * dpr), topSafeY, Math.max(topSafeY, bottomSafeY - pushUp.h));
-          }
+          const mov = (a.prio >= b.prio) ? b : a;
+          const fix = (mov === b) ? a : b;
+          const dirY = ((mov.y + mov.h * 0.5) <= (fix.y + fix.h * 0.5) && mov.y > topSafeY + overlapY) ? -1 : 1;
+          mov.y = clamp(mov.y + dirY * (overlapY + 2 * dpr), topSafeY, Math.max(topSafeY, bottomSafeY - mov.h));
         }
       }
     }
   }
+  state._last3DFaceBoxes = faceBoxes;
+  state._last3DPlateBoxes = plates;
 
   plates.forEach(function (pl) {
     ctx.save();
     if (pl.isDead) ctx.globalAlpha = 0.62;
-    if (Math.abs(pl.y - pl.origY) > 8 * dpr) {
+    if (false && Math.abs(pl.y - pl.origY) > 8 * dpr) {
       ctx.beginPath();
       ctx.moveTo(pl.x, pl.y + pl.h);
       ctx.lineTo(pl.anchorX, pl.anchorY);

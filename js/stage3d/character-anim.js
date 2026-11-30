@@ -450,7 +450,7 @@ function update3DSeats(pool, camera, f, canvasW, canvasH, fx3d, camPreset) {
     const hideSelfBodyInFP = isSelf && camPreset === "firstperson";
     actor.figureGroup.visible = !hideSelfBodyInFP;
     actor.chairGroup.visible = !hideSelfBodyInFP;
-    if (actor.plaqueMesh) actor.plaqueMesh.visible = !hideSelfBodyInFP;
+    if (actor.plaqueMesh) actor.plaqueMesh.visible = !hideSelfBodyInFP && !(typeof stage3d !== "undefined" && stage3d.showcaseMode);
     if (actor.vrmMountGroup) actor.vrmMountGroup.visible = Boolean(actor.useVrm && actor.vrmAvatar && !hideSelfBodyInFP);
 
     const isSelected = state.selectedSeatId === s.id;
@@ -936,11 +936,23 @@ function update3DSeats(pool, camera, f, canvasW, canvasH, fx3d, camPreset) {
 
     actor.root.updateMatrixWorld(false);
     actor.worldPos.copy(actor.root.position);
+    if (!actor.faceWorldPos && typeof THREE !== "undefined") {
+      actor.faceWorldPos = new THREE.Vector3();
+    }
     if (actor.useVrm && actor.vrmAvatar && actor.vrmAvatar.bones && actor.vrmAvatar.bones.head && typeof actor.vrmAvatar.bones.head.getWorldPosition === "function") {
       actor.vrmAvatar.bones.head.getWorldPosition(actor.headWorldPos);
-      actor.headWorldPos.y += 0.22;
+      if (actor.faceWorldPos) {
+        actor.faceWorldPos.copy(actor.headWorldPos);
+        actor.faceWorldPos.y += 0.14;
+      }
+      actor.headWorldPos.y += 0.45;
     } else {
       actor.headPivot.getWorldPosition(actor.headWorldPos);
+      if (actor.faceWorldPos) {
+        actor.faceWorldPos.copy(actor.headWorldPos);
+        actor.faceWorldPos.y += 0.06;
+      }
+      actor.headWorldPos.y += 0.34;
     }
     if (!actor._anchorObj || needWorldProps || isSpeaking || isSelected) {
       actor.rightHand.getWorldPosition(actor.handWorldPos);
@@ -972,10 +984,17 @@ function update3DSeats(pool, camera, f, canvasW, canvasH, fx3d, camPreset) {
 
     projVec.copy(actor.headWorldPos).project(camera);
     const inFront = projVec.z >= -1.0 && projVec.z < 1.0;
-    const onScreen = inFront && projVec.x >= -1.06 && projVec.x <= 1.06 && projVec.y >= -1.08 && projVec.y <= 1.12;
+    const onScreen = inFront && projVec.x >= -1.06 && projVec.x <= 1.06 && projVec.y >= -1.08 && projVec.y <= 1.16;
     actor._wasOffScreen = !onScreen;
     const sx = (projVec.x * 0.5 + 0.5) * canvasW;
     const sy = (-projVec.y * 0.5 + 0.5) * canvasH;
+    let faceSx = sx;
+    let faceSy = sy + 20 * f.dpr;
+    if (actor.faceWorldPos) {
+      projEdgeVec.copy(actor.faceWorldPos).project(camera);
+      faceSx = (projEdgeVec.x * 0.5 + 0.5) * canvasW;
+      faceSy = (-projEdgeVec.y * 0.5 + 0.5) * canvasH;
+    }
 
     // Accurate left/right off-screen direction for seated POV edge-glance arrows
     let offScreenDir = 0;
@@ -998,6 +1017,8 @@ function update3DSeats(pool, camera, f, canvasW, canvasH, fx3d, camPreset) {
     coordObj.deg = Math.round(((angSeat * 180) / Math.PI) % 360);
     coordObj.x = onScreen ? sx : -999;
     coordObj.y = onScreen ? sy : -999;
+    coordObj.faceX = onScreen ? faceSx : -999;
+    coordObj.faceY = onScreen ? faceSy : -999;
     coordObj.r = projR;
     coordObj.seat = s;
     coordObj.zDepth = projVec.z;

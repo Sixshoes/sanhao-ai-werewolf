@@ -644,8 +644,30 @@
                   <!-- Hidden legacy duplicate dashboard -->
                   <div id="roleTurnDashboard" class="hidden"></div>
 
+                  <!-- v26.7.0 Integrated One-Stop Target & Pit Quick-Compose Rail (Zero Drawer Hunting) -->
+                  <div id="integratedComposeRail" class="integrated-compose-rail">
+                    <div id="composeSeatTargetRow" class="compose-seat-row"></div>
+                    <div id="composeQuickMarkRow" class="compose-mark-row">
+                      <button id="btnInlinePitWolf" type="button" class="compose-quick-act is-wolf" title="將目前點名對象加入或移出狼坑草稿">+標狼坑</button>
+                      <button id="btnInlinePitGood" type="button" class="compose-quick-act is-good" title="將目前點名對象加入或移出好人草稿">+保好人</button>
+                      <button id="btnInlineClaimSelf" type="button" class="hidden compose-quick-act is-claim" title="一鍵在草稿亮出或收回本局職能身分">亮明職能</button>
+                    </div>
+                  </div>
+
                   <!-- Compact Chamfered Speech Slips -->
                   <div id="quickSpeechChips"></div>
+
+                  <!-- v26.7.0 Expanded 24-Slip Sharp/Blunt ("火藥壞話籤") Picker Tray -->
+                  <div id="spicySlipsTray" class="hidden spicy-slips-tray msg-enter">
+                    <div class="spicy-tray-head">
+                      <span id="spicyTrayTitle" class="spicy-tray-title">火藥直嗆籤（點選可直嗆，或自動觸發婉轉靈感籤轉說好話）</span>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button id="btnShuffleSpicySlips" type="button" class="spicy-tray-ctrl">換一批 (1/4)</button>
+                        <button id="btnCloseSpicySlips" type="button" class="spicy-tray-ctrl is-close">收起</button>
+                      </div>
+                    </div>
+                    <div id="spicySlipsGrid" class="spicy-slips-grid"></div>
+                  </div>
 
                   <!-- Collapsible Advanced Pit Builder & Role Claim Drawer -->
                   <div id="speechAdvancedDrawer" class="hidden speech-adv-drawer space-y-1.5">
@@ -676,7 +698,8 @@
 
                   <!-- Frameless Unified Speech Composer -->
                   <div class="free-speech-bar speech-composer-box">
-                    <textarea id="quickFreeInput" rows="2" placeholder="點詞籤或輸入陳詞…"
+                    <div id="composedModulesBar" class="hidden composed-modules-bar"></div>
+                    <textarea id="quickFreeInput" rows="2" placeholder="點上方席位與詞籤快速組裝，或直接輸入陳詞…"
                       class="speech-composer-textarea w-full px-3 py-2 text-[15px] focus:outline-none"></textarea>
                     <div class="speech-composer-toolbar flex items-center justify-between gap-2 flex-wrap">
                       <div class="flex items-center gap-1.5 flex-wrap min-w-0">
@@ -688,6 +711,12 @@
                           <button type="button" data-stance="vouch" class="composer-pill-btn" title="做好事・推盞力保夥伴">好事力保</button>
                           <button type="button" data-stance="peace" class="composer-pill-btn" title="說好話・溫言緩議凝識">好話緩議</button>
                         </div>
+                        <button id="btnToggleSpicySlips" type="button"
+                          class="composer-pill-btn is-spicy"
+                          title="展開 24 張火藥直嗆壞話籤（可直嗆或體驗轉說好話）">火藥壞話籤 ▾</button>
+                        <button id="btnInlineRandomSpice" type="button"
+                          class="composer-pill-btn is-spicy-sub"
+                          title="隨機填入一句火藥嗆聲詞籤">隨機嗆一句</button>
                         <button id="btnClearSpeechDraft" type="button"
                           class="hidden composer-pill-btn is-muted"
                           title="清空草稿">清空</button>

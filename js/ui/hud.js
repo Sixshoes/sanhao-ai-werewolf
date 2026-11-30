@@ -1167,7 +1167,7 @@ function syncDirectorEventBarClearance() {
       return;
     }
   }
-  if (bar.style) bar.style.bottom = deckOpen ? "108px" : "58px";
+  if (bar.style) bar.style.bottom = deckOpen ? "258px" : "58px";
 }
 
 function renderDirectorEventChoiceBar() {
