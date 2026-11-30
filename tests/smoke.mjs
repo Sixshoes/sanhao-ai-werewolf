@@ -15867,20 +15867,31 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
       honorificParityOk = Boolean(fin && fin === expected);
     }
 
-    // 2. Verify normal 1.0x speed uses instant WebAudio AudioBufferSourceNode (<=16ms prep beat, zero WAV-Blob demux)
-    const prevSpeed = voice.speedRate;
+    // 2. Verify normal 1.0x speed uses instant WebAudio AudioBufferSourceNode (16ms prep beat, zero 220ms stall, zero WAV-Blob demux)
+    const prevRate2 = voice.rate;
     const prevEnabled = voice.enabled;
     const prevPaused2 = voice.paused;
     const prevSpec = state.spectatorFastForward;
+    const prevAutoFast = state.spectatorMode;
     const prevCtx2 = sound.ctx;
+    const origApplyEq = sound.applyPersonaVoiceChain;
+    const origPreBreath = sound.playPreSpeechBreath;
+    const origSeatFoley = sound.playSeatFoley;
+    const origApplyVol = sound.applyVolumes;
     const origSetTo2 = setTimeout;
     let instantWebAudioOk = false;
     try {
       voice.enabled = true;
       voice.paused = false;
-      voice.speedRate = 1.0;
+      voice.rate = 0.96;
       state.spectatorFastForward = false;
+      state.spectatorMode = false;
+      sound.applyPersonaVoiceChain = () => {};
+      sound.playPreSpeechBreath = () => {};
+      sound.playSeatFoley = () => {};
+      sound.applyVolumes = () => {};
       sound.ctx = {
+        state: "running",
         currentTime: 0,
         sampleRate: 24000,
         createBufferSource: () => ({ buffer: null, playbackRate: { value: 1 }, detune: { value: 0 }, connect() {}, disconnect() {}, start() {}, stop() {}, onended: null }),
@@ -15911,23 +15922,30 @@ if (!html.includes("書院對弈核心規則（標準屠邊制）") || html.incl
         personaKey: "星兒",
         mood: "normal",
         seatId: 2,
+        skipRateAdjust: true,
         onAudioReady: (ms) => { readyReportedMs = ms; }
       });
       if (typeof prepCb === "function") prepCb();
       instantWebAudioOk = Boolean(
         okPlay &&
         !scheduledDelays.includes(220) &&
-        readyReportedMs < 310 &&
-        voice.activeAudioEl === null
+        readyReportedMs <= 280 &&
+        !voice.activeAudioEl &&
+        Boolean(voice.activeAudioNode)
       );
       voice.stop();
     } finally {
       setTimeout = origSetTo2;
-      voice.speedRate = prevSpeed;
+      sound.applyPersonaVoiceChain = origApplyEq;
+      sound.playPreSpeechBreath = origPreBreath;
+      sound.playSeatFoley = origSeatFoley;
+      sound.applyVolumes = origApplyVol;
+      sound.ctx = prevCtx2;
+      voice.rate = prevRate2;
       voice.enabled = prevEnabled;
       voice.paused = prevPaused2;
       state.spectatorFastForward = prevSpec;
-      sound.ctx = prevCtx2;
+      state.spectatorMode = prevAutoFast;
     }
 
     // 3. Verify uncached medium speech (32-90 chars) splits first clause for fast start while warm cache stays 1-shot
