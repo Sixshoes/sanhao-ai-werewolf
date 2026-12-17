@@ -268,7 +268,7 @@ const DEVICE_TUTORIAL_DECKS = {
         '<div class="space-y-2.5 text-left">' +
         '<div class="tut-card tut-tone-good"><div class="tut-card-title text-emerald-300 mb-1">新手席 → 橫持 8～12 人大局</div><div class="tut-card-body">先以 6 人帶玩席熟悉節奏，再橫持挑戰守衛、長老與警長歸票制。</div></div>' +
         '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
-        '<div class="tut-card tut-tone-neutral"><div class="tut-card-title text-amber-300">多人共賞</div><div class="tut-card-body">搭配「評審導覽」或「遮蔽」底牌，方便同桌討論排坑。</div></div>' +
+        '<div class="tut-card tut-tone-neutral"><div class="tut-card-title text-amber-300">多人共賞</div><div class="tut-card-body">搭配「150 秒精華導覽」或「遮蔽」底牌，方便同桌討論排坑。</div></div>' +
         '<div class="tut-card tut-tone-gold"><div class="tut-card-title text-amber-300">離線與雲端</div><div class="tut-card-body">內建離線 AI 免設定即玩，亦可於選單切換 Gemini 模型。</div></div>' +
         '</div>' +
         '<div class="tut-tip-bar text-center">點右下角<strong>「開啟新手帶玩席」</strong>立即展開對弈。</div>' +

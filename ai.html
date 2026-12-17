@@ -10,6 +10,14 @@
   <meta property="og:type" content="website" />
   <meta property="og:title" content="三好・清茗茶席｜青嵐書院 3D 推理桌遊" />
   <meta property="og:description" content="結合存好心、說好話、做好事與四給理念的 3D 互動反霸凌推理桌遊，免註冊、支援跨裝置茶席對弈。" />
+  <meta property="og:url" content="https://sanhao-ai-werewolf.vercel.app/" />
+  <meta property="og:image" content="https://sanhao-ai-werewolf.vercel.app/assets/og-cover.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="三好・清茗茶席｜青嵐書院 3D 推理桌遊" />
+  <meta name="twitter:description" content="結合存好心、說好話、做好事與四給理念的 3D 互動反霸凌推理桌遊，免註冊、支援跨裝置茶席對弈。" />
+  <meta name="twitter:image" content="https://sanhao-ai-werewolf.vercel.app/assets/og-cover.jpg" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23b43a2e'/%3E%3Crect x='5' y='5' width='54' height='54' rx='9' fill='none' stroke='%23f5d487' stroke-width='3'/%3E%3Ctext x='32' y='44' font-size='34' font-weight='900' text-anchor='middle' fill='%23fbf5ea' font-family='serif'%3E%E8%8C%B6%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="css/tailwind-local.css" />
@@ -334,7 +342,7 @@
                 </div>
 
                 <!-- v20.0 JUDGE SHOWCASE 3-STEP GUIDE PILL (Non-blocking, <= 20 chars/step) -->
-                <div id="judgeShowcaseGuideBanner" class="hidden judge-showcase-banner msg-enter" role="region" aria-label="評審導覽三步提示">
+                <div id="judgeShowcaseGuideBanner" class="hidden judge-showcase-banner msg-enter" role="region" aria-label="精華導覽三步提示">
                   <div class="judge-guide-steps">
                     <span id="judgeGuideStep1" class="judge-guide-step is-active">1. 舉杯追問聽原話對嘴</span>
                     <span id="judgeGuideStep2" class="judge-guide-step">2. 試三選一婉轉潤飾籤</span>
@@ -413,7 +421,7 @@
                     <div class="flex items-center gap-2.5 flex-wrap">
                       <div class="seal-chop" aria-hidden="true">善</div>
                       <div class="text-sm tracking-[0.22em] text-amber-300/90 font-medium">青嵐書院・3D 推理桌遊</div>
-                      <span class="title-release-badge">公測 3.5</span>
+                      <span class="title-release-badge">展示版</span>
                     </div>
                     <h1
                       class="font-serif-craft text-3xl sm:text-4xl font-black text-amber-50 tracking-[0.14em] leading-tight">
@@ -431,6 +439,10 @@
                   <div class="space-y-3 max-w-[290px]">
                     <button id="btnStartMatch" type="button" class="title-menu-item is-primary">
                       <span>入席開局</span>
+                    </button>
+                    <button id="btnStartJudgeShowcase" type="button" class="title-menu-item"
+                      title="150 秒全亮點導覽局（內建預錄語音）：五人聽牌雙觀察員對跳、舉杯追問、三選一潤飾籤與終局底牌對照覆盤">
+                      <span>150 秒精華導覽</span>
                     </button>
                     <button id="btnOpenSetupDrawer" type="button" class="title-menu-item">
                       <span>自訂茶席</span>
@@ -451,15 +463,12 @@
                         <button id="btnOpenTutorial" type="button" class="cta-brass py-2 px-2.5 text-[14px]">遊戲教學</button>
                       </div>
                       <div class="lobby-quick-links" role="group" aria-label="導覽與書院工具">
-                        <button id="btnStartJudgeShowcase" type="button"
-                          class="lobby-quick-link is-featured"
-                          title="150 秒全亮點導覽局：五人聽牌雙觀察員對跳、舉杯追問、三選一潤飾籤與終局底牌對照覆盤">評審導覽</button>
                         <button id="btnTitleOpenGuide" type="button"
                           class="lobby-quick-link">規則理念</button>
                         <button id="btnTitleOpenMusic" type="button"
                           class="lobby-quick-link">語音雅樂</button>
                         <button id="btnTitleOpenCareer" type="button"
-                          class="lobby-quick-link">書院印記</button>
+                          class="lobby-quick-link col-span-2">書院印記</button>
                       </div>
                     </div>
                   </details>
@@ -1472,13 +1481,13 @@
           <div id="aiModeCardGrid" class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="AI 推理模式">
             <button id="btnAiModeCloud" type="button" data-aimode="cloud" aria-pressed="true"
               class="ai-mode-card voice-rate-btn is-active text-left px-3 py-2.5 rounded border border-slate-700 bg-slate-900 text-slate-200 transition">
-              <div class="ai-mode-card-title text-[14px] font-bold leading-snug">雲端免金鑰（預設）</div>
-              <div class="ai-mode-card-sub text-[13px] opacity-80 mt-0.5 leading-snug">公測代理・免填金鑰</div>
+              <div class="ai-mode-card-title text-[14px] font-bold leading-snug">雲端安全代理</div>
+              <div class="ai-mode-card-sub text-[13px] opacity-80 mt-0.5 leading-snug">需自架環境變數金鑰</div>
             </button>
             <button id="btnAiModeKey" type="button" data-aimode="key" aria-pressed="false"
               class="ai-mode-card voice-rate-btn text-left px-3 py-2.5 rounded border border-slate-700 bg-slate-900 text-slate-200 transition">
               <div class="ai-mode-card-title text-[14px] font-bold leading-snug">自備 Gemini 金鑰</div>
-              <div class="ai-mode-card-sub text-[13px] opacity-80 mt-0.5 leading-snug">直連官方・開放 2.5 Pro</div>
+              <div class="ai-mode-card-sub text-[13px] opacity-80 mt-0.5 leading-snug">直連官方・3.5 / 3.8 Flash</div>
             </button>
             <button id="btnAiModeOllama" type="button" data-aimode="ollama" aria-pressed="false"
               class="ai-mode-card voice-rate-btn text-left px-3 py-2.5 rounded border border-slate-700 bg-slate-900 text-slate-200 transition">
@@ -1527,6 +1536,9 @@
             <label for="inputGeminiKey" class="block font-medium text-slate-200 text-[13px] mb-1">Gemini API Key（僅暫存本分頁，關閉即清除）</label>
             <input id="inputGeminiKey" type="password" autocomplete="off" placeholder="AIza..."
               class="w-full rounded px-3 py-2 text-sm border focus:outline-none focus:border-amber-400" />
+            <div class="ed-sub-note mt-1">
+              可於 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-amber-300 underline">Google AI Studio</a> 建立免費層測試金鑰；免填亦可直接以離線規則遊玩。
+            </div>
           </div>
           <div>
             <label for="selectGeminiModel" class="block font-medium text-slate-200 text-[13px] mb-1">官方模型</label>

@@ -393,7 +393,7 @@ function startJudgeShowcaseMatch() {
     winner: null,
     winReason: "",
     logs: [
-      { kind: "banner", title: "評審 150 秒導覽局｜第 2 日五人聽牌決選", text: "你是 1號明心觀察員（警長）。首夜驗 2號金水、昨夜驗 4號查殺；第 1 夜 8號守衛擋下狼刀，昨夜 8號離席、3號奉茶師以清心茶請離言票背離的 7號，場上剩最後 1 名酸民狼。" },
+      { kind: "banner", title: "150 秒精華導覽局｜第 2 日五人聽牌決選", text: "你是 1號明心觀察員（警長）。首夜驗 2號金水、昨夜驗 4號查殺；第 1 夜 8號守衛擋下狼刀，昨夜 8號離席、3號奉茶師以清心茶請離言票背離的 7號，場上剩最後 1 名酸民狼。" },
       { kind: "dawn", title: "五人聽牌（1・2・3・4・5號在席）", text: "緊接著由對跳假觀察員 4號阿松發言，可先試「舉杯追問」，下一棒輪到你體驗「三選一婉轉潤飾籤」，投票後直達終局真相覆盤。" }
     ],
     stats: {
@@ -436,7 +436,7 @@ function startJudgeShowcaseMatch() {
     voice.prefetchBundledVoicePackUrl("assets/voice_pack/showcase/showcase_asong_lw.mp3");
     voice.prefetchBundledVoicePackUrl("assets/voice_pack/showcase/showcase_host_good_win.mp3");
   }
-  showToast("評審導覽局已就位：依上方三步提示體驗追問、潤飾籤與五人聽牌覆盤。", "emerald");
+  showToast("精華導覽局已就位：依上方三步提示體驗追問、潤飾籤與五人聽牌覆盤。", "emerald");
   if (typeof advanceSpeechQueue === "function") {
     if (typeof orchestrator !== "undefined" && typeof orchestrator.schedule === "function") {
       orchestrator.schedule("showcase_boot", advanceSpeechQueue, 380);

@@ -395,7 +395,7 @@ function bindModalEvents() {
     if (cloudHint) {
       cloudHint.textContent = state.serverGeminiAvailable
         ? ("雲端代理就緒（目前選取 " + selectedCloudModelUi + "），按下「測試並套用」將實測連線並回報往返耗時。")
-        : "目前尚未偵測到啟用中的雲端代理；按下「測試並套用」將即時探測 /api/gemini 狀態。";
+        : "目前為公開展示模式（未掛載伺服器公用金鑰）。可直接以離線規則遊玩，或改切「自備 Gemini 金鑰」／「本機 Ollama」啟用完整 LLM 推理。";
     }
   }
 
